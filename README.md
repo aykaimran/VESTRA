@@ -1,10 +1,10 @@
 # VESTRA
 
-The web client for **VESTRA**, a clothing e-commerce experience. It's a single-page React application built with Vite and styled with Tailwind CSS, featuring an editorial-style landing page with a full-screen video hero and a clean authentication flow.
-
-> This README covers the **frontend** only (for now)
+**VESTRA** is a clothing e-commerce experience. The repo is split into a React **frontend** (`frontend/`) and an Express **backend** (`backend/`) that serves a REST auth API backed by MySQL.
 
 ## Tech Stack
+
+**Frontend**
 
 | Area | Choice |
 | --- | --- |
@@ -13,6 +13,15 @@ The web client for **VESTRA**, a clothing e-commerce experience. It's a single-p
 | Styling | [Tailwind CSS 4](https://tailwindcss.com) (via `@tailwindcss/vite`) |
 | Routing | [React Router 7](https://reactrouter.com) |
 | Fonts | Inter & Montserrat (Google Fonts) |
+
+**Backend**
+
+| Area | Choice |
+| --- | --- |
+| Runtime | [Node.js](https://nodejs.org) + [Express 4](https://expressjs.com) |
+| Database | MySQL via [Sequelize 6](https://sequelize.org) ORM |
+| Auth | Password hashing with [bcryptjs](https://github.com/dcodeIO/bcrypt.js) |
+| API docs | [Swagger UI](https://swagger.io) at `/api-docs` |
 
 ## Features
 
@@ -81,6 +90,48 @@ npm run dev
 
 The app runs at `http://localhost:5173` by default.
 
+## Backend
+
+An Express API providing user authentication, with data persisted to MySQL through Sequelize models (`User`, `Products`, `ProductVariants`, `ProductImage`, `Orders`, `OrderItems`).
+
+### API Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/` | Health check |
+| `POST` | `/api/auth/signup` | Register a new user |
+| `POST` | `/api/auth/login` | Authenticate a user |
+| `GET` | `/api-docs` | Interactive Swagger documentation |
+
+### Setup
+
+```bash
+cd backend
+npm install
+```
+
+Create a `.env` file (see values below), then start the dev server (with `--watch` reload):
+
+```bash
+npm run dev   # or: npm start
+```
+
+The API runs at `http://localhost:5001` by default.
+
+### Environment Variables
+
+```env
+PORT=5001
+CLIENT_ORIGIN=http://localhost:5173   # allowed CORS origin (the frontend)
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=ecommerce
+```
+
+A running MySQL instance with the `DB_NAME` database is required — the server exits on startup if it can't connect.
 
 ## Styling & Theming
 
