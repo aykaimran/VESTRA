@@ -6,9 +6,46 @@
 
   --color-ink: #0a0a0b;
   --color-stone: #17171a;
-  --color-mist: #a0a0a8;   
+  --color-mist: #a0a0a8;
   --color-sand: #d6d3cb;
   --color-cream: #f5f3ee;
+}
+
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hero-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes scroll-dot {
+  0% { transform: translateY(-6px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+
+@layer utilities {
+  /* Staggered entrance — start hidden, animate in via inline animation-delay */
+  .hero-rise {
+    opacity: 0;
+    animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .hero-grow {
+    transform-origin: left;
+    animation: hero-grow 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-rise,
+    .hero-grow {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {

@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom'
 
 export default function Hero() {
   return (
-    <section className="relative h-screen min-h-[600px] w-full overflow-hidden">
+    <section className="relative h-screen min-h-[640px] w-full overflow-hidden">
       <video
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full scale-105 object-cover"
         src="/herosection2.mp4"
         autoPlay
         loop
@@ -14,28 +14,41 @@ export default function Hero() {
         aria-hidden="true"
       />
 
-      {/* Dark overlay */}
-      <div className="absolute inset-0 bg-ink/45" />
-      <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-transparent to-ink/70" />
+      <div className="absolute inset-0 bg-ink/40" />
+      <div className="absolute inset-0 bg-gradient-to-b from-ink/70 via-ink/20 to-ink/85" />
+      <div className="absolute inset-0 bg-gradient-to-r from-ink/70 via-transparent to-transparent" />
 
-      <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
-        {/* Changed to font-sans (Inter) */}
-        <p className="mb-6 font-sans text-xs font-light uppercase tracking-[0.4em] text-sand/80">
-          Redefining Modern Fashion
-        </p>
-
-        {/* Changed to font-sans (Inter) - more modern/clean */}
-        <h1 className="max-w-4xl font-sans text-4xl font-light leading-[1.1] tracking-tight text-cream sm:text-5xl md:text-6xl lg:text-7xl">
-          Timeless essentials for
-          <br className="hidden sm:block" /> the modern wardrobe
-        </h1>
-
-        {/* Changed to font-serif (if you want a more elegant look) */}
-        <p className="mt-6 max-w-xl font-serif text-sm font-light leading-relaxed text-sand/90 sm:text-base">
-          Thoughtfully designed pieces crafted from premium materials. VESTRA is
-          where understated elegance meets everyday comfort.
-        </p>
+      <div className="pointer-events-none absolute right-6 top-1/2 hidden -translate-y-1/2 lg:block">
+        <span className="hero-rise block rotate-90 whitespace-nowrap font-sans text-[0.65rem] uppercase tracking-[0.5em] text-sand/60" style={{ animationDelay: '0.9s' }}>
+          Fall / Winter · 2026
+        </span>
       </div>
+
+      <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-center px-6 pt-16 md:pt-20 lg:px-10">
+        <div className="max-w-3xl">
+
+          <h1 className="font-sans text-5xl font-extralight leading-[0.95] tracking-tight text-cream sm:text-6xl md:text-7xl lg:text-[5.5rem]">
+            <span className="hero-rise block" style={{ animationDelay: '0.2s' }}>
+              Timeless
+            </span>
+            <span className="hero-rise block italic text-sand" style={{ animationDelay: '0.32s' }}>
+              essentials
+            </span>
+            <span className="hero-rise block" style={{ animationDelay: '0.44s' }}>
+              for the modern era.
+            </span>
+          </h1>
+
+          <p className="hero-rise mt-8 max-w-md text-sm font-light leading-relaxed text-sand/85 sm:text-base" style={{ animationDelay: '0.6s' }}>
+            Thoughtfully designed pieces crafted from premium materials. VESTRA is
+            where understated elegance meets everyday comfort.
+          </p>
+
+          
+        </div>
+      </div>
+
+     
     </section>
   )
 }
