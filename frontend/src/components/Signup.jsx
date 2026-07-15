@@ -17,21 +17,18 @@ export default function Signup() {
           id="fullName"
           label="Full Name"
           type="text"
-          placeholder="Jane Doe"
           autoComplete="name"
         />
         <TextField
           id="email"
           label="Email"
           type="email"
-          placeholder="you@example.com"
           autoComplete="email"
         />
         <TextField
           id="password"
           label="Password"
           type="password"
-          placeholder="••••••••"
           autoComplete="new-password"
         />
         <TextField

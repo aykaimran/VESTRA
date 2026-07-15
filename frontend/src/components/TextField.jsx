@@ -1,4 +1,3 @@
-// Reusable labelled input for the auth forms.
 export default function TextField({ id, label, type = 'text', ...props }) {
   return (
     <div>

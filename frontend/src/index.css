@@ -4,10 +4,9 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 
-  /* Brand palette — warm neutrals on near-black */
   --color-ink: #0a0a0b;
   --color-stone: #17171a;
-  --color-mist: #6b6b70;
+  --color-mist: #a0a0a8;   
   --color-sand: #d6d3cb;
   --color-cream: #f5f3ee;
 }

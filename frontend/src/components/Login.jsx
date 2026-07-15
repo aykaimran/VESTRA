@@ -13,7 +13,6 @@ export default function Login() {
           id="identifier"
           label="Username or Email"
           type="text"
-          placeholder="you@example.com"
           autoComplete="username"
         />
 
@@ -22,11 +21,9 @@ export default function Login() {
             id="password"
             label="Password"
             type="password"
-            placeholder="••••••••"
             autoComplete="current-password"
           />
           <div className="mt-2 text-right">
-            {/* Forgot password — visible but intentionally disabled */}
             <button
               type="button"
               disabled
