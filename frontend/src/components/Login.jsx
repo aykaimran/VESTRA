@@ -4,11 +4,13 @@ import AuthLayout from './AuthLayout'
 import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 import { login } from '../api/auth'
+import { useAuth } from '../context/AuthContext'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Login() {
   const navigate = useNavigate()
+  const { login: setAuthUser } = useAuth()
   const [values, setValues] = useState({ identifier: '', password: '' })
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
@@ -38,7 +40,8 @@ export default function Login() {
 
     setStatus({ loading: true, error: '' })
     try {
-      await login({email: values.identifier.trim(),password: values.password,})
+      const data = await login({email: values.identifier.trim(),password: values.password,})
+      setAuthUser(data.user)
       setStatus({ loading: false, error: '' })
       navigate('/')
     } catch (err) {

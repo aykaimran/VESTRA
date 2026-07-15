@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
@@ -7,8 +8,16 @@ const NAV_LINKS = [
 ]
 
 export default function Navbar() {
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const handleLogout = () => {
+    logout()
+    setMenuOpen(false)
+    navigate('/')
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -48,16 +57,28 @@ export default function Navbar() {
         </ul>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Link to="/login"
-            className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream">
-            Login
-          </Link>
-          <Link
-            to="/signup"
-            className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink"
-          >
-            Sign Up
-          </Link>
+          {user ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink"
+            >
+              Logout
+            </button>
+          ) : (
+            <>
+              <Link to="/login"
+                className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream">
+                Login
+              </Link>
+              <Link
+                to="/signup"
+                className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink"
+              >
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile menu toggle */}
@@ -107,20 +128,32 @@ export default function Navbar() {
             </li>
           ))}
           <li className="mt-3 flex gap-3 border-t border-white/10 pt-4">
-            <Link
-              to="/login"
-              onClick={() => setMenuOpen(false)}
-              className="flex-1 rounded-full border border-cream/40 py-2 text-center text-sm text-cream transition-colors hover:border-cream"
-            >
-              Login
-            </Link>
-            <Link
-              to="/signup"
-              onClick={() => setMenuOpen(false)}
-              className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand"
-            >
-              Sign Up
-            </Link>
+            {user ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand"
+              >
+                Logout
+              </button>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex-1 rounded-full border border-cream/40 py-2 text-center text-sm text-cream transition-colors hover:border-cream"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/signup"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand"
+                >
+                  Sign Up
+                </Link>
+              </>
+            )}
           </li>
         </ul>
       </div>

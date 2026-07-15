@@ -1,0 +1,64 @@
+import { DataTypes } from "sequelize";
+import sequelize from "../config/db.js";
+
+const Orders = sequelize.define(
+  "Orders",
+  {
+    Id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+    UserId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    OrderNo: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+      unique: true,
+    },
+    TotalAmount: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+    },
+    Status: {
+      type: DataTypes.ENUM(
+        "pending",
+        "confirmed",
+        "processing",
+        "shipped",
+        "delivered",
+        "cancelled",
+        "refunded"
+      ),
+      allowNull: false,
+    },
+    Address: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    City: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+    },
+    State: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+    },
+    "Postal Code": {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+    },
+    details: {
+      type: DataTypes.JSON,
+      allowNull: true,
+    },
+  },
+  {
+    tableName: "Orders",
+    timestamps: false,
+  }
+);
+
+export default Orders;
