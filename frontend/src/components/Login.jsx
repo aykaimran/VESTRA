@@ -1,19 +1,50 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
 import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default function Login() {
-  const handleSubmit = (e) => e.preventDefault()
+  const [values, setValues] = useState({ identifier: '', password: '' })
+  const [errors, setErrors] = useState({})
+
+  const validate = ({ identifier, password }) => {
+    const next = {}
+    if (!identifier.trim()) next.identifier = 'Email is required.'
+    else if (!EMAIL_REGEX.test(identifier.trim()))
+      next.identifier = 'Enter a valid email address.'
+
+    if (!password) next.password = 'Password is required.'
+    return next
+  }
+
+  const handleChange = (e) => {
+    const { id, value } = e.target
+    setValues((prev) => ({ ...prev, [id]: value }))
+    setErrors((prev) => (prev[id] ? { ...prev, [id]: undefined } : prev))
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    const next = validate(values)
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+    // valid — proceed with login
+  }
 
   return (
     <AuthLayout title="Welcome back" subtitle="Sign in to your VESTRA account">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <TextField
           id="identifier"
-          label="Username or Email"
+          label="Email"
           type="text"
           autoComplete="username"
+          value={values.identifier}
+          onChange={handleChange}
+          error={errors.identifier}
         />
 
         <div>
@@ -22,6 +53,9 @@ export default function Login() {
             label="Password"
             type="password"
             autoComplete="current-password"
+            value={values.password}
+            onChange={handleChange}
+            error={errors.password}
           />
           <div className="mt-2 text-right">
             <button

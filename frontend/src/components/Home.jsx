@@ -6,6 +6,7 @@ export default function Home() {
     <> 
       <main>
         <Hero />
+        <div>hello</div>
       </main>
     </>
   )

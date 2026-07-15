@@ -1,4 +1,4 @@
-export default function TextField({ id, label, type = 'text', ...props }) {
+export default function TextField({ id, label, type = 'text', error, ...props }) {
   return (
     <div>
       <label
@@ -10,9 +10,20 @@ export default function TextField({ id, label, type = 'text', ...props }) {
       <input
         id={id}
         type={type}
-        className="w-full rounded-lg border border-white/10 bg-ink/60 px-4 py-3 text-sm text-cream placeholder-mist/70 transition-colors duration-200 focus:border-sand/60 focus:outline-none"
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`w-full rounded-lg border bg-ink/60 px-4 py-3 text-sm text-cream placeholder-mist/70 transition-colors duration-200 focus:outline-none ${
+          error
+            ? 'border-red-400/70 focus:border-red-400'
+            : 'border-white/10 focus:border-sand/60'
+        }`}
         {...props}
       />
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 text-xs font-light text-red-400">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

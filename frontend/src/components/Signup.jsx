@@ -1,42 +1,96 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
 import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 
-export default function Signup() {
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-  const handleSubmit = (e) => e.preventDefault()
+export default function Signup() {
+  const [values, setValues] = useState({
+    fullName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  })
+  const [errors, setErrors] = useState({})
+
+  const validate = ({ fullName, email, password, confirmPassword }) => {
+    const next = {}
+    if (!fullName.trim()) next.fullName = 'Full name is required.'
+    else if (fullName.trim().length < 2)
+      next.fullName = 'Full name must be at least 2 characters.'
+
+    if (!email.trim()) next.email = 'Email is required.'
+    else if (!EMAIL_REGEX.test(email.trim()))
+      next.email = 'Enter a valid email address.'
+
+    if (!password) next.password = 'Password is required.'
+    else if (password.length < 8)
+      next.password = 'Password must be at least 8 characters.'
+
+    if (!confirmPassword) next.confirmPassword = 'Please confirm your password.'
+    else if (confirmPassword !== password)
+      next.confirmPassword = 'Passwords do not match.'
+
+    return next
+  }
+
+  const handleChange = (e) => {
+    const { id, value } = e.target
+    setValues((prev) => ({ ...prev, [id]: value }))
+    setErrors((prev) => (prev[id] ? { ...prev, [id]: undefined } : prev))
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    const next = validate(values)
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+    // valid — proceed with signup
+  }
 
   return (
     <AuthLayout
       title="Create your account"
       subtitle="Join VESTRA and discover premium essentials"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <TextField
           id="fullName"
           label="Full Name"
           type="text"
           autoComplete="name"
+          value={values.fullName}
+          onChange={handleChange}
+          error={errors.fullName}
         />
         <TextField
           id="email"
           label="Email"
           type="email"
           autoComplete="email"
+          value={values.email}
+          onChange={handleChange}
+          error={errors.email}
         />
         <TextField
           id="password"
           label="Password"
           type="password"
           autoComplete="new-password"
+          value={values.password}
+          onChange={handleChange}
+          error={errors.password}
         />
         <TextField
           id="confirmPassword"
           label="Confirm Password"
           type="password"
-          placeholder="••••••••"
           autoComplete="new-password"
+          value={values.confirmPassword}
+          onChange={handleChange}
+          error={errors.confirmPassword}
         />
 
         <button
