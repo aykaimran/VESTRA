@@ -4,7 +4,6 @@ import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 
 export default function Login() {
-  // UI only — no submit handling required for now.
   const handleSubmit = (e) => e.preventDefault()
 
   return (
