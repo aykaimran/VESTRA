@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
 import TextField from './TextField'
 import GoogleButton from './GoogleButton'
+import { login } from '../api/auth'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Login() {
+  const navigate = useNavigate()
   const [values, setValues] = useState({ identifier: '', password: '' })
   const [errors, setErrors] = useState({})
+  const [status, setStatus] = useState({ loading: false, error: '' })
 
   const validate = ({ identifier, password }) => {
     const next = {}
@@ -24,13 +27,23 @@ export default function Login() {
     const { id, value } = e.target
     setValues((prev) => ({ ...prev, [id]: value }))
     setErrors((prev) => (prev[id] ? { ...prev, [id]: undefined } : prev))
+    setStatus((prev) => (prev.error ? { ...prev, error: '' } : prev))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     const next = validate(values)
     setErrors(next)
     if (Object.keys(next).length > 0) return
+
+    setStatus({ loading: true, error: '' })
+    try {
+      await login({email: values.identifier.trim(),password: values.password,})
+      setStatus({ loading: false, error: '' })
+      navigate('/')
+    } catch (err) {
+      setStatus({ loading: false, error: err.message })
+    }
   }
 
   return (
@@ -68,11 +81,21 @@ export default function Login() {
           </div>
         </div>
 
+        {status.error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
+          >
+            {status.error}
+          </p>
+        )}
+
         <button
           type="submit"
-          className="w-full rounded-lg bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors duration-200 hover:bg-sand"
+          disabled={status.loading}
+          className="w-full rounded-lg bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors duration-200 hover:bg-sand disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Login
+          {status.loading ? 'Signing in…' : 'Login'}
         </button>
       </form>
 
