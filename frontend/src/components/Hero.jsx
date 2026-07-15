@@ -20,7 +20,7 @@ export default function Hero() {
 
       <div className="pointer-events-none absolute right-6 top-1/2 hidden -translate-y-1/2 lg:block">
         <span className="hero-rise block rotate-90 whitespace-nowrap font-sans text-[0.65rem] uppercase tracking-[0.5em] text-sand/60" style={{ animationDelay: '0.9s' }}>
-          Fall / Winter · 2026
+          Spring / Summer · 2026
         </span>
       </div>
 
@@ -29,19 +29,19 @@ export default function Hero() {
 
           <h1 className="font-sans text-5xl font-extralight leading-[0.95] tracking-tight text-cream sm:text-6xl md:text-7xl lg:text-[5.5rem]">
             <span className="hero-rise block" style={{ animationDelay: '0.2s' }}>
-              Timeless
+              Where style
             </span>
             <span className="hero-rise block italic text-sand" style={{ animationDelay: '0.32s' }}>
-              essentials
+              meets comfort
             </span>
             <span className="hero-rise block" style={{ animationDelay: '0.44s' }}>
-              for the modern era.
+              every single day.
             </span>
           </h1>
 
           <p className="hero-rise mt-8 max-w-md text-sm font-light leading-relaxed text-sand/85 sm:text-base" style={{ animationDelay: '0.6s' }}>
-            Thoughtfully designed pieces crafted from premium materials. VESTRA is
-            where understated elegance meets everyday comfort.
+            Discover a collection that blends timeless design with modern sensibility. 
+            VESTRA brings you clothing that feels as good as it looks.
           </p>
 
           

@@ -31,7 +31,6 @@ export default function Login() {
     const next = validate(values)
     setErrors(next)
     if (Object.keys(next).length > 0) return
-    // valid — proceed with login
   }
 
   return (
