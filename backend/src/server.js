@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
+import swaggerUI from "swagger-ui-express";       
+import swaggerSpec from "./config/swagger.js"; 
 
 const app = express();
 
@@ -11,6 +13,9 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.json({ status: "ok", service: "VESTRA auth backend" });
 });
+
+// Swagger Documentation
+app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
 
 app.use("/api/auth", authRoutes);
 
