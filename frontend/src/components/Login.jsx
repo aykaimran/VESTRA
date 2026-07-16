@@ -1,5 +1,4 @@
 /**
- * @file Login page (route: /login).
  *
  * Validates on submit rather than on change, then calls the auth API and stores
  * the returned user in AuthContext before redirecting home.
@@ -29,10 +28,6 @@ export default function Login() {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
 
-  /**
-   * @param {{ identifier: string, password: string }} fields
-   * @returns {Record<string, string>} Field id → error message; empty if valid.
-   */
   const validate = ({ identifier, password }) => {
     const next = {}
     if (!identifier.trim()) next.identifier = 'Email is required.'
@@ -49,7 +44,6 @@ export default function Login() {
    *
    * Relies on each TextField's `id` matching its key in `values`.
    *
-   * @param {React.ChangeEvent<HTMLInputElement>} e
    */
   const handleChange = (e) => {
     const { id, value } = e.target
@@ -62,7 +56,6 @@ export default function Login() {
    * Validates, signs in, and navigates home on success. Failures are shown in
    * the form; no redirect happens.
    *
-   * @param {React.FormEvent<HTMLFormElement>} e
    */
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -72,7 +65,7 @@ export default function Login() {
 
     setStatus({ loading: true, error: '' })
     try {
-      const data = await login({email: values.identifier.trim(),password: values.password,})
+      const data = await login({ email: values.identifier.trim(), password: values.password, })
       setAuthUser(data.user)
       setStatus({ loading: false, error: '' })
       navigate('/')

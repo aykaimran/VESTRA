@@ -1,6 +1,4 @@
 /**
- * @file Orders model — a placed order and where it is being shipped.
- *
  * Maps the `Orders` table. The line items belong to OrderItems; this row holds
  * the total, the status and a copy of the delivery address.
  *

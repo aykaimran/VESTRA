@@ -1,5 +1,4 @@
 /**
- * @file Signup page (route: /signup).
  *
  * Validates on submit, creates the account, then sends the user to /login.
  * Unlike Login this does not populate AuthContext — the signup response is not
@@ -13,12 +12,8 @@ import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 import { signup } from '../api/auth'
 
-/** Pragmatic email shape check — the server is the real authority. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/**
- * @returns {JSX.Element}
- */
 export default function Signup() {
   const navigate = useNavigate()
   const [values, setValues] = useState({
@@ -33,9 +28,6 @@ export default function Signup() {
   /**
    * Checks every field and collects all failures at once, so the user sees the
    * full list rather than fixing one error at a time.
-   *
-   * @param {{ fullName: string, email: string, password: string, confirmPassword: string }} fields
-   * @returns {Record<string, string>} Field id → error message; empty if valid.
    */
   const validate = ({ fullName, email, password, confirmPassword }) => {
     const next = {}
@@ -64,7 +56,6 @@ export default function Signup() {
    *
    * Relies on each TextField's `id` matching its key in `values`.
    *
-   * @param {React.ChangeEvent<HTMLInputElement>} e
    */
   const handleChange = (e) => {
     const { id, value } = e.target
@@ -77,7 +68,6 @@ export default function Signup() {
    * Validates, creates the account, and redirects to /login on success.
    * `confirmPassword` is checked here but never sent to the API.
    *
-   * @param {React.FormEvent<HTMLFormElement>} e
    */
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -87,7 +77,7 @@ export default function Signup() {
 
     setStatus({ loading: true, error: '' })
     try {
-      await signup({name: values.fullName.trim(),email: values.email.trim(),password: values.password,})
+      await signup({ name: values.fullName.trim(), email: values.email.trim(), password: values.password, })
       navigate('/login')
     } catch (err) {
       setStatus({ loading: false, error: err.message })

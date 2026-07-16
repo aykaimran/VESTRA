@@ -1,6 +1,4 @@
 /**
- * @file The Sequelize instance shared by every model.
- *
  * Connection settings come from the environment (see .env.example); the values
  * hard-coded here are fallbacks for a stock local MySQL install and are not
  * meant for production.

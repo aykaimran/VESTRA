@@ -1,6 +1,4 @@
 /**
- * @file Express application entry point.
- *
  * Wires up middleware, mounts the auth routes and the Swagger UI, then verifies
  * the database connection before binding the HTTP port — if the database is
  * unreachable the process exits instead of serving requests that would fail.

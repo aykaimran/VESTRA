@@ -1,5 +1,4 @@
 /**
- * @file Browser entry point — mounts React into #root (see index.html).
  *
  * Provider order matters: AuthProvider sits inside BrowserRouter because its
  * consumers (Navbar, Login) use router hooks, and both wrap App so every route

@@ -1,5 +1,4 @@
 /**
- * @file Site navigation bar, rendered on every route by App.
  *
  * Fixed to the top and transparent over the hero video, gaining a background
  * and border once the page scrolls past 24px so the links stay legible against
@@ -13,29 +12,23 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
-/** Primary nav destinations. 'Shop' points at '/' until the route exists. */
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/' },
 ]
 
-/**
- * @returns {JSX.Element}
- */
 export default function Navbar() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  /** Clears the session and returns home, in case the current page needs auth. */
   const handleLogout = () => {
     logout()
     setMenuOpen(false)
     navigate('/')
   }
 
-  // Track whether the page has scrolled past the hero's top edge.
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll() // sync immediately — the page may load already scrolled
@@ -45,11 +38,10 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
-        scrolled
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${scrolled
           ? 'border-b border-white/10 bg-ink/80 backdrop-blur-md'
           : 'border-b border-transparent bg-transparent'
-      }`}
+        }`}
     >
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 lg:px-10">
         <Link
@@ -108,19 +100,16 @@ export default function Navbar() {
         >
           <span className="relative block h-4 w-6">
             <span
-              className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${
-                menuOpen ? 'top-1/2 rotate-45' : 'top-0'
-              }`}
+              className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${menuOpen ? 'top-1/2 rotate-45' : 'top-0'
+                }`}
             />
             <span
-              className={`absolute left-0 top-1/2 block h-px w-6 bg-current transition-opacity duration-200 ${
-                menuOpen ? 'opacity-0' : 'opacity-100'
-              }`}
+              className={`absolute left-0 top-1/2 block h-px w-6 bg-current transition-opacity duration-200 ${menuOpen ? 'opacity-0' : 'opacity-100'
+                }`}
             />
             <span
-              className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${
-                menuOpen ? 'top-1/2 -rotate-45' : 'top-full'
-              }`}
+              className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${menuOpen ? 'top-1/2 -rotate-45' : 'top-full'
+                }`}
             />
           </span>
         </button>
@@ -128,9 +117,8 @@ export default function Navbar() {
 
       {/* Mobile dropdown */}
       <div
-        className={`overflow-hidden border-t border-white/10 bg-ink/95 backdrop-blur-md transition-[max-height] duration-300 ease-in-out md:hidden ${
-          menuOpen ? 'max-h-96' : 'max-h-0'
-        }`}
+        className={`overflow-hidden border-t border-white/10 bg-ink/95 backdrop-blur-md transition-[max-height] duration-300 ease-in-out md:hidden ${menuOpen ? 'max-h-96' : 'max-h-0'
+          }`}
       >
         <ul className="flex flex-col gap-1 px-6 py-4">
           {NAV_LINKS.map((link) => (

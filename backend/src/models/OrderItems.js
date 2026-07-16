@@ -1,5 +1,4 @@
 /**
- * @file OrderItems model — a single line item within an order.
  *
  * Maps the `OrderItems` table. `Price` is the unit price captured when the
  * order was placed, deliberately duplicated from Products.Price so that later

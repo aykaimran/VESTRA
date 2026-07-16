@@ -1,5 +1,4 @@
 /**
- * @file User model — a registered customer account.
  *
  * Maps the `User` table. Column names are capitalised (and "Postal Code"
  * contains a space) to match the existing schema, so they must be quoted and

@@ -1,6 +1,4 @@
 /**
- * @file Model registry — defines the associations between models and re-exports
- * them alongside the shared Sequelize instance.
  *
  * Import models from here rather than from their individual files: the
  * association calls below only run as a side effect of loading this module, so

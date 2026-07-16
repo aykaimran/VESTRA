@@ -1,18 +1,10 @@
-/**
- * @file Shared chrome for the login and signup pages.
+/*
  *
  * Renders the centred card, heading and blurred background glows; the form
  * itself is passed in as children. Keeps the two auth pages visually identical
  * so only their fields differ.
  */
 
-/**
- * @param {object} props
- * @param {string} props.title Card heading, e.g. 'Welcome back'.
- * @param {string} [props.subtitle] Optional line under the heading.
- * @param {React.ReactNode} props.children The form to render inside the card.
- * @returns {JSX.Element}
- */
 export default function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink px-6 py-16 pt-24">

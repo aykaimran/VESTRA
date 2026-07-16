@@ -1,6 +1,4 @@
 /**
- * @file OpenAPI 3.0 spec for the VESTRA API.
- *
  * The spec is assembled at boot: `swaggerDefinition` supplies the metadata and
  * shared schemas, and swagger-jsdoc merges in every `@swagger` JSDoc block it
  * finds in the files matched by `options.apis`. Endpoints are therefore
@@ -41,7 +39,6 @@ const swaggerDefinition = {
 
 const options = {
   swaggerDefinition,
-  // Globs are resolved against the process working directory, i.e. backend/.
   apis: ["./src/routes/*.js", "./src/controllers/*.js"],
 };
 

@@ -1,5 +1,4 @@
 /**
- * @file Authentication routes, mounted at /api/auth by server.js.
  *
  * The `@swagger` blocks below are the source of truth for the OpenAPI spec —
  * swagger-jsdoc reads them at boot to build the /api-docs page, so update the

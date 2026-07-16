@@ -1,5 +1,4 @@
 /**
- * @file Hero section — the full-screen video banner at the top of the home page.
  *
  * A looping muted video sits behind the headline, dimmed by stacked gradient
  * overlays that keep the text readable regardless of the frame underneath.
@@ -11,9 +10,6 @@
  * prefers-reduced-motion.
  */
 
-/**
- * @returns {JSX.Element}
- */
 export default function Hero() {
   return (
     <section className="relative h-screen min-h-[640px] w-full overflow-hidden">

@@ -1,5 +1,4 @@
 /**
- * @file ProductImage model — a photo attached to a product variant.
  *
  * Maps the `ProductImage` table. Images hang off a variant rather than a
  * product, so each colourway can show its own photos.

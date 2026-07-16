@@ -1,5 +1,4 @@
 /**
- * @file Products model — a sellable item in the catalogue.
  *
  * Maps the `Products` table. A product is the general listing (name, category,
  * base price); the concrete sizes and colours a customer actually buys live in

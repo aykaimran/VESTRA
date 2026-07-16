@@ -1,5 +1,4 @@
 /**
- * @file ProductVariants model — one buyable size/colour combination of a product.
  *
  * Maps the `ProductVariants` table. This is the level stock is counted at, and
  * what ProductImage rows and OrderItems point to.

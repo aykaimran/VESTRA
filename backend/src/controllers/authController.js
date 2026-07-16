@@ -1,5 +1,4 @@
 /**
- * @file Request handlers for the authentication endpoints.
  *
  * Both handlers map the API's camelCase JSON onto the User model's capitalised
  * column names, which mirror the existing database schema.
@@ -13,7 +12,6 @@
 import bcrypt from "bcryptjs";
 import { User } from "../models/index.js";
 
-/** Cost factor for bcrypt hashing. Higher is slower to compute and to attack. */
 const SALT_ROUNDS = 10;
 
 /**
@@ -22,11 +20,6 @@ const SALT_ROUNDS = 10;
  * Expects a JSON body of { name, email, password } plus the optional profile
  * fields phone, address, city, state and postalCode. The password is hashed
  * before it is stored, and the response never echoes it back.
- *
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @returns {Promise<void>} 201 with the created user, 400 if a required field
- *   is missing, 409 if the email is taken, 500 on an unexpected error.
  */
 export const signup = async (req, res) => {
   try {
@@ -80,11 +73,6 @@ export const signup = async (req, res) => {
  *
  * A missing user and a wrong password deliberately return the same 401 message,
  * so the response cannot be used to discover which emails are registered.
- *
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- * @returns {Promise<void>} 200 with the user (password stripped), 400 if a
- *   field is missing, 401 on bad credentials, 500 on an unexpected error.
  */
 export const login = async (req, res) => {
   try {
@@ -104,8 +92,6 @@ export const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
-
-    // Destructured only to drop the hash from the response payload.
     const { Password, ...userWithoutPassword } = user.toJSON();
 
     res.json({
