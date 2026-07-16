@@ -1,3 +1,17 @@
+/**
+ * @file Orders model — a placed order and where it is being shipped.
+ *
+ * Maps the `Orders` table. The line items belong to OrderItems; this row holds
+ * the total, the status and a copy of the delivery address.
+ *
+ * The address is stored on the order rather than read from the user, so it
+ * stays as it was at purchase time even if the customer later edits their
+ * profile. UserId is nullable (ON DELETE SET NULL) for the same reason: orders
+ * survive as records after an account is deleted.
+ *
+ * Import from ./index.js, not from here directly — see that file for why.
+ */
+
 import { DataTypes } from "sequelize";
 import sequelize from "../config/db.js";
 

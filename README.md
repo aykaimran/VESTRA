@@ -78,6 +78,7 @@ frontend/
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 ```
 
 ### Development
@@ -89,6 +90,12 @@ npm run dev
 ```
 
 The app runs at `http://localhost:5173` by default.
+
+### Environment Variables
+
+See [`frontend/.env.example`](frontend/.env.example). Only `VITE_API_URL` is needed — the backend's base URL, which must match the backend's `PORT`. Vite reads env files at startup only, so restart the dev server after editing `.env`.
+
+Anything prefixed `VITE_` is bundled into the client and visible to anyone using the site — never put secrets there.
 
 ## Backend
 
@@ -110,9 +117,10 @@ cd backend
 npm install
 ```
 
-Create a `.env` file (see values below), then start the dev server (with `--watch` reload):
+Create your `.env` from the template, fill in your database password, then start the dev server (with `--watch` reload):
 
 ```bash
+cp .env.example .env
 npm run dev   # or: npm start
 ```
 
@@ -120,16 +128,17 @@ The API runs at `http://localhost:5001` by default.
 
 ### Environment Variables
 
-```env
-PORT=5001
-CLIENT_ORIGIN=http://localhost:5173   # allowed CORS origin (the frontend)
+[`backend/.env.example`](backend/.env.example) is the source of truth — it documents every variable with its default. In short:
 
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=ecommerce
-```
+| Variable | Description |
+| --- | --- |
+| `PORT` | Port the API listens on. Must match the frontend's `VITE_API_URL`. |
+| `CLIENT_ORIGIN` | Allowed CORS origin — the frontend's URL. |
+| `DB_HOST`, `DB_PORT` | Where MySQL is running. |
+| `DB_USER`, `DB_PASSWORD` | MySQL credentials. |
+| `DB_NAME` | Database name. Must already exist. |
+
+`.env` is git-ignored; `.env.example` is committed. When you add a variable, add it to the template too.
 
 A running MySQL instance with the `DB_NAME` database is required — the server exits on startup if it can't connect.
 

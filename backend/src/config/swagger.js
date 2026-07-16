@@ -1,4 +1,16 @@
+/**
+ * @file OpenAPI 3.0 spec for the VESTRA API.
+ *
+ * The spec is assembled at boot: `swaggerDefinition` supplies the metadata and
+ * shared schemas, and swagger-jsdoc merges in every `@swagger` JSDoc block it
+ * finds in the files matched by `options.apis`. Endpoints are therefore
+ * documented next to the code that implements them (see routes/auth.js) rather
+ * than in a separate spec file. server.js serves the result at /api-docs.
+ */
+
 import swaggerJSDoc from "swagger-jsdoc";
+
+const PORT = process.env.PORT || 5000;
 
 const swaggerDefinition = {
   openapi: "3.0.0",
@@ -9,7 +21,7 @@ const swaggerDefinition = {
   },
   servers: [
     {
-      url: "http://localhost:5000",
+      url: `http://localhost:${PORT}`,
       description: "Development server",
     },
   ],
@@ -29,6 +41,7 @@ const swaggerDefinition = {
 
 const options = {
   swaggerDefinition,
+  // Globs are resolved against the process working directory, i.e. backend/.
   apis: ["./src/routes/*.js", "./src/controllers/*.js"],
 };
 

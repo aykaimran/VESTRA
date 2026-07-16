@@ -1,3 +1,13 @@
+/**
+ * @file OrderItems model — a single line item within an order.
+ *
+ * Maps the `OrderItems` table. `Price` is the unit price captured when the
+ * order was placed, deliberately duplicated from Products.Price so that later
+ * price changes do not rewrite order history.
+ *
+ * Import from ./index.js, not from here directly — see that file for why.
+ */
+
 import { DataTypes } from "sequelize";
 import sequelize from "../config/db.js";
 

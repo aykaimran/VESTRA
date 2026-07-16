@@ -1,27 +1,44 @@
+/**
+ * @file Site navigation bar, rendered on every route by App.
+ *
+ * Fixed to the top and transparent over the hero video, gaining a background
+ * and border once the page scrolls past 24px so the links stay legible against
+ * ordinary page content.
+ *
+ * Shows Login/Sign Up or Logout depending on AuthContext. The desktop links and
+ * the mobile dropdown render the same NAV_LINKS with different styling.
+ */
+
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
+/** Primary nav destinations. 'Shop' points at '/' until the route exists. */
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/' },
 ]
 
+/**
+ * @returns {JSX.Element}
+ */
 export default function Navbar() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
+  /** Clears the session and returns home, in case the current page needs auth. */
   const handleLogout = () => {
     logout()
     setMenuOpen(false)
     navigate('/')
   }
 
+  // Track whether the page has scrolled past the hero's top edge.
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
-    onScroll()
+    onScroll() // sync immediately — the page may load already scrolled
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])

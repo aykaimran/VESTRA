@@ -1,3 +1,17 @@
+/**
+ * @file User model — a registered customer account.
+ *
+ * Maps the `User` table. Column names are capitalised (and "Postal Code"
+ * contains a space) to match the existing schema, so they must be quoted and
+ * referenced exactly as written when querying.
+ *
+ * Password is nullable and GoogleId exists to allow for OAuth sign-ups that
+ * have no local password. Neither is wired up yet — the Google button on the
+ * frontend is presentational only.
+ *
+ * Import from ./index.js, not from here directly — see that file for why.
+ */
+
 import { DataTypes } from "sequelize";
 import sequelize from "../config/db.js";
 

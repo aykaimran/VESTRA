@@ -1,3 +1,11 @@
+/**
+ * @file Authentication routes, mounted at /api/auth by server.js.
+ *
+ * The `@swagger` blocks below are the source of truth for the OpenAPI spec —
+ * swagger-jsdoc reads them at boot to build the /api-docs page, so update the
+ * annotation alongside any change to a route's contract.
+ */
+
 import { Router } from "express";
 import { signup, login } from "../controllers/authController.js";
 

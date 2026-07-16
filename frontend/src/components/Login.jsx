@@ -1,3 +1,13 @@
+/**
+ * @file Login page (route: /login).
+ *
+ * Validates on submit rather than on change, then calls the auth API and stores
+ * the returned user in AuthContext before redirecting home.
+ *
+ * The field is named `identifier` rather than `email` to leave room for logging
+ * in by username later; the API is only sent an email today.
+ */
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
@@ -6,8 +16,12 @@ import GoogleButton from './GoogleButton'
 import { login } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 
+/** Pragmatic email shape check — the server is the real authority. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/**
+ * @returns {JSX.Element}
+ */
 export default function Login() {
   const navigate = useNavigate()
   const { login: setAuthUser } = useAuth()
@@ -15,6 +29,10 @@ export default function Login() {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
 
+  /**
+   * @param {{ identifier: string, password: string }} fields
+   * @returns {Record<string, string>} Field id → error message; empty if valid.
+   */
   const validate = ({ identifier, password }) => {
     const next = {}
     if (!identifier.trim()) next.identifier = 'Email is required.'
@@ -25,6 +43,14 @@ export default function Login() {
     return next
   }
 
+  /**
+   * Updates the edited field and clears any error it was showing, so a message
+   * disappears as soon as the user starts correcting it.
+   *
+   * Relies on each TextField's `id` matching its key in `values`.
+   *
+   * @param {React.ChangeEvent<HTMLInputElement>} e
+   */
   const handleChange = (e) => {
     const { id, value } = e.target
     setValues((prev) => ({ ...prev, [id]: value }))
@@ -32,6 +58,12 @@ export default function Login() {
     setStatus((prev) => (prev.error ? { ...prev, error: '' } : prev))
   }
 
+  /**
+   * Validates, signs in, and navigates home on success. Failures are shown in
+   * the form; no redirect happens.
+   *
+   * @param {React.FormEvent<HTMLFormElement>} e
+   */
   const handleSubmit = async (e) => {
     e.preventDefault()
     const next = validate(values)

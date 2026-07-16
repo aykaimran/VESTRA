@@ -1,4 +1,16 @@
-// Visual-only Google OAuth button (not wired to any auth flow).
+/**
+ * @file Google sign-in button — presentational only.
+ *
+ * Renders the button and the Google mark but has no onClick: there is no OAuth
+ * flow behind it yet. The User model already has a GoogleId column for when one
+ * is added; until then this does nothing when clicked.
+ */
+
+/**
+ * @param {object} props
+ * @param {string} [props.label='Continue with Google'] Button text.
+ * @returns {JSX.Element}
+ */
 export default function GoogleButton({ label = 'Continue with Google' }) {
   return (
     <button

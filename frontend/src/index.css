@@ -1,3 +1,16 @@
+/**
+ * Global stylesheet — imported once by main.jsx.
+ *
+ * Tailwind v4 is configured here rather than in a tailwind.config.js: the
+ * @theme block below defines the design tokens, and Tailwind generates the
+ * matching utilities from them. Adding --color-x here is what makes bg-x,
+ * text-x and border-x usable in components.
+ *
+ * The palette is a dark, muted neutral scale: ink (near-black background),
+ * stone (raised surfaces), mist (muted text), sand (secondary text), cream
+ * (primary text).
+ */
+
 @import "tailwindcss";
 
 @theme {
@@ -15,31 +28,16 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes hero-grow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-@keyframes scroll-dot {
-  0% { transform: translateY(-6px); opacity: 0; }
-  40% { opacity: 1; }
-  100% { transform: translateY(14px); opacity: 0; }
-}
-
 @layer utilities {
   /* Staggered entrance — start hidden, animate in via inline animation-delay */
   .hero-rise {
     opacity: 0;
     animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-  .hero-grow {
-    transform-origin: left;
-    animation: hero-grow 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
 
+  /* Land in the final state instead of animating, without leaving text hidden */
   @media (prefers-reduced-motion: reduce) {
-    .hero-rise,
-    .hero-grow {
+    .hero-rise {
       animation: none;
       opacity: 1;
       transform: none;

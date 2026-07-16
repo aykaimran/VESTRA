@@ -1,3 +1,11 @@
+/**
+ * @file Signup page (route: /signup).
+ *
+ * Validates on submit, creates the account, then sends the user to /login.
+ * Unlike Login this does not populate AuthContext — the signup response is not
+ * treated as a session, so a new user signs in explicitly afterwards.
+ */
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
@@ -5,8 +13,12 @@ import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 import { signup } from '../api/auth'
 
+/** Pragmatic email shape check — the server is the real authority. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/**
+ * @returns {JSX.Element}
+ */
 export default function Signup() {
   const navigate = useNavigate()
   const [values, setValues] = useState({
@@ -18,6 +30,13 @@ export default function Signup() {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
 
+  /**
+   * Checks every field and collects all failures at once, so the user sees the
+   * full list rather than fixing one error at a time.
+   *
+   * @param {{ fullName: string, email: string, password: string, confirmPassword: string }} fields
+   * @returns {Record<string, string>} Field id → error message; empty if valid.
+   */
   const validate = ({ fullName, email, password, confirmPassword }) => {
     const next = {}
     if (!fullName.trim()) next.fullName = 'Full name is required.'
@@ -39,6 +58,14 @@ export default function Signup() {
     return next
   }
 
+  /**
+   * Updates the edited field and clears any error it was showing, so a message
+   * disappears as soon as the user starts correcting it.
+   *
+   * Relies on each TextField's `id` matching its key in `values`.
+   *
+   * @param {React.ChangeEvent<HTMLInputElement>} e
+   */
   const handleChange = (e) => {
     const { id, value } = e.target
     setValues((prev) => ({ ...prev, [id]: value }))
@@ -46,6 +73,12 @@ export default function Signup() {
     setStatus((prev) => (prev.error ? { ...prev, error: '' } : prev))
   }
 
+  /**
+   * Validates, creates the account, and redirects to /login on success.
+   * `confirmPassword` is checked here but never sent to the API.
+   *
+   * @param {React.FormEvent<HTMLFormElement>} e
+   */
   const handleSubmit = async (e) => {
     e.preventDefault()
     const next = validate(values)

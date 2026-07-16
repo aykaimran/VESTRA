@@ -1,2 +1,6 @@
 node_modules/
+
+# Local env files — .env.example stays tracked as the template
 .env
+.env.*
+!.env.example
