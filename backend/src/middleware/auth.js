@@ -26,7 +26,7 @@ export const requireAuth = (req, res, next) => {
     req.user = { id: Number(payload.sub), email: payload.email };
     next();
   } catch (error) {
-    const message = error.name === "TokenExpiredError"? "Session expired, please log in again": "Invalid token";
+    const message = error.name === "TokenExpiredError" ? "Session expired, please log in again" : "Invalid token";
     res.status(401).json({ message });
   }
 };

@@ -8,6 +8,8 @@
 import { Router } from "express";
 import { signup, login, me } from "../controllers/authController.js";
 import { requireAuth } from "../middleware/auth.js";
+import { validate } from "../middleware/validate.js";
+import { signupSchema, loginSchema } from "../validation/schemas.js";
 
 const router = Router();
 
@@ -40,7 +42,18 @@ const router = Router();
  *               password:
  *                 type: string
  *                 format: password
+ *                 minLength: 8
  *                 example: securepassword123
+ *               phone:
+ *                 type: string
+ *               address:
+ *                 type: string
+ *               city:
+ *                 type: string
+ *               state:
+ *                 type: string
+ *               postalCode:
+ *                 type: string
  *     responses:
  *       201:
  *         description: User created successfully
@@ -59,13 +72,13 @@ const router = Router();
  *                     email:
  *                       type: string
  *       400:
- *         description: Missing required fields
+ *         $ref: '#/components/responses/ValidationError'
  *       409:
  *         description: Email already registered
  *       500:
  *         description: Internal server error
  */
-router.post("/signup", signup);
+router.post("/signup", validate(signupSchema), signup);
 
 /**
  * @swagger
@@ -110,13 +123,13 @@ router.post("/signup", signup);
  *                     email:
  *                       type: string
  *       400:
- *         description: Missing email or password
+ *         $ref: '#/components/responses/ValidationError'
  *       401:
  *         description: Invalid email or password
  *       500:
  *         description: Internal server error
  */
-router.post("/login", login);
+router.post("/login", validate(loginSchema), login);
 
 /**
  * @swagger

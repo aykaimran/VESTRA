@@ -21,14 +21,14 @@ const SALT_ROUNDS = 10;
  * Expects a JSON body of { name, email, password } plus the optional profile
  * fields phone, address, city, state and postalCode. The password is hashed
  * before it is stored, and the response never echoes it back.
+ *
+ * Shape and length are already guaranteed by validate(signupSchema) on the
+ * route, so nothing is re-checked here. Uniqueness still is: only the database
+ * can answer that.
  */
 export const signup = async (req, res) => {
   try {
     const { name, email, password, phone, address, city, state, postalCode } = req.body;
-
-    if (!name || !email || !password) {
-      return res.status(400).json({ message: "Name, email and password are required" });
-    }
 
     const existingUser = await User.findOne({ where: { Email: email } });
 
@@ -72,6 +72,9 @@ export const signup = async (req, res) => {
 /**
  * Authenticates a user with email and password, returning a signed JWT.
  *
+ * validate(loginSchema) guarantees both fields are present before this runs. It
+ * deliberately does not enforce the signup password rules — see schemas.js.
+ *
  * A missing user and a wrong password deliberately return the same 401 message,
  * so the response cannot be used to discover which emails are registered.
  *
@@ -82,10 +85,6 @@ export const signup = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
-    }
 
     const user = await User.findOne({ where: { Email: email } });
 
