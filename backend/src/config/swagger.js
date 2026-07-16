@@ -24,8 +24,6 @@ const swaggerDefinition = {
     },
   ],
   components: {
-    // Declaring the scheme here is what puts the Authorize button in the UI;
-    // a route opts into it with `security: [{ bearerAuth: [] }]`.
     securitySchemes: {
       bearerAuth: {
         type: "http",
@@ -38,13 +36,42 @@ const swaggerDefinition = {
       User: {
         type: "object",
         properties: {
-          name: { type: "string" },
-          email: { type: "string" },
-          password: { type: "string" },
+          Id: { type: "integer", example: 1 },
+          Name: { type: "string", example: "John Doe" },
+          Email: { type: "string", format: "email", example: "john@example.com" },
+          Phone: { type: "string", nullable: true, example: "+92 300 1234567" },
+          Address: { type: "string", nullable: true, example: "12 Mall Road" },
+          City: { type: "string", nullable: true, example: "Lahore" },
+          State: { type: "string", nullable: true, example: "Punjab" },
+          "Postal Code": { type: "string", nullable: true, example: "54000" },
+          GoogleId: {
+            type: "string",
+            nullable: true,
+            description: "Set only by an OAuth sign-up; always null today — the Google button is presentational.",
+            example: null,
+          },
+          details: {
+            type: "object",
+            nullable: true,
+            description: "Free-form JSON column, unused so far",
+            example: null,
+          },
         },
       },
-      // One catalogue listing, flattened for display — the shape
-      // controllers/productController.js builds, not a table.
+
+      SignupUser: {
+        type: "object",
+        properties: {
+          id: { type: "integer", example: 1 },
+          name: { type: "string", example: "John Doe" },
+          email: { type: "string", format: "email", example: "john@example.com" },
+          phone: { type: "string", nullable: true, example: "+92 300 1234567" },
+          address: { type: "string", nullable: true, example: "12 Mall Road" },
+          city: { type: "string", nullable: true, example: "Lahore" },
+          state: { type: "string", nullable: true, example: "Punjab" },
+          postalCode: { type: "string", nullable: true, example: "54000" },
+        },
+      },
       ProductCard: {
         type: "object",
         properties: {
@@ -69,8 +96,6 @@ const swaggerDefinition = {
         },
       },
     },
-    // The body every Joi failure returns — see middleware/validate.js. Defined
-    // once here and referenced by each route that validates its input.
     responses: {
       ValidationError: {
         description: "The request body failed validation",
@@ -107,7 +132,7 @@ const swaggerDefinition = {
 
 const options = {
   swaggerDefinition,
-  apis: ["./src/routes/*.js", "./src/controllers/*.js"],
+  apis: ["./src/routes/*.js", "./src/controllers/*.js", "./src/server.js"],
 };
 
 const swaggerSpec = swaggerJSDoc(options);

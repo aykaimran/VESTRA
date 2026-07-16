@@ -18,7 +18,10 @@ const router = Router();
  * /api/auth/signup:
  *   post:
  *     summary: Register a new user
- *     description: Creates a new user account with name, email, and password
+ *     description: >
+ *       Creates a new user account. Returns no token — registering is not
+ *       signing in; call /api/auth/login afterwards to get one. Fields the
+ *       schema does not declare are dropped rather than rejected.
  *     tags:
  *       - Authentication
  *     requestBody:
@@ -34,26 +37,41 @@ const router = Router();
  *             properties:
  *               name:
  *                 type: string
+ *                 minLength: 2
+ *                 maxLength: 255
  *                 example: John Doe
  *               email:
  *                 type: string
  *                 format: email
+ *                 maxLength: 255
+ *                 description: Lowercased and trimmed before it is stored
  *                 example: john@example.com
  *               password:
  *                 type: string
  *                 format: password
  *                 minLength: 8
+ *                 maxLength: 72
  *                 example: securepassword123
  *               phone:
  *                 type: string
+ *                 maxLength: 50
+ *                 example: +92 300 1234567
  *               address:
  *                 type: string
+ *                 maxLength: 255
+ *                 example: 12 Mall Road
  *               city:
  *                 type: string
+ *                 maxLength: 100
+ *                 example: Lahore
  *               state:
  *                 type: string
+ *                 maxLength: 100
+ *                 example: Punjab
  *               postalCode:
  *                 type: string
+ *                 maxLength: 20
+ *                 example: "54000"
  *     responses:
  *       201:
  *         description: User created successfully
@@ -64,13 +82,9 @@ const router = Router();
  *               properties:
  *                 message:
  *                   type: string
+ *                   example: Signup successful
  *                 user:
- *                   type: object
- *                   properties:
- *                     name:
- *                       type: string
- *                     email:
- *                       type: string
+ *                   $ref: '#/components/schemas/SignupUser'
  *       400:
  *         $ref: '#/components/responses/ValidationError'
  *       409:
@@ -116,16 +130,22 @@ router.post("/signup", validate(signupSchema), signup);
  *               properties:
  *                 message:
  *                   type: string
- *                   description: "Signed JWT — send it as an Authorization: Bearer header"
+ *                   example: Login successful
+ *                 token:
+ *                   type: string
+ *                   description: >
+ *                     Signed JWT — send it back as an `Authorization: Bearer <token>`
+ *                     header to reach protected routes.
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.7pQx
  *                 user:
- *                   type: object
- *                   properties:
- *                     email:
- *                       type: string
+ *                   $ref: '#/components/schemas/User'
  *       400:
  *         $ref: '#/components/responses/ValidationError'
  *       401:
- *         description: Invalid email or password
+ *         description: >
+ *           Invalid email or password. A wrong password and an unregistered
+ *           email return the same message on purpose, so the response cannot be
+ *           used to discover which emails have accounts.
  *       500:
  *         description: Internal server error
  */
@@ -153,16 +173,12 @@ router.post("/login", validate(loginSchema), login);
  *               type: object
  *               properties:
  *                 user:
- *                   type: object
- *                   properties:
- *                     Id:
- *                       type: integer
- *                     Name:
- *                       type: string
- *                     Email:
- *                       type: string
+ *                   $ref: '#/components/schemas/User'
  *       401:
- *         description: Token missing, invalid, or expired
+ *         description: >
+ *           Token missing, invalid, or expired — or the account it names has
+ *           since been deleted. The record is re-read on every call, so a token
+ *           alone is not proof the user still exists.
  *       500:
  *         description: Internal server error
  */
