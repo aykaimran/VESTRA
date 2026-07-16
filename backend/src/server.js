@@ -1,5 +1,5 @@
 /**
- * Wires up middleware, mounts the auth routes and the Swagger UI, then verifies
+ * Wires up middleware, mounts the auth and product routes and the Swagger UI, then verifies
  * the database connection before binding the HTTP port — if the database is
  * unreachable the process exits instead of serving requests that would fail.
  *
@@ -7,12 +7,12 @@
  * Requires a populated .env; see .env.example for the variables and defaults.
  */
 
-// Loads .env into process.env. Must run before any module that reads config at
-// import time (config/db.js and config/swagger.js both do).
+
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
+import productRoutes from "./routes/products.js";
 import swaggerUI from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import { sequelize } from "./models/index.js";
@@ -31,6 +31,7 @@ app.get("/", (req, res) => {
 app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
 
 app.use("/api/auth", authRoutes);
+app.use("/api/products", productRoutes);
 
 /** Catch-all for unmatched paths, so clients get JSON instead of Express' HTML. */
 app.use((req, res) => {

@@ -15,7 +15,7 @@ const swaggerDefinition = {
   info: {
     title: "VESTRA API",
     version: "1.0.0",
-    description: "Authentication API for VESTRA clothing brand",
+    description: "Authentication and catalogue API for VESTRA clothing brand",
   },
   servers: [
     {
@@ -41,6 +41,31 @@ const swaggerDefinition = {
           name: { type: "string" },
           email: { type: "string" },
           password: { type: "string" },
+        },
+      },
+      // One catalogue listing, flattened for display — the shape
+      // controllers/productController.js builds, not a table.
+      ProductCard: {
+        type: "object",
+        properties: {
+          id: { type: "integer", example: 1 },
+          name: { type: "string", example: "Ivory Chanderi 2-Piece Unstitched Suit" },
+          description: { type: "string", nullable: true },
+          category: { type: "string", example: "Unstitched Suits" },
+          price: { type: "number", description: "In PKR", example: 8500 },
+          image: {
+            type: "string",
+            nullable: true,
+            description: "Primary image, root-relative; null if the product has none",
+            example: "/clothes/2_piece_suits.jpeg",
+          },
+          colour: { type: "string", nullable: true, example: "Ivory" },
+          size: { type: "string", nullable: true, example: "Unstitched" },
+          stock: {
+            type: "integer",
+            description: "Units available, summed across the product's variants",
+            example: 12,
+          },
         },
       },
     },
