@@ -14,7 +14,7 @@ dotenv.config();
 let logger;
 try {
   const loggerPath = path.join(__dirname, '../../../logger.js');
-  const require = createRequire(import.meta.url);
+  const require = createRequire(import.meta.url); //gives you url of current file, so you can use it to create a require function   
   logger = require(loggerPath);
 } catch (error) {
   logger = {

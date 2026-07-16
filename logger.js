@@ -8,16 +8,16 @@ const logger = winston.createLogger({
       format: 'YYYY-MM-DD HH:mm:ss'
     }),
     winston.format.errors({ stack: true }),
-    winston.format.splat(),
+    winston.format.splat(), // logger.info('User %s has %d orders', 'John', 5);
     winston.format.json() // Structured JSON format
   ),
   defaultMeta: { service: 'your-app-name' },
-  transports: [
+  transports: [ // where logs go
     // Console output (for development)
     new winston.transports.Console({
       format: winston.format.combine(
-        winston.format.colorize(),
-        winston.format.simple()
+        winston.format.colorize(), //make logs colourful in console
+        winston.format.simple() //Human-readable format
       )
     }),
     // File output (for production)
