@@ -20,7 +20,7 @@
 | --- | --- |
 | Runtime | [Node.js](https://nodejs.org) + [Express 4](https://expressjs.com) |
 | Database | MySQL via [Sequelize 6](https://sequelize.org) ORM |
-| Auth | Password hashing with [bcryptjs](https://github.com/dcodeIO/bcrypt.js) |
+| Auth | [JWT](https://github.com/auth0/node-jsonwebtoken) bearer tokens; password hashing with [bcryptjs](https://github.com/dcodeIO/bcrypt.js) |
 | API docs | [Swagger UI](https://swagger.io) at `/api-docs` |
 
 ## Features
@@ -103,12 +103,31 @@ An Express API providing user authentication, with data persisted to MySQL throu
 
 ### API Endpoints
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/` | Health check |
-| `POST` | `/api/auth/signup` | Register a new user |
-| `POST` | `/api/auth/login` | Authenticate a user |
-| `GET` | `/api-docs` | Interactive Swagger documentation |
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/` | — | Health check |
+| `POST` | `/api/auth/signup` | — | Register a new user |
+| `POST` | `/api/auth/login` | — | Authenticate a user; returns a JWT |
+| `GET` | `/api/auth/me` | Bearer | Return the signed-in user's record |
+| `GET` | `/api-docs` | — | Interactive Swagger documentation |
+
+### Authentication
+
+`POST /api/auth/login` returns a signed JWT alongside the user record. Send it back on protected routes as a header:
+
+```
+Authorization: Bearer <token>
+```
+
+`requireAuth` ([`src/middleware/auth.js`](backend/src/middleware/auth.js)) verifies the signature and expiry, then sets `req.user` to `{ id, email }` from the token payload. Anything invalid, expired or missing gets a `401`. Guard a new route by slotting it in before the handler:
+
+```js
+router.get("/orders", requireAuth, listOrders);
+```
+
+The payload is a snapshot from login time and is signed, not encrypted — never put a secret in it, and re-read the database when a handler needs the current record.
+
+Signing up does **not** return a token: creating an account is not signing in, and the frontend sends new users to `/login` afterwards.
 
 ### Setup
 
@@ -134,6 +153,8 @@ The API runs at `http://localhost:5001` by default.
 | --- | --- |
 | `PORT` | Port the API listens on. Must match the frontend's `VITE_API_URL`. |
 | `CLIENT_ORIGIN` | Allowed CORS origin — the frontend's URL. |
+| `JWT_SECRET` | **Required** — key used to sign login tokens. No default; the server refuses to start without it. Generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. |
+| `JWT_EXPIRES_IN` | How long a token stays valid (`30m`, `7d`, …). Defaults to `7d`. |
 | `DB_HOST`, `DB_PORT` | Where MySQL is running. |
 | `DB_USER`, `DB_PASSWORD` | MySQL credentials. |
 | `DB_NAME` | Database name. Must already exist. |

@@ -6,7 +6,8 @@
  */
 
 import { Router } from "express";
-import { signup, login } from "../controllers/authController.js";
+import { signup, login, me } from "../controllers/authController.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -102,6 +103,7 @@ router.post("/signup", signup);
  *               properties:
  *                 message:
  *                   type: string
+ *                   description: "Signed JWT — send it as an Authorization: Bearer header"
  *                 user:
  *                   type: object
  *                   properties:
@@ -115,5 +117,42 @@ router.post("/signup", signup);
  *         description: Internal server error
  */
 router.post("/login", login);
+
+/**
+ * @swagger
+ * /api/auth/me:
+ *   get:
+ *     summary: Get the signed-in user
+ *     description: >
+ *       Returns the account belonging to the supplied token. Requires an
+ *       `Authorization: Bearer <token>` header — use the token from /api/auth/login,
+ *       or click Authorize above to send it from these docs.
+ *     tags:
+ *       - Authentication
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: The authenticated user
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     Id:
+ *                       type: integer
+ *                     Name:
+ *                       type: string
+ *                     Email:
+ *                       type: string
+ *       401:
+ *         description: Token missing, invalid, or expired
+ *       500:
+ *         description: Internal server error
+ */
+router.get("/me", requireAuth, me);
 
 export default router;

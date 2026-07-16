@@ -1,7 +1,7 @@
 /**
  *
- * Validates on submit rather than on change, then calls the auth API and stores
- * the returned user in AuthContext before redirecting home.
+ * Validates on submit rather than on change, then calls the auth API and hands
+ * the returned user and token to AuthContext before redirecting home.
  *
  * The field is named `identifier` rather than `email` to leave room for logging
  * in by username later; the API is only sent an email today.
@@ -15,12 +15,9 @@ import GoogleButton from './GoogleButton'
 import { login } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 
-/** Pragmatic email shape check — the server is the real authority. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/**
- * @returns {JSX.Element}
- */
+
 export default function Login() {
   const navigate = useNavigate()
   const { login: setAuthUser } = useAuth()
@@ -66,7 +63,7 @@ export default function Login() {
     setStatus({ loading: true, error: '' })
     try {
       const data = await login({ email: values.identifier.trim(), password: values.password, })
-      setAuthUser(data.user)
+      setAuthUser(data.user, data.token)
       setStatus({ loading: false, error: '' })
       navigate('/')
     } catch (err) {

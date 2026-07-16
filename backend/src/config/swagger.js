@@ -24,6 +24,16 @@ const swaggerDefinition = {
     },
   ],
   components: {
+    // Declaring the scheme here is what puts the Authorize button in the UI;
+    // a route opts into it with `security: [{ bearerAuth: [] }]`.
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+        description: "Paste the token returned by /api/auth/login.",
+      },
+    },
     schemas: {
       User: {
         type: "object",
