@@ -1,17 +1,21 @@
 /**
- * Seeds the catalogue: inserts each product in PRODUCTS below along with one
- * variant and that variant's images. Run it with `npm run db:seed` from the
- * backend/ folder, against a database that already has its tables (see
+ * Seeds the catalogue: inserts each product in PRODUCTS below along with its
+ * variants and their images. Run it with `npm run db:seed` from the backend/
+ * folder, against a database that already has its tables (see
  * setup-database.js).
  *
- * Safe to re-run: a product whose Name already exists is skipped rather than
- * duplicated, so adding entries to PRODUCTS and running again inserts only the
- * new ones. Everything happens in one transaction — if any row fails, nothing
- * is written.
+ * Safe to re-run, and it reconciles rather than only inserting:
+ *   - a product whose Name is new is inserted with all of its variants;
+ *   - a product that already exists keeps its row, and only the variants it is
+ *     missing (matched on size + colour) are added — so giving an existing
+ *     product new sizes here and re-running actually applies them;
+ *   - a Name listed in RETIRED is removed.
+ * Everything happens in one transaction — if any row fails, nothing is written.
  *
- * Each product gets exactly ONE variant for now. The schema supports several
- * (size/colour combinations), and `variant` below is deliberately shaped as a
- * single object so it can become an array later without reworking the data.
+ * A product has one or more variants, each its own size/colour with its own
+ * stock and its own images. Images belong to a variant rather than a product
+ * because that is how the schema hangs them (ProductImage.variantId), which is
+ * what lets a colourway show its own photo.
  *
  * The images live in the frontend's public/clothes folder, which Vite serves at
  * /clothes/<file>, so the stored URL is a root-relative path rather than an
@@ -35,9 +39,30 @@ import { sequelize, Products, ProductVariants, ProductImage } from "../models/in
 const IMAGE_BASE_URL = (process.env.IMAGE_BASE_URL || "/clothes").replace(/\/$/, "");
 
 /**
- * The catalogue. `price` is in PKR. `images` is ordered — the first is the
- * primary image (display_order 0) and the schema's chk_display_order caps a
- * variant at five.
+ * Products that used to be seeded and no longer should be. Listed here rather
+ * than just deleted from PRODUCTS so that re-running against a database seeded
+ * by an older version of this file converges on the same catalogue instead of
+ * leaving orphans behind.
+ *
+ * The two banarsi jaldar suits were folded into the single two-colourway
+ * "Banarsi Jaldar Silk Suit" below — they were the same garment offered in
+ * steel blue and lime green, which the schema models as one product with two
+ * variants, not as two products.
+ *
+ * Removal cascades to variants and images. It will fail loudly if an order
+ * references the product: OrderItems.ProductId is RESTRICT, and losing an
+ * order's history to a reseed would be worse than the error.
+ */
+const RETIRED = [
+  "Steel Blue Banarsi Meenakari Jaldar Suit",
+  "Lime Green Banarsi Meenkari Jaldar Suit",
+];
+
+/**
+ * The catalogue. `price` is in PKR and belongs to the product, not the variant —
+ * the schema has no per-variant price, so every colourway and size of a product
+ * costs the same. `images` is ordered per variant, the first being the primary
+ * one (display_order 0); chk_display_order caps a variant at five.
  */
 const PRODUCTS = [
   // --- Unstitched suits ------------------------------------------------------
@@ -53,8 +78,9 @@ const PRODUCTS = [
       includes: ["Shirt", "Dupatta"],
       care: "Dry clean only",
     },
-    variant: { size: "Unstitched", colour: "Ivory", stock: 12 },
-    images: ["2_piece_suits.jpeg"],
+    variants: [
+      { size: "Unstitched", colour: "Ivory", stock: 12, images: ["2_piece_suits.jpeg"] },
+    ],
   },
   {
     name: "Beige Banarsi Jaldar Unstitched Suit",
@@ -68,38 +94,47 @@ const PRODUCTS = [
       includes: ["Shirt", "Trouser", "Dupatta"],
       care: "Dry clean only",
     },
-    variant: { size: "Unstitched", colour: "Beige", stock: 8 },
-    images: ["banarsi_jaldar_suit.jpeg"],
+    variants: [
+      { size: "Unstitched", colour: "Beige", stock: 8, images: ["banarsi_jaldar_suit.jpeg"] },
+    ],
   },
   {
-    name: "Steel Blue Banarsi Meenakari Jaldar Suit",
-    category: "Unstitched Suits",
-    price: 18900.0,
-    description:
-      "Dusty steel-blue silk covered in a trailing jaal of multicoloured meenakari flowers worked in rust, ivory and grey, with a matching dupatta scattered with small meenakari butis and a subtle striped pallu band.",
-    details: {
-      fabric: "Banarsi silk",
-      work: "Meenakari jaal",
-      includes: ["Shirt", "Trouser", "Dupatta"],
-      care: "Dry clean only",
-    },
-    variant: { size: "Unstitched", colour: "Steel Blue", stock: 6 },
-    images: ["banarsi_meenakari_jaldar_suit.jpeg"],
-  },
-  {
-    name: "Lime Green Banarsi Meenkari Jaldar Suit",
+    // Replaces the two separate meenakari/meenkari products (see RETIRED). Each
+    // colourway keeps its own photograph, so the swatch a customer picks is the
+    // garment they are shown.
+    //
+    // The description names both colourways because it has to cover both: they
+    // are genuinely different weaves, and `details.work` says so rather than
+    // claiming one treatment for the pair.
+    //
+    // Price is the lower of the two originals (17,500 rather than 18,900) —
+    // Products.Price is per product, so one had to give, and quietly charging
+    // more for the steel blue than it listed at is the worse mistake.
+    name: "Banarsi Jaldar Silk Suit",
     category: "Unstitched Suits",
     price: 17500.0,
     description:
-      "Bright lime-green silk with a sparse scatter of tiny dark speckled dots over a faint self jaal, teamed with plain lime trousers and a dupatta finished with a woven zari border.",
+      "Banarsi silk jaldar suit with matching trousers and dupatta, offered in two colourways: dusty steel blue covered in a trailing jaal of multicoloured meenakari flowers worked in rust, ivory and grey, or bright lime green scattered with tiny dark speckled butis over a faint self jaal.",
     details: {
       fabric: "Banarsi silk",
-      work: "Self jaal with buti speckle",
+      work: "Jaldar weave — meenakari jaal in steel blue, self jaal in lime green",
       includes: ["Shirt", "Trouser", "Dupatta"],
       care: "Dry clean only",
     },
-    variant: { size: "Unstitched", colour: "Lime Green", stock: 6 },
-    images: ["banarsi_meenkari_jaldar_suit.jpeg"],
+    variants: [
+      {
+        size: "Unstitched",
+        colour: "Steel Blue",
+        stock: 6,
+        images: ["banarsi_meenakari_jaldar_suit.jpeg"],
+      },
+      {
+        size: "Unstitched",
+        colour: "Lime Green",
+        stock: 6,
+        images: ["banarsi_meenkari_jaldar_suit.jpeg"],
+      },
+    ],
   },
   {
     name: "Lime Yellow Banarsi Self Chundri Suit",
@@ -113,8 +148,14 @@ const PRODUCTS = [
       includes: ["Shirt", "Trouser", "Dupatta"],
       care: "Dry clean only",
     },
-    variant: { size: "Unstitched", colour: "Lime Yellow", stock: 7 },
-    images: ["banarsi_self_chundri_suit.jpeg"],
+    variants: [
+      {
+        size: "Unstitched",
+        colour: "Lime Yellow",
+        stock: 7,
+        images: ["banarsi_self_chundri_suit.jpeg"],
+      },
+    ],
   },
   {
     name: "Lilac Floral Cotton 3-Piece Suit",
@@ -129,8 +170,9 @@ const PRODUCTS = [
       includes: ["Shirt", "Trouser", "Dupatta"],
       care: "Machine wash cold, gentle cycle",
     },
-    variant: { size: "Unstitched", colour: "Lilac", stock: 15 },
-    images: ["floral_cotton_bgp0556mt.jpeg"],
+    variants: [
+      { size: "Unstitched", colour: "Lilac", stock: 15, images: ["floral_cotton_bgp0556mt.jpeg"] },
+    ],
   },
   {
     name: "Beige Raw Silk Embroidered Kurti",
@@ -144,8 +186,9 @@ const PRODUCTS = [
       includes: ["Kurti panel", "Border strip"],
       care: "Dry clean only",
     },
-    variant: { size: "Unstitched", colour: "Beige", stock: 10 },
-    images: ["kurti.jpeg"],
+    variants: [
+      { size: "Unstitched", colour: "Beige", stock: 10, images: ["kurti.jpeg"] },
+    ],
   },
 
   // --- Stitched suits --------------------------------------------------------
@@ -161,8 +204,14 @@ const PRODUCTS = [
       includes: ["Kurta", "Palazzo", "Dupatta"],
       care: "Machine wash cold, gentle cycle",
     },
-    variant: { size: "M", colour: "Coral Pink", stock: 9 },
-    images: ["3_piece_suits.jpeg"],
+    // Stitched, so the size is a real garment size and genuinely varies. All
+    // three share the one photograph because they are the same garment cut to
+    // different measurements — nothing about the picture changes with size.
+    variants: [
+      { size: "S", colour: "Coral Pink", stock: 4, images: ["3_piece_suits.jpeg"] },
+      { size: "M", colour: "Coral Pink", stock: 9, images: ["3_piece_suits.jpeg"] },
+      { size: "L", colour: "Coral Pink", stock: 0, images: ["3_piece_suits.jpeg"] },
+    ],
   },
   {
     name: "Royal Blue Banarsi Buti Kurta Set",
@@ -176,8 +225,13 @@ const PRODUCTS = [
       includes: ["Kurta", "Dupatta"],
       care: "Dry clean only",
     },
-    variant: { size: "M", colour: "Royal Blue", stock: 5 },
-    images: ["unstitched_suits.jpeg"],
+    // S is out of stock, which is what makes the detail page open on M rather
+    // than on the first variant it is handed.
+    variants: [
+      { size: "S", colour: "Royal Blue", stock: 0, images: ["unstitched_suits.jpeg"] },
+      { size: "M", colour: "Royal Blue", stock: 5, images: ["unstitched_suits.jpeg"] },
+      { size: "L", colour: "Royal Blue", stock: 3, images: ["unstitched_suits.jpeg"] },
+    ],
   },
 
   // --- Dupattas --------------------------------------------------------------
@@ -192,8 +246,9 @@ const PRODUCTS = [
       work: "Bandhani tie-dye with zari border",
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Navy Blue", stock: 14 },
-    images: ["bandhani_dupatta.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Navy Blue", stock: 14, images: ["bandhani_dupatta.jpeg"] },
+    ],
   },
   {
     name: "Teal Banarsi Buti Dupatta",
@@ -206,8 +261,9 @@ const PRODUCTS = [
       work: "Zari buti weave",
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Teal", stock: 11 },
-    images: ["buti_dupatta.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Teal", stock: 11, images: ["buti_dupatta.jpeg"] },
+    ],
   },
   {
     name: "Sage Green Banarsi Zari Jaal Dupatta",
@@ -220,8 +276,9 @@ const PRODUCTS = [
       work: "Zari jaal with meena accents",
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Sage Green", stock: 9 },
-    images: ["dupatta.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Sage Green", stock: 9, images: ["dupatta.jpeg"] },
+    ],
   },
   {
     name: "Ivory Kashmiri Embroidered Dupatta",
@@ -234,8 +291,9 @@ const PRODUCTS = [
       work: "Kashmiri crewel embroidery",
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Ivory", stock: 8 },
-    images: ["embroidered_dupatta.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Ivory", stock: 8, images: ["embroidered_dupatta.jpeg"] },
+    ],
   },
   {
     name: "Sunset Orange Jaal Dupatta",
@@ -248,8 +306,9 @@ const PRODUCTS = [
       work: "Shaded weave with zari butis",
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Orange", stock: 10 },
-    images: ["jaal_dupatta.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Orange", stock: 10, images: ["jaal_dupatta.jpeg"] },
+    ],
   },
 
   // --- Sarees ----------------------------------------------------------------
@@ -265,8 +324,9 @@ const PRODUCTS = [
       includes: ["Saree", "Blouse piece"],
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Royal Blue", stock: 4 },
-    images: ["bandhani.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Royal Blue", stock: 4, images: ["bandhani.jpeg"] },
+    ],
   },
   {
     name: "Ivory Embroidered Chiffon Saree",
@@ -280,8 +340,9 @@ const PRODUCTS = [
       includes: ["Saree", "Blouse piece"],
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Ivory", stock: 5 },
-    images: ["embroidered_saree.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Ivory", stock: 5, images: ["embroidered_saree.jpeg"] },
+    ],
   },
   {
     name: "Red Banarsi Silk Saree",
@@ -295,8 +356,9 @@ const PRODUCTS = [
       includes: ["Saree", "Blouse piece"],
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Red", stock: 6 },
-    images: ["saree.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Red", stock: 6, images: ["saree.jpeg"] },
+    ],
   },
   {
     name: "Maroon Woven Zari Saree",
@@ -310,8 +372,9 @@ const PRODUCTS = [
       includes: ["Saree", "Blouse piece"],
       care: "Dry clean only",
     },
-    variant: { size: "Free Size", colour: "Maroon", stock: 7 },
-    images: ["woven.jpeg"],
+    variants: [
+      { size: "Free Size", colour: "Maroon", stock: 7, images: ["woven.jpeg"] },
+    ],
   },
 
   // --- Fabric ----------------------------------------------------------------
@@ -327,8 +390,9 @@ const PRODUCTS = [
       width: "44 inches",
       care: "Dry clean only",
     },
-    variant: { size: "Per Metre", colour: "Ivory", stock: 40 },
-    images: ["buti.jpeg"],
+    variants: [
+      { size: "Per Metre", colour: "Ivory", stock: 40, images: ["buti.jpeg"] },
+    ],
   },
   {
     name: "Teal Zari Border Cut Piece",
@@ -342,8 +406,9 @@ const PRODUCTS = [
       width: "44 inches",
       care: "Dry clean only",
     },
-    variant: { size: "Per Metre", colour: "Teal", stock: 25 },
-    images: ["cut_piece.jpeg"],
+    variants: [
+      { size: "Per Metre", colour: "Teal", stock: 25, images: ["cut_piece.jpeg"] },
+    ],
   },
   {
     name: "Ivory Zardozi Embroidered Fabric",
@@ -357,8 +422,9 @@ const PRODUCTS = [
       width: "44 inches",
       care: "Dry clean only",
     },
-    variant: { size: "Per Metre", colour: "Ivory", stock: 18 },
-    images: ["embroidered.jpeg"],
+    variants: [
+      { size: "Per Metre", colour: "Ivory", stock: 18, images: ["embroidered.jpeg"] },
+    ],
   },
   {
     name: "Turquoise Tissue Jaal Fabric",
@@ -372,8 +438,9 @@ const PRODUCTS = [
       width: "44 inches",
       care: "Dry clean only",
     },
-    variant: { size: "Per Metre", colour: "Turquoise", stock: 22 },
-    images: ["jaal.jpeg"],
+    variants: [
+      { size: "Per Metre", colour: "Turquoise", stock: 22, images: ["jaal.jpeg"] },
+    ],
   },
   {
     name: "Gold Brocade Loose Fabric",
@@ -387,8 +454,9 @@ const PRODUCTS = [
       width: "44 inches",
       care: "Dry clean only",
     },
-    variant: { size: "Per Metre", colour: "Gold", stock: 30 },
-    images: ["loose_fabric.jpeg"],
+    variants: [
+      { size: "Per Metre", colour: "Gold", stock: 30, images: ["loose_fabric.jpeg"] },
+    ],
   },
   {
     name: "Ivory Mukesh Organza Fabric",
@@ -402,8 +470,9 @@ const PRODUCTS = [
       width: "44 inches",
       care: "Dry clean only",
     },
-    variant: { size: "Per Metre", colour: "Ivory", stock: 26 },
-    images: ["mukesh.jpeg"],
+    variants: [
+      { size: "Per Metre", colour: "Ivory", stock: 26, images: ["mukesh.jpeg"] },
+    ],
   },
   {
     name: "Ivory Plain Silk Fabric",
@@ -417,59 +486,114 @@ const PRODUCTS = [
       width: "44 inches",
       care: "Dry clean only",
     },
-    variant: { size: "Per Metre", colour: "Ivory", stock: 50 },
-    images: ["plain.jpeg"],
+    variants: [
+      { size: "Per Metre", colour: "Ivory", stock: 50, images: ["plain.jpeg"] },
+    ],
   },
 ];
 
-/**
- * Inserts one product with its variant and images. Assumes the caller has
- * already checked the product does not exist.
- */
-async function insertProduct(entry, transaction) {
-  const product = await Products.create(
+/** Creates one variant and its images under an existing product. */
+async function insertVariant(productId, variant, transaction) {
+  const row = await ProductVariants.create(
     {
-      Name: entry.name,
-      Description: entry.description,
-      Category: entry.category,
-      Price: entry.price,
-      // Products.count mirrors the stock held across the product's variants.
-      // With one variant that is just its StockQuantity.
-      count: entry.variant.stock,
-      details: entry.details,
-    },
-    { transaction }
-  );
-
-  const variant = await ProductVariants.create(
-    {
-      ProductId: product.Id,
-      size: entry.variant.size,
-      colour: entry.variant.colour,
-      StockQuantity: entry.variant.stock,
+      ProductId: productId,
+      size: variant.size,
+      colour: variant.colour,
+      StockQuantity: variant.stock,
     },
     { transaction }
   );
 
   await ProductImage.bulkCreate(
-    entry.images.map((file, index) => ({
-      variantId: variant.Id,
+    variant.images.map((file, index) => ({
+      variantId: row.Id,
       Image_url: `${IMAGE_BASE_URL}/${file}`,
       display_order: index,
     })),
     { transaction }
   );
 
-  return product;
+  return row;
+}
+
+/**
+ * Brings one product in line with its PRODUCTS entry: creates the row if it is
+ * new, then adds any variant it does not already have.
+ *
+ * A variant is identified by its size + colour, which is what the catalogue
+ * treats as one buyable thing. Existing variants are left completely alone —
+ * their StockQuantity is live data that the seed has no business overwriting
+ * with the number that happened to be typed here.
+ *
+ * Returns what it did so the caller can report it.
+ */
+async function upsertProduct(entry, transaction) {
+  let product = await Products.findOne({ where: { Name: entry.name }, transaction });
+  const created = !product;
+
+  if (!product) {
+    product = await Products.create(
+      {
+        Name: entry.name,
+        Description: entry.description,
+        Category: entry.category,
+        Price: entry.price,
+        count: 0, // set from the variants' actual stock below
+        details: entry.details,
+      },
+      { transaction }
+    );
+  }
+
+  let addedVariants = 0;
+  for (const variant of entry.variants) {
+    const existing = await ProductVariants.findOne({
+      where: { ProductId: product.Id, size: variant.size, colour: variant.colour },
+      transaction,
+    });
+    if (existing) continue;
+
+    await insertVariant(product.Id, variant, transaction);
+    addedVariants += 1;
+  }
+
+  // Products.count mirrors the stock held across the product's variants, so
+  // recompute it from what is actually in the table rather than from `entry` —
+  // the two differ as soon as a variant's stock has moved since it was seeded.
+  if (created || addedVariants > 0) {
+    const total = await ProductVariants.sum("StockQuantity", {
+      where: { ProductId: product.Id },
+      transaction,
+    });
+    await product.update({ count: total ?? 0 }, { transaction });
+  }
+
+  return { product, created, addedVariants };
 }
 
 async function seedProducts() {
   // chk_display_order rejects anything above 4, so catch an over-long images
   // array here with a clear message rather than a constraint error mid-insert.
-  const overLimit = PRODUCTS.filter((entry) => entry.images.length > 5);
+  const overLimit = PRODUCTS.flatMap((entry) =>
+    entry.variants
+      .filter((variant) => variant.images.length > 5)
+      .map((variant) => `${entry.name} (${variant.colour} / ${variant.size})`)
+  );
   if (overLimit.length > 0) {
     console.error(
-      `These products have more than 5 images, which display_order does not allow: ${overLimit
+      `These variants have more than 5 images, which display_order does not allow: ${overLimit.join(
+        ", "
+      )}`
+    );
+    process.exit(1);
+  }
+
+  // A product listed in both PRODUCTS and RETIRED would be deleted and then
+  // reinserted on every run, which is never what anyone means.
+  const contradictory = PRODUCTS.filter((entry) => RETIRED.includes(entry.name));
+  if (contradictory.length > 0) {
+    console.error(
+      `These products are in both PRODUCTS and RETIRED: ${contradictory
         .map((entry) => entry.name)
         .join(", ")}`
     );
@@ -491,31 +615,46 @@ async function seedProducts() {
 
   try {
     let inserted = 0;
-    let skipped = 0;
+    let retired = 0;
+    let variantsAdded = 0;
+    let unchanged = 0;
+
+    // Retire first: a product being removed frees its name, so a replacement in
+    // PRODUCTS could reuse it in the same run.
+    for (const name of RETIRED) {
+      const existing = await Products.findOne({ where: { Name: name }, transaction });
+      if (!existing) continue;
+
+      await existing.destroy({ transaction });
+      console.log(`  retire  ${name} (was Id ${existing.Id})`);
+      retired += 1;
+    }
 
     for (const entry of PRODUCTS) {
-      const existing = await Products.findOne({
-        where: { Name: entry.name },
-        transaction,
-      });
+      const { product, created, addedVariants } = await upsertProduct(entry, transaction);
 
-      if (existing) {
-        console.log(`  skip   ${entry.name} (already exists, Id ${existing.Id})`);
-        skipped += 1;
-        continue;
+      if (created) {
+        console.log(
+          `  insert  ${entry.name} (Id ${product.Id}, ${addedVariants} variant(s))`
+        );
+        inserted += 1;
+      } else if (addedVariants > 0) {
+        console.log(`  variant ${entry.name} (Id ${product.Id}, +${addedVariants})`);
+      } else {
+        unchanged += 1;
       }
-
-      const product = await insertProduct(entry, transaction);
-      console.log(`  insert ${entry.name} (Id ${product.Id})`);
-      inserted += 1;
+      variantsAdded += addedVariants;
     }
 
     await transaction.commit();
-    console.log(`\nDone. Inserted ${inserted} product(s), skipped ${skipped}.`);
+    console.log(
+      `\nDone. Inserted ${inserted} product(s), retired ${retired}, ` +
+      `added ${variantsAdded} variant(s), left ${unchanged} product(s) unchanged.`
+    );
     process.exit(0);
   } catch (error) {
     await transaction.rollback();
-    console.error("Error seeding products (no products were added):", error.message);
+    console.error("Error seeding products (nothing was written):", error.message);
     console.error(error);
     process.exit(1);
   }

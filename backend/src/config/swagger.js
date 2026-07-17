@@ -95,6 +95,54 @@ const swaggerDefinition = {
           },
         },
       },
+
+      ProductVariant: {
+        type: "object",
+        description: "One buyable size/colour of a product, with its own stock and images",
+        properties: {
+          id: { type: "integer", example: 1 },
+          size: {
+            type: "string",
+            nullable: true,
+            description: "A garment size (S/M/L) or a unit of sale — 'Free Size', 'Per Metre', 'Unstitched'",
+            example: "Unstitched",
+          },
+          colour: { type: "string", nullable: true, example: "Ivory" },
+          stock: { type: "integer", description: "Units available in this variant", example: 12 },
+          images: {
+            type: "array",
+            description: "Root-relative image paths, ordered — the first is the primary image. Empty if the variant has no photos.",
+            items: { type: "string", example: "/clothes/2_piece_suits.jpeg" },
+          },
+        },
+      },
+
+      ProductDetail: {
+        type: "object",
+        description: "A product with its variants kept apart, for the detail page",
+        properties: {
+          id: { type: "integer", example: 1 },
+          name: { type: "string", example: "Ivory Chanderi 2-Piece Unstitched Suit" },
+          description: { type: "string", nullable: true },
+          category: { type: "string", example: "Unstitched Suits" },
+          price: { type: "number", description: "In PKR", example: 8500 },
+          details: {
+            type: "object",
+            nullable: true,
+            description: "Free-form JSON column — fabric, work, care, what's included. Keys vary by product.",
+            example: {
+              fabric: "Chanderi",
+              work: "Tonal thread embroidery",
+              includes: ["Shirt", "Dupatta"],
+              care: "Dry clean only",
+            },
+          },
+          variants: {
+            type: "array",
+            items: { $ref: "#/components/schemas/ProductVariant" },
+          },
+        },
+      },
     },
     responses: {
       ValidationError: {

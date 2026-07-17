@@ -1,24 +1,20 @@
 /**
- * A single catalogue listing — image, category, name and price.
- *
- * Deliberately not a link: the card shows everything there is to show, and
- * there is no product detail page to open yet.
+ * A single catalogue listing — image, category, name and price. Links to the
+ * product's detail page, which is where its variants and full details live.
  *
  * The image sits in a fixed 3:4 box so a row of cards lines up regardless of
  * the photo's own dimensions; object-cover crops rather than distorts. The
  * hover zoom is on the image alone, which is why the box clips its overflow.
  */
 
-const priceFormatter = new Intl.NumberFormat('en-PK', {
-  style: 'currency',
-  currency: 'PKR',
-})
+import { Link } from 'react-router-dom'
+import { formatPrice } from '../lib/format'
 
 export default function ProductCard({ product }) {
   const soldOut = product.stock <= 0
 
   return (
-    <article className="group">
+    <Link to={`/products/${product.id}`} className="group block">
       <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/10 bg-stone/60">
         {product.image ? (
           <img
@@ -48,9 +44,9 @@ export default function ProductCard({ product }) {
           {product.name}
         </h3>
         <p className="mt-1.5 text-sm font-light tracking-wide text-sand">
-          {priceFormatter.format(product.price)}
+          {formatPrice(product.price)}
         </p>
       </div>
-    </article>
+    </Link>
   )
 }

@@ -1,5 +1,5 @@
 /**
- * Joi schemas for the auth API — the rulebook the validate() middleware enforces.
+ * Joi schemas for the API — the rulebook the validate() middleware enforces.
  *
  * Field names here are the API's camelCase JSON, not the User model's capitalised
  * column names; authController does that mapping after validation passes.
@@ -43,5 +43,14 @@ export const loginSchema = Joi.object({
   password: Joi.string().required().messages({
     "string.empty": "Password is required",
     "any.required": "Password is required",
+  }),
+});
+
+export const productIdSchema = Joi.object({
+  id: Joi.number().integer().positive().required().messages({
+    "number.base": "Product id must be a number",
+    "number.integer": "Product id must be a whole number",
+    "number.positive": "Product id must be a positive number",
+    "any.required": "Product id is required",
   }),
 });
