@@ -28,15 +28,10 @@
  * "meenakari"/"meenkari" files are different colourways, not duplicates).
  */
 
-// Must run before ../models/index.js, which reads the DB config at import time.
-import "dotenv/config";
 import { sequelize, Products, ProductVariants, ProductImage } from "../models/index.js";
+import config from "../config/config.js";
 
-/**
- * Where the images are served from, without a trailing slash. The default is
- * the frontend's public/clothes folder as Vite exposes it.
- */
-const IMAGE_BASE_URL = (process.env.IMAGE_BASE_URL || "/clothes").replace(/\/$/, "");
+const IMAGE_BASE_URL = config.seed.imageBaseUrl;
 
 /**
  * Products that used to be seeded and no longer should be. Listed here rather

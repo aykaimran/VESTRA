@@ -4,22 +4,23 @@
  * unreachable the process exits instead of serving requests that would fail.
  *
  * Start with `npm run dev` (watch mode) or `npm start` from the backend/ folder.
- * Requires a populated .env; see .env.example for the variables and defaults.
+ * Settings live in config/config.js; the ones it takes from the environment are
+ * listed in .env.example.
  */
 
 
-import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import productRoutes from "./routes/products.js";
 import swaggerUI from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
+import config from "./config/config.js";
 import { sequelize } from "./models/index.js";
 
 const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || "*" }));
+app.use(cors({ origin: config.server.clientOrigin }));
 app.use(express.json());
 
 /**
@@ -65,7 +66,7 @@ app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
 });
 
-const PORT = process.env.PORT || 5000;
+const PORT = config.server.port;
 
 sequelize
   .authenticate()

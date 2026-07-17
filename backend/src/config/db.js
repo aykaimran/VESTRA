@@ -1,32 +1,21 @@
 /**
- * Connection settings come from the environment (see .env.example); the values
- * hard-coded here are fallbacks for a stock local MySQL install and are not
- * meant for production.
+ * Connection settings come from config.js, which reads them from the
+ * environment (see .env.example).
  *
  * Importing this module builds the connection pool but does not open a
  * connection — server.js calls `sequelize.authenticate()` on boot to do that.
- * Because config is read at import time, this must be imported only after
- * dotenv has run.
  */
 
 import { Sequelize } from "sequelize";
+import config from "./config.js";
 
-const sequelize = new Sequelize(
-  process.env.DB_NAME || "ecommerce",
-  process.env.DB_USER || "root",
-  process.env.DB_PASSWORD || "admin",
-  {
-    host: process.env.DB_HOST || "localhost",
-    port: process.env.DB_PORT || 3306,
-    dialect: "mysql",
-    logging: false,
-    pool: {
-      max: 10,
-      min: 0,
-      acquire: 30000, // ms to wait for a free connection before erroring
-      idle: 10000, // ms a connection may sit unused before being released
-    },
-  }
-);
+const { name, user, password, host, port, dialect, pool } = config.db;
+const sequelize = new Sequelize(name, user, password, {
+  host,
+  port,
+  dialect,
+  logging: false,
+  pool,
+});
 
 export default sequelize;

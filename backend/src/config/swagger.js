@@ -7,19 +7,14 @@
  */
 
 import swaggerJSDoc from "swagger-jsdoc";
-
-const PORT = process.env.PORT || 5000;
+import config from "./config.js";
 
 const swaggerDefinition = {
   openapi: "3.0.0",
-  info: {
-    title: "VESTRA API",
-    version: "1.0.0",
-    description: "Authentication and catalogue API for VESTRA clothing brand",
-  },
+  info: config.api,
   servers: [
     {
-      url: `http://localhost:${PORT}`,
+      url: `http://localhost:${config.server.port}`,
       description: "Development server",
     },
   ],

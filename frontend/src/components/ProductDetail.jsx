@@ -13,8 +13,11 @@
  * them: a customer should be able to see that M exists and is simply not
  * available in ivory, instead of watching the row silently change length.
  *
- * The cart does not exist yet, so Add to cart is permanently disabled and says
- * so underneath — deliberately, not as an oversight.
+ * Add to cart adds the SELECTED VARIANT, not the product — the variant is the
+ * thing with a stock level and a photo, and it is what a cart line is keyed by.
+ * It refuses when the variant is sold out or when the cart already holds every
+ * unit in stock, which is the only reason this page cares that a cart exists
+ * beyond calling addItem.
  *
  * `ignore` in the effect guards against a state update after unmount and against
  * the out-of-order response StrictMode's double-mount causes in development,
@@ -24,6 +27,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProduct } from '../api/products'
+import { useCart } from '../context/CartContext'
 import { formatPrice } from '../lib/format'
 
 const LOW_STOCK_THRESHOLD = 5
@@ -56,12 +60,14 @@ function PageSkeleton() {
 
 export default function ProductDetail() {
   const { id } = useParams()
+  const { addItem, items } = useCart()
   const [product, setProduct] = useState(null)
   const [status, setStatus] = useState({ loading: true, error: '' })
   const [variantId, setVariantId] = useState(null)
   const [imageIndex, setImageIndex] = useState(0)
+  const [added, setAdded] = useState(false)
 
-  useEffect(() => {
+  useEffect(() => { //scrolls to top when product ID changes (navigating to a new product).
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [id])
 
@@ -101,6 +107,7 @@ export default function ProductDetail() {
     if (!variant) return
     setVariantId(variant.id)
     setImageIndex(0)
+    setAdded(false) //the confirmation named the old variant
   }
 
   const selectColour = (colour) =>
@@ -111,6 +118,14 @@ export default function ProductDetail() {
   const images = selected?.images ?? []
   const activeImage = images[imageIndex] ?? null
   const soldOut = selected ? selected.stock <= 0 : true
+  const inCart = items.find((line) => line.variantId === selected?.id)?.quantity ?? 0
+  const maxedOut = Boolean(selected) && !soldOut && inCart >= selected.stock
+
+  const handleAddToCart = () => {
+    if (!selected || soldOut || maxedOut) return
+    addItem(product, selected)
+    setAdded(true)
+  }
 
   const detailEntries = Object.entries(product?.details ?? {}).filter(
     ([, value]) => value !== null && value !== undefined && value !== ''
@@ -120,8 +135,7 @@ export default function ProductDetail() {
     <main className="mx-auto max-w-7xl px-6 pb-24 pt-24 md:pt-28 lg:px-10">
       <Link
         to="/"
-        className="text-[0.65rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream"
-      >
+        className="text-[0.65rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream">
         &larr; Back to the collection
       </Link>
 
@@ -139,7 +153,6 @@ export default function ProductDetail() {
 
         {!status.loading && !status.error && product && (
           <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-            {/* Gallery */}
             <div>
               <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-white/10 bg-stone/60">
                 {activeImage ? (
@@ -153,7 +166,6 @@ export default function ProductDetail() {
                     No image
                   </div>
                 )}
-
                 {soldOut && (
                   <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand backdrop-blur-sm">
                     Sold out
@@ -182,7 +194,6 @@ export default function ProductDetail() {
               )}
             </div>
 
-            {/* Info */}
             <div>
               <p className="text-[0.65rem] uppercase tracking-[0.2em] text-mist">
                 {product.category}
@@ -269,15 +280,27 @@ export default function ProductDetail() {
 
               <button
                 type="button"
-                disabled
-                aria-describedby="cart-note"
-                className="mt-6 w-full cursor-not-allowed rounded-full border border-white/15 bg-stone py-3.5 text-sm font-medium tracking-wide text-mist"
+                onClick={handleAddToCart}
+                disabled={!selected || soldOut || maxedOut}
+                className="mt-6 w-full rounded-full bg-cream py-3.5 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-stone disabled:text-mist"
               >
-                {soldOut ? 'Sold out' : 'Add to cart'}
+                {soldOut ? 'Sold out' : maxedOut ? 'All in your cart' : 'Add to cart'}
               </button>
-              <p id="cart-note" className="mt-3 text-center text-xs font-light text-mist">
-                The cart is coming soon.
-              </p>
+
+              {maxedOut && (
+                <p className="mt-3 text-center text-xs font-light text-mist">
+                  You have all {selected.stock} of these in your cart.
+                </p>
+              )}
+
+              {added && !maxedOut && (
+                <p role="status" className="mt-3 text-center text-xs font-light text-sand">
+                  Added to your cart.{' '}
+                  <Link to="/cart" className="underline underline-offset-4 hover:text-cream">
+                    View cart
+                  </Link>
+                </p>
+              )}
 
               {detailEntries.length > 0 && (
                 <dl className="mt-10 border-t border-white/10 text-sm font-light">

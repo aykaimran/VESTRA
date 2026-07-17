@@ -1,14 +1,11 @@
 import { Sequelize } from 'sequelize';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
 import { createRequire } from 'module';
+import config from '../config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-// Load environment variables
-dotenv.config();
 
 //try to import logger, fallback to console if not available
 let logger;
@@ -25,13 +22,15 @@ try {
   console.log('logger not found, using console fallback');
 }
 
+// Its own instance rather than config/db.js's, so the SQL below can log through
+// the logger above.
 const sequelize = new Sequelize(
-  process.env.DB_NAME || 'ecommerce',
-  process.env.DB_USER || 'root',
-  process.env.DB_PASSWORD || '',
+  config.db.name,
+  config.db.user,
+  config.db.password,
   {
-    host: process.env.DB_HOST || 'localhost',
-    dialect: 'mysql',
+    host: config.db.host,
+    dialect: config.db.dialect,
     logging: (msg) => logger.info(msg) || console.log(msg),
   }
 );
@@ -131,7 +130,7 @@ async function setupDatabase() {
     console.log('Database connection established.');
 
     // Create database if it doesn't exist
-    const dbName = process.env.DB_NAME || 'ecommerce';
+    const dbName = config.db.name;
     await sequelize.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\``);
     console.log(`Database '${dbName}' created/verified.`);
 
