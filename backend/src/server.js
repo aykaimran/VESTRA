@@ -13,6 +13,7 @@ import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import productRoutes from "./routes/products.js";
+import orderRoutes from "./routes/orders.js";
 import swaggerUI from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 import config from "./config/config.js";
@@ -55,13 +56,12 @@ app.get("/", (req, res) => {
   res.json({ status: "ok", service: "VESTRA auth backend" });
 });
 
-// Interactive API docs, generated from the @swagger blocks in routes/.
 app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
 
-/** Catch-all for unmatched paths, so clients get JSON instead of Express' HTML. */
 app.use((req, res) => {
   res.status(404).json({ message: "Route not found" });
 });

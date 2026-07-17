@@ -112,6 +112,53 @@ const swaggerDefinition = {
         },
       },
 
+      Order: {
+        type: "object",
+        description: "A placed order, as the checkout endpoint reports it back",
+        properties: {
+          id: { type: "integer", example: 1 },
+          orderNo: {
+            type: "string",
+            description: "The customer-facing reference — show this, not the id",
+            example: "ORD-M8K2P1QW-4F7B2C",
+          },
+          total: {
+            type: "number",
+            description: "In PKR, computed from the catalogue's prices — not from anything the client sent",
+            example: 17000,
+          },
+          status: {
+            type: "string",
+            enum: ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "refunded"],
+            description: "Always `confirmed` on creation: there is no payment step to wait on.",
+            example: "confirmed",
+          },
+        },
+      },
+
+      LastOrderDetails: {
+        type: "object",
+        description:
+          "Where a customer's most recent order was sent — what the checkout offers to fill its form with",
+        properties: {
+          orderNo: {
+            type: "string",
+            description: "The order these details came from, so the offer can name it",
+            example: "ORD-M8K2P1QW-4F7B2C",
+          },
+          name: {
+            type: "string",
+            description: "Who the parcel was addressed to. Empty on an order that stored no name.",
+            example: "John Doe",
+          },
+          phone: { type: "string", description: "Empty if none was given", example: "+92 300 1234567" },
+          address: { type: "string", example: "12 Mall Road" },
+          city: { type: "string", example: "Lahore" },
+          state: { type: "string", example: "Punjab" },
+          postalCode: { type: "string", example: "54000" },
+        },
+      },
+
       ProductDetail: {
         type: "object",
         description: "A product with its variants kept apart, for the detail page",

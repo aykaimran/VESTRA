@@ -10,14 +10,16 @@
  * for it, with the link to fix it. The check is duplicated on the button label
  * for nobody's benefit — it is stated once, in handleCheckout.
  *
- * That check is a courtesy, not a control. It only decides what this page shows;
- * a real checkout must authorise on the server, re-read every price from the
- * database, and re-verify stock, because the numbers below are a snapshot taken
- * when the item was added and localStorage is user-editable either way.
+ * That check is a courtesy, not a control. It only decides what this page shows.
+ * The real one is at the other end of /checkout: the backend authorises the
+ * token, re-reads every price from the catalogue and re-verifies stock, because
+ * the numbers below are a snapshot taken when the item was added and
+ * localStorage is user-editable either way. So the subtotal here is a display of
+ * what is in the cart, never the figure anyone is charged.
  */
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { formatPrice } from '../lib/format'
@@ -122,20 +124,15 @@ function EmptyCart() {
 export default function Cart() {
   const { items, setQuantity, removeItem, clear, count, subtotal } = useCart()
   const { user } = useAuth()
-  const [notice, setNotice] = useState(null)
+  const navigate = useNavigate()
+  const [needsLogin, setNeedsLogin] = useState(false)
 
   const handleCheckout = () => {
     if (!user) {
-      setNotice({
-        type: 'error',
-        message: 'Please log in to check out.',
-      })
+      setNeedsLogin(true)
       return
     }
-    setNotice({
-      type: 'info',
-      message: 'Checkout is not built yet — your cart is saved and waiting.',
-    })
+    navigate('/checkout')
   }
 
   return (
@@ -189,34 +186,26 @@ export default function Cart() {
                 Checkout
               </button>
 
-              {notice && (
+              {needsLogin && (
                 <div
-                  role={notice.type === 'error' ? 'alert' : 'status'}
-                  className={`mt-4 rounded-lg border px-4 py-3 text-sm font-light ${notice.type === 'error'
-                      ? 'border-red-400/40 bg-red-400/10 text-red-400'
-                      : 'border-white/15 bg-stone text-sand'
-                    }`}
+                  role="alert"
+                  className="mt-4 rounded-lg border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
                 >
-                  {notice.message}
-                  {notice.type === 'error' && (
-                    <>
-                      {' '}
-                      <Link
-                        to="/login"
-                        className="font-medium underline underline-offset-4 hover:text-cream"
-                      >
-                        Log in
-                      </Link>{' '}
-                      or{' '}
-                      <Link
-                        to="/signup"
-                        className="font-medium underline underline-offset-4 hover:text-cream"
-                      >
-                        create an account
-                      </Link>
-                      .
-                    </>
-                  )}
+                  Please log in to check out.{' '}
+                  <Link
+                    to="/login"
+                    className="font-medium underline underline-offset-4 hover:text-cream"
+                  >
+                    Log in
+                  </Link>{' '}
+                  or{' '}
+                  <Link
+                    to="/signup"
+                    className="font-medium underline underline-offset-4 hover:text-cream"
+                  >
+                    create an account
+                  </Link>
+                  .
                 </div>
               )}
             </div>
