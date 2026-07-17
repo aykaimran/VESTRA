@@ -6,12 +6,55 @@
  */
 
 import { Router } from "express";
-import { createOrder, getLastOrder } from "../controllers/orderController.js";
+import {
+  createOrder,
+  getLastOrder,
+  getOrders,
+  getOrderById,
+  cancelOrder,
+} from "../controllers/orderController.js";
 import { requireAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
-import { checkoutSchema } from "../validation/schemas.js";
+import { checkoutSchema, orderIdSchema } from "../validation/schemas.js";
 
 const router = Router();
+
+/**
+ * @swagger
+ * /api/orders:
+ *   get:
+ *     summary: Your order history
+ *     description: >
+ *       Every order the signed-in customer has placed, newest first, each with
+ *       its line items. A customer who has never ordered gets an empty array and
+ *       a 200 — having no history is an ordinary answer, not a failure.
+ *
+ *
+ *       Unpaginated and unfiltered by design: the frontend's tabs sort through
+ *       the whole list client-side. Prices on the items are what was paid; the
+ *       names, sizes and photos are read from the catalogue as it stands now.
+ *     tags:
+ *       - Orders
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: The customer's orders, newest first
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 orders:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/OrderHistoryEntry'
+ *       401:
+ *         description: Token missing, invalid, or expired
+ *       500:
+ *         description: Internal server error
+ */
+router.get("/", requireAuth, getOrders);
 
 /**
  * @swagger
@@ -164,5 +207,127 @@ router.get("/last", requireAuth, getLastOrder);
  *         description: Internal server error
  */
 router.post("/", requireAuth, validate(checkoutSchema), createOrder);
+
+/**
+ * @swagger
+ * /api/orders/{id}:
+ *   get:
+ *     summary: Get one of your orders
+ *     description: >
+ *       A single order with its items and the address it was sent to — the same
+ *       shape as a row of the history list, fetched on its own so the detail page
+ *       survives a refresh or a shared link.
+ *
+ *
+ *       Scoped to the signed-in customer: an order belonging to someone else
+ *       answers 404, exactly as an id that does not exist does.
+ *     tags:
+ *       - Orders
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *         description: The order's Id — not its OrderNo
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: The order
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 order:
+ *                   $ref: '#/components/schemas/OrderHistoryEntry'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         description: Token missing, invalid, or expired
+ *       404:
+ *         description: You have no order with that id
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Order not found
+ *       500:
+ *         description: Internal server error
+ */
+router.get("/:id", requireAuth, validate(orderIdSchema, "params"), getOrderById);
+
+/**
+ * @swagger
+ * /api/orders/{id}/cancel:
+ *   patch:
+ *     summary: Cancel an order that has not arrived
+ *     description: >
+ *       Sets the order to `cancelled` and returns its stock to the catalogue.
+ *       Allowed from `pending`, `confirmed`, `processing` and `shipped` — an
+ *       order that is `delivered`, `refunded` or already `cancelled` is 409.
+ *       There is no payment to reverse, so a cancellation is complete on its own.
+ *
+ *
+ *       Takes no body. Scoped to the signed-in customer, so cancelling someone
+ *       else's order answers 404 rather than doing anything.
+ *     tags:
+ *       - Orders
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *         description: The order's Id — not its OrderNo
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Order cancelled
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Order cancelled
+ *                 order:
+ *                   type: object
+ *                   properties:
+ *                     id: { type: integer, example: 1 }
+ *                     orderNo: { type: string, example: ORD-M8K2P1QW-4F7B2C }
+ *                     status: { type: string, example: cancelled }
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         description: Token missing, invalid, or expired
+ *       404:
+ *         description: You have no order with that id
+ *       409:
+ *         description: >
+ *           The order is past the point of cancelling — delivered, refunded, or
+ *           cancelled already. Nothing is written.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: A delivered order cannot be cancelled
+ *       500:
+ *         description: Internal server error
+ */
+router.patch("/:id/cancel", requireAuth, validate(orderIdSchema, "params"), cancelOrder);
 
 export default router;

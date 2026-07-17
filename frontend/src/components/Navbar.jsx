@@ -4,8 +4,10 @@
  * and border once the page scrolls past 24px so the links stay legible against
  * ordinary page content.
  *
- * Shows Login/Sign Up or Logout depending on AuthContext. The desktop links and
- * the mobile dropdown render the same NAV_LINKS with different styling.
+ * Shows Login/Sign Up or Logout depending on AuthContext, and Orders only
+ * alongside a session — an order history is nothing but a session, and /orders
+ * sends a signed-out visitor to the login page anyway. The desktop bar and the
+ * mobile dropdown carry the same links with different styling.
  */
 
 import { useEffect, useState } from 'react'
@@ -13,11 +15,6 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import CartIcon from './CartIcon'
-
-const NAV_LINKS = [
-  { label: 'Home', to: '/' },
-  { label: 'Shop', to: '/' },
-]
 
 function CartLink({ count, onNavigate, className = '' }) {
   return (
@@ -60,8 +57,8 @@ export default function Navbar() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${scrolled
-          ? 'border-b border-white/10 bg-ink/80 backdrop-blur-md'
-          : 'border-b border-transparent bg-transparent'
+        ? 'border-b border-white/10 bg-ink/80 backdrop-blur-md'
+        : 'border-b border-transparent bg-transparent'
         }`}
     >
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 lg:px-10">
@@ -72,20 +69,15 @@ export default function Navbar() {
           VESTRA
         </Link>
 
-        <ul className="hidden items-center gap-9 md:flex">
-          {NAV_LINKS.map((link) => (
-            <li key={link.label}>
-              <NavLink
-                to={link.to}
-                className="text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream"
-              >
-                {link.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-
         <div className="hidden items-center gap-3 md:flex">
+          {user && (
+            <NavLink
+              to="/orders"
+              className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream"
+            >
+              Orders
+            </NavLink>
+          )}
           <CartLink count={count} />
           {user ? (
             <button
@@ -144,17 +136,17 @@ export default function Navbar() {
           }`}
       >
         <ul className="flex flex-col gap-1 px-6 py-4">
-          {NAV_LINKS.map((link) => (
-            <li key={link.label}>
+          {user && (
+            <li>
               <NavLink
-                to={link.to}
+                to="/orders"
                 onClick={() => setMenuOpen(false)}
                 className="block py-2 text-sm font-light tracking-wide text-sand/90 transition-colors hover:text-cream"
               >
-                {link.label}
+                Orders
               </NavLink>
             </li>
-          ))}
+          )}
           <li className="mt-3 flex gap-3 border-t border-white/10 pt-4">
             {user ? (
               <button

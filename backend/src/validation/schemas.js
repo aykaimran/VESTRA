@@ -55,6 +55,15 @@ export const productIdSchema = Joi.object({
   }),
 });
 
+export const orderIdSchema = Joi.object({
+  id: Joi.number().integer().positive().required().messages({
+    "number.base": "Order id must be a number",
+    "number.integer": "Order id must be a whole number",
+    "number.positive": "Order id must be a positive number",
+    "any.required": "Order id is required",
+  }),
+});
+
 export const checkoutSchema = Joi.object({
   name: Joi.string().trim().min(2).max(255).required().messages({
     "string.min": "Full name must be at least {#limit} characters",

@@ -12,6 +12,8 @@ import Navbar from './components/Navbar'
 import ProductDetail from './components/ProductDetail'
 import Cart from './components/Cart'
 import Checkout from './components/Checkout'
+import Orders from './components/Orders'
+import OrderDetail from './components/OrderDetail'
 
 function App() {
   return (
@@ -22,6 +24,8 @@ function App() {
         <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/orders/:id" element={<OrderDetail />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
       </Routes>

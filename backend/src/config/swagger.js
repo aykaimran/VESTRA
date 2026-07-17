@@ -136,6 +136,79 @@ const swaggerDefinition = {
         },
       },
 
+      OrderItem: {
+        type: "object",
+        description: "One line of a placed order",
+        properties: {
+          id: { type: "integer", description: "The OrderItems row's id", example: 1 },
+          productId: {
+            type: "integer",
+            description: "Links back to the catalogue — the product may since have changed or sold out",
+            example: 1,
+          },
+          name: { type: "string", example: "Ivory Chanderi 2-Piece Unstitched Suit" },
+          size: { type: "string", nullable: true, example: "Unstitched" },
+          colour: { type: "string", nullable: true, example: "Ivory" },
+          image: {
+            type: "string",
+            nullable: true,
+            description: "The variant's primary image; null if it has none, or if the variant has since been deleted",
+            example: "/clothes/2_piece_suits.jpeg",
+          },
+          quantity: { type: "integer", example: 2 },
+          price: {
+            type: "number",
+            description: "The unit price paid, in PKR — captured at purchase, so it does not follow later repricing",
+            example: 8500,
+          },
+        },
+      },
+
+      OrderHistoryEntry: {
+        type: "object",
+        description: "A placed order with its items and delivery address, as the history endpoints report it",
+        properties: {
+          id: { type: "integer", example: 1 },
+          orderNo: {
+            type: "string",
+            description: "The customer-facing reference — show this, not the id",
+            example: "ORD-M8K2P1QW-4F7B2C",
+          },
+          total: { type: "number", description: "In PKR", example: 17000 },
+          status: {
+            type: "string",
+            enum: ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "refunded"],
+            example: "confirmed",
+          },
+          placedAt: {
+            type: "string",
+            format: "date-time",
+            description: "When the order was created",
+            example: "2026-07-17T09:24:11.000Z",
+          },
+          canCancel: {
+            type: "boolean",
+            description:
+              "Whether /api/orders/{id}/cancel would accept this order today — true before it arrives, false once delivered, refunded or cancelled. Computed server-side so the button and the endpoint cannot disagree.",
+            example: true,
+          },
+          name: {
+            type: "string",
+            description: "Who the parcel was addressed to. Empty on an order that stored no name.",
+            example: "John Doe",
+          },
+          phone: { type: "string", description: "Empty if none was given", example: "+92 300 1234567" },
+          address: { type: "string", example: "12 Mall Road" },
+          city: { type: "string", example: "Lahore" },
+          state: { type: "string", example: "Punjab" },
+          postalCode: { type: "string", example: "54000" },
+          items: {
+            type: "array",
+            items: { $ref: "#/components/schemas/OrderItem" },
+          },
+        },
+      },
+
       LastOrderDetails: {
         type: "object",
         description:

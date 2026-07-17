@@ -7,6 +7,15 @@
  * profile. UserId is nullable (ON DELETE SET NULL) for the same reason: orders
  * survive as records after an account is deleted.
  *
+ * Timestamps are on, unlike every other model here, because order history shows
+ * the customer when they ordered and `createdAt` is where that comes from. The
+ * other tables genuinely have no timestamp columns: scripts/setup-database.js
+ * declares them everywhere, but it creates with IF NOT EXISTS, so tables that
+ * predate that declaration never grew them and the models describe what is
+ * actually there. Orders was migrated to match its declaration; the rest were
+ * left alone. Turning timestamps on for another model means altering its table
+ * first — Sequelize will select the columns either way and MySQL will reject it.
+ *
  * Import from ./index.js, not from here directly — see that file for why.
  */
 
@@ -69,7 +78,7 @@ const Orders = sequelize.define(
   },
   {
     tableName: "Orders",
-    timestamps: false,
+    timestamps: true,
   }
 );
 

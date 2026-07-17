@@ -1,5 +1,7 @@
 /**
- * Checkout. There is no payment gateway: confirming the form IS the order, which
+ * Checkout, and the order history behind it.
+ *
+ * There is no payment gateway: confirming the form IS the order, which
  * is why a new row lands on `confirmed` rather than `pending`.
  *
  * The client sends variant ids and quantities and nothing else — no prices, no
@@ -19,14 +21,66 @@
  *
  * getLastOrder is separate: it hands a returning customer's last delivery
  * details back to the checkout form, which offers to fill them in.
+ *
+ * getOrders/getOrderById/cancelOrder are the history side, and every one of them
+ * is scoped to `UserId: req.user.id` rather than looked up by id alone. An order
+ * id is a small integer a customer can simply type over, so the ownership check
+ * belongs in the query itself: a stranger's order and a nonexistent one then
+ * answer the same 404, which is also the answer that admits least.
  */
 
-import { User, Orders, OrderItems, Products, ProductVariants } from "../models/index.js";
+import { User, Orders, OrderItems, Products, ProductVariants, ProductImage } from "../models/index.js";
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 const generateOrderNo = () =>
   `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+const CANCELLABLE = new Set(["pending", "confirmed", "processing", "shipped"]);
+const HISTORY_INCLUDE = [
+  {
+    model: OrderItems,
+    attributes: ["Id", "ProductId", "Quantity", "Price"],
+    include: [
+      { model: Products, attributes: ["Id", "Name"] },
+      {
+        model: ProductVariants,
+        attributes: ["Id", "size", "colour"],
+        include: [{ model: ProductImage, attributes: ["Image_url", "display_order"] }],
+      },
+    ],
+  },
+];
+
+const primaryImage = (variant) => [...(variant?.ProductImages ?? [])].sort((a, b) => a.display_order - b.display_order)[0]?.Image_url ?? null;
+
+const toHistoryOrder = (row) => {
+  const order = row.toJSON();
+
+  return {
+    id: order.Id,
+    orderNo: order.OrderNo,
+    total: Number(order.TotalAmount),
+    status: order.Status,
+    placedAt: order.createdAt,
+    canCancel: CANCELLABLE.has(order.Status),
+    name: order.details?.name ?? "",
+    phone: order.details?.phone ?? "",
+    address: order.Address,
+    city: order.City,
+    state: order.State,
+    postalCode: order["Postal Code"],
+    items: (order.OrderItems ?? []).map((item) => ({
+      id: item.Id,
+      productId: item.ProductId,
+      name: item.Product?.Name ?? "",
+      size: item.ProductVariant?.size ?? null,
+      colour: item.ProductVariant?.colour ?? null,
+      image: primaryImage(item.ProductVariant),
+      quantity: item.Quantity,
+      price: Number(item.Price),
+    })),
+  };
+};
 
 export const getLastOrder = async (req, res) => {
   try {
@@ -137,6 +191,74 @@ export const createOrder = async (req, res) => {
       return res.status(error.status).json({ message: error.message });
     }
     console.error("Create order error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+
+export const getOrders = async (req, res) => {
+  try {
+    const orders = await Orders.findAll({
+      where: { UserId: req.user.id },
+      include: HISTORY_INCLUDE,
+      order: [["Id", "DESC"]],
+    });
+
+    res.json({ orders: orders.map(toHistoryOrder) });
+  } catch (error) {
+    console.error("Fetch orders error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const getOrderById = async (req, res) => {
+  try {
+    const order = await Orders.findOne({
+      where: { Id: req.params.id, UserId: req.user.id },
+      include: HISTORY_INCLUDE,
+    });
+
+    if (!order) return res.status(404).json({ message: "Order not found" });
+
+    res.json({ order: toHistoryOrder(order) });
+  } catch (error) {
+    console.error("Fetch order error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const cancelOrder = async (req, res) => {
+  try {
+    const order = await Orders.findOne({
+      where: { Id: req.params.id, UserId: req.user.id },
+      include: [{ model: OrderItems, attributes: ["VariantId", "Quantity"] }],
+    });
+
+    if (!order) throw fail(404, "Order not found");
+    if (order.Status === "cancelled") throw fail(409, "This order is already cancelled");
+    if (!CANCELLABLE.has(order.Status)) {
+      throw fail(409, `A ${order.Status} order cannot be cancelled`);
+    }
+
+    await order.update({ Status: "cancelled" });
+
+    for (const item of order.OrderItems) {
+      if (!item.VariantId) continue;
+      await ProductVariants.increment("StockQuantity", {
+        by: item.Quantity,
+        where: { Id: item.VariantId },
+      });
+    }
+
+    res.json({
+      message: "Order cancelled",
+      order: { id: order.Id, orderNo: order.OrderNo, status: order.Status },
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error("Cancel order error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
