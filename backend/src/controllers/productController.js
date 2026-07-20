@@ -1,19 +1,6 @@
 /**
- * Read-only catalogue endpoints.
- *
- * The database splits a listing across three tables — Products holds the name
- * and price, ProductVariants holds the size/colour and the stock, and
- * ProductImage hangs off a variant. A card in the storefront needs one flat
- * object, so `toCard` collapses that tree before it reaches the client and the
- * frontend never has to know the schema's shape.
- *
- * `toDetail` is the other half of that: the detail page has to let a customer
- * pick between variants, so it keeps every variant with its own images and its
- * own stock rather than folding them together. The two mappers are deliberately
- * separate — a grid of cards would waste bandwidth on data it cannot show.
- *
- * Nothing here is behind requireAuth: the catalogue is what a visitor sees
- * before they have an account.
+ * Public read-only catalogue controllers.
+ * Maps the Products/ProductVariants/ProductImage tree onto card and detail shapes.
  */
 
 import { Products, ProductVariants, ProductImage } from "../models/index.js";

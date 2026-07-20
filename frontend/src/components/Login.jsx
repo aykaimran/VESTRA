@@ -1,10 +1,6 @@
 /**
- *
- * Validates on submit rather than on change, then calls the auth API and hands
- * the returned user and token to AuthContext before redirecting home.
- *
- * The field is named `identifier` rather than `email` to leave room for logging
- * in by username later; the API is only sent an email today.
+ * The login page. Validates on submit, then hands the returned user and token
+ * to AuthContext before redirecting home.
  */
 
 import { useState } from 'react'
@@ -37,13 +33,6 @@ export default function Login() {
     return next
   }
 
-  /**
-   * Updates the edited field and clears any error it was showing, so a message
-   * disappears as soon as the user starts correcting it.
-   *
-   * Relies on each TextField's `id` matching its key in `values`.
-   *
-   */
   const handleChange = (e) => {
     const { id, value } = e.target
     setValues((prev) => ({ ...prev, [id]: value }))
@@ -51,11 +40,6 @@ export default function Login() {
     setStatus((prev) => (prev.error ? { ...prev, error: '' } : prev))
   }
 
-  /**
-   * Validates, signs in, and navigates home on success. Failures are shown in
-   * the form; no redirect happens.
-   *
-   */
   const handleSubmit = async (e) => {
     e.preventDefault()
     const next = validate(values)
@@ -124,7 +108,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={status.loading}
-          className="w-full rounded-lg bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors duration-200 hover:bg-sand disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors duration-200 hover:bg-sand cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
           {status.loading ? 'Signing in…' : 'Login'}
         </button>
@@ -145,7 +129,7 @@ export default function Login() {
         Don&apos;t have an account?{' '}
         <Link
           to="/signup"
-          className="font-medium text-cream underline-offset-4 transition-colors hover:underline"
+          className="font-medium text-cream underline-offset-4 transition-colors hover:underline cursor-pointer"
         >
           Sign Up
         </Link>

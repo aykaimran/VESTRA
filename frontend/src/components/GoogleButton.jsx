@@ -1,8 +1,6 @@
 /**
- *
- * Renders the button and the Google mark but has no onClick: there is no OAuth
- * flow behind it yet. The User model already has a GoogleId column for when one
- * is added; until then the button is disabled so it cannot be clicked.
+ * The "Continue with Google" button and mark.
+ * Disabled for now: there is no OAuth flow behind it yet.
  */
 
 export default function GoogleButton({ label = 'Continue with Google' }) {

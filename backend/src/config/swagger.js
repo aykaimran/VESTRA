@@ -1,9 +1,7 @@
 /**
- * The spec is assembled at boot: `swaggerDefinition` supplies the metadata and
- * shared schemas, and swagger-jsdoc merges in every `@swagger` JSDoc block it
- * finds in the files matched by `options.apis`. Endpoints are therefore
- * documented next to the code that implements them (see routes/auth.js) rather
- * than in a separate spec file. server.js serves the result at /api-docs.
+ * Builds the OpenAPI spec at boot: the metadata and shared schemas below, plus
+ * every `@swagger` block swagger-jsdoc finds in the files listed in options.apis.
+ * server.js serves the result at /api-docs.
  */
 
 import swaggerJSDoc from "swagger-jsdoc";

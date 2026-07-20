@@ -1,21 +1,7 @@
 /**
- * The cart page, at /cart — review what you picked, change your mind, check out.
- *
- * Reads everything from CartContext; there is no request to make, because the
- * cart never left the browser.
- *
- * Checkout is the one thing here that cares about the session. A signed-out
- * visitor gets an error rather than a hidden or disabled button: they built this
- * cart, and the honest thing is to tell them what stands between them and paying
- * for it, with the link to fix it. The check is duplicated on the button label
- * for nobody's benefit — it is stated once, in handleCheckout.
- *
- * That check is a courtesy, not a control. It only decides what this page shows.
- * The real one is at the other end of /checkout: the backend authorises the
- * token, re-reads every price from the catalogue and re-verifies stock, because
- * the numbers below are a snapshot taken when the item was added and
- * localStorage is user-editable either way. So the subtotal here is a display of
- * what is in the cart, never the figure anyone is charged.
+ * The cart page, at /cart — review items, change quantities, check out.
+ * Reads everything from CartContext; the subtotal shown is display only, as the
+ * server recomputes prices and stock at checkout.
  */
 
 import { useState } from 'react'
@@ -34,7 +20,7 @@ function QuantityStepper({ line, onChange }) {
         type="button"
         onClick={() => onChange(line.quantity - 1)}
         aria-label={`Decrease quantity of ${line.name}`}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-sand transition-colors hover:text-cream"
+        className="flex h-8 w-8 items-center justify-center rounded-full text-sand transition-colors hover:text-cream cursor-pointer"
       >
         &minus;
       </button>
@@ -44,16 +30,18 @@ function QuantityStepper({ line, onChange }) {
       >
         {line.quantity}
       </span>
-      <button
-        type="button"
-        onClick={() => onChange(line.quantity + 1)}
-        disabled={atMax}
-        aria-label={`Increase quantity of ${line.name}`}
-        title={atMax ? `Only ${line.stock} in stock` : undefined}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-sand transition-colors hover:text-cream disabled:cursor-not-allowed disabled:text-mist/40"
-      >
-        +
-      </button>
+    <button
+  type="button"
+  onClick={() => onChange(line.quantity + 1)}
+  disabled={atMax}
+  aria-label={`Increase quantity of ${line.name}`}
+  title={atMax ? `Only ${line.stock} in stock` : undefined}
+  className={`flex h-8 w-8 items-center justify-center rounded-full text-sand transition-colors hover:text-cream ${
+    atMax ? 'cursor-default' : 'cursor-pointer'
+  } disabled:text-mist/40`}
+>
+  +
+</button>
     </div>
   )
 }
@@ -77,7 +65,7 @@ function CartLine({ line, onChange, onRemove }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
           to={`/products/${line.productId}`}
-          className="text-sm font-light leading-snug text-cream transition-colors hover:text-sand"
+          className="text-sm font-light leading-snug text-cream transition-colors hover:text-sand cursor-pointer"
         >
           {line.name}
         </Link>
@@ -92,7 +80,7 @@ function CartLine({ line, onChange, onRemove }) {
           <button
             type="button"
             onClick={onRemove}
-            className="text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream"
+            className="text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream cursor-pointer"
           >
             Remove
           </button>
@@ -113,7 +101,7 @@ function EmptyCart() {
       <p className="mt-4 text-sm font-light text-mist">Your cart is empty.</p>
       <Link
         to="/"
-        className="mt-6 rounded-full border border-cream/80 px-6 py-2.5 text-sm font-medium tracking-wide text-cream transition-colors hover:bg-cream hover:text-ink"
+        className="mt-6 rounded-full border border-cream/80 px-6 py-2.5 text-sm font-medium tracking-wide text-cream transition-colors hover:bg-cream hover:text-ink cursor-pointer"
       >
         Browse the collection
       </Link>
@@ -165,7 +153,7 @@ export default function Cart() {
             <button
               type="button"
               onClick={clear}
-              className="self-start text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream"
+              className="self-start text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream cursor-pointer"
             >
               Clear cart
             </button>
@@ -181,7 +169,7 @@ export default function Cart() {
               <button
                 type="button"
                 onClick={handleCheckout}
-                className="mt-5 w-full rounded-full bg-cream py-3.5 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand"
+                className="mt-5 w-full rounded-full bg-cream py-3.5 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand cursor-pointer"
               >
                 Checkout
               </button>
@@ -194,14 +182,14 @@ export default function Cart() {
                   Please log in to check out.{' '}
                   <Link
                     to="/login"
-                    className="font-medium underline underline-offset-4 hover:text-cream"
+                    className="font-medium underline underline-offset-4 hover:text-cream cursor-pointer"
                   >
                     Log in
                   </Link>{' '}
                   or{' '}
                   <Link
                     to="/signup"
-                    className="font-medium underline underline-offset-4 hover:text-cream"
+                    className="font-medium underline underline-offset-4 hover:text-cream cursor-pointer"
                   >
                     create an account
                   </Link>

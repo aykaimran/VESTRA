@@ -1,28 +1,7 @@
 /**
- * The shopping cart, held in the browser.
- *
- * There is no cart table in the database and no cart endpoint: a visitor can
- * fill a cart before they have an account, which is exactly why the checkout
- * button has to turn them away rather than the cart itself. So the cart lives in
- * localStorage, mirroring AuthContext's approach, and survives a refresh without
- * a round trip.
- *
- * A cart line is a VARIANT, not a product — a medium and a large of the same
- * kurta are two lines, because the variant is what carries the stock and the
- * photo. `variantId` is therefore the identity of a line.
- *
- * Each line stores a SNAPSHOT of the name, price and image rather than a
- * reference, so the cart renders without refetching every product. The tradeoff:
- * a price or stock level that changes after something is added goes stale here.
- * That is survivable while the cart is only ever displayed — but whenever
- * checkout is built, it MUST re-read price and stock from the database and never
- * trust these numbers, both because they may be stale and because localStorage
- * is user-editable. The same reasoning as AuthContext: what is stored here
- * decides what the UI shows, never what a user is allowed to do.
- *
- * The cart deliberately survives logout: it belongs to the browser, not the
- * session, and silently emptying someone's basket because they signed out would
- * lose their work.
+ * The shopping cart, held in the browser via localStorage.
+ * A cart line is a VARIANT, not a product, and stores a snapshot of its name,
+ * price and image — checkout must re-read price and stock from the database.
  */
 
 import { createContext, useContext, useEffect, useState } from 'react'

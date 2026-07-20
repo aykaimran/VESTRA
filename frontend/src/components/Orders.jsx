@@ -1,24 +1,6 @@
 /**
  * Order history, at /orders — everything you have bought, newest first.
- *
- * The whole history arrives in one request and the tabs filter it in the
- * browser. There is no request per tab because there is nothing to fetch: the
- * orders are already here, a customer has tens of them rather than thousands,
- * and switching tabs is then instant and offline-safe. The backend's getOrders
- * has the note on when that stops being true.
- *
- * A tab renders even when it is empty, and says so. The alternative — hiding
- * tabs with nothing behind them — makes the row change shape as orders move
- * between statuses, and a customer looking for a cancelled order should be able
- * to see that they have none rather than wonder where the tab went.
- *
- * Cancelling lives on the detail page, not on these rows. This page is a list of
- * summaries; an irreversible action belongs where the customer can see the whole
- * order it applies to.
- *
- * Signed out is a redirect rather than an error: an order history is a page
- * about a session, so there is nothing to show and nothing to say. That is
- * unlike Cart.jsx, which does have something to show a signed-out visitor.
+ * The whole history arrives in one request and the tabs filter it client-side.
  */
 
 import { useEffect, useState } from 'react'

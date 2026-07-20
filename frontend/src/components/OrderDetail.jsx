@@ -1,23 +1,6 @@
 /**
- * A single order, at /orders/:id — what you bought, where it went, and the one
- * thing you can still do about it.
- *
- * Fetched by id rather than handed down from the list, so the page survives a
- * refresh and a pasted link. That the id in the URL is someone else's order is
- * not this page's problem to solve: the backend scopes every lookup to the
- * token's user and answers 404, which arrives here as an ordinary error.
- *
- * Cancelling is asked twice. The first click only opens the question — an order
- * cannot be un-cancelled, and a destructive button that fires on one click sits
- * exactly where "View details" sat on the previous page. The offer follows
- * Checkout's LastOrderOffer rather than a window.confirm: same page, same
- * styling, and it can say what it is about to do.
- *
- * `canCancel` comes from the backend and decides only whether the button is
- * drawn. The rule is enforced there, so an order delivered while this page sat
- * open still shows the button, and pressing it gets the server's refusal — which
- * is the honest outcome, and why cancel failures render as an error next to the
- * order rather than a redirect.
+ * A single order, at /orders/:id — items, address, and cancelling.
+ * Fetched by id so the page survives a refresh or a pasted link.
  */
 
 import { useEffect, useState } from 'react'

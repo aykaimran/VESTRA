@@ -1,32 +1,7 @@
 /**
- * Checkout, and the order history behind it.
- *
- * There is no payment gateway: confirming the form IS the order, which
- * is why a new row lands on `confirmed` rather than `pending`.
- *
- * The client sends variant ids and quantities and nothing else — no prices, no
- * names. Everything chargeable is re-read from the database here, because the
- * cart it came from lives in the browser's localStorage (see the frontend's
- * CartContext): its prices are a snapshot taken when the item was added, they go
- * stale on their own, and a user can edit them by hand either way. A price that
- * arrived in the request body would be a price the customer chose.
- *
- * The writes run one after another, unwrapped — this is a personal project, and
- * the checkout is one person at a time. Two things follow if it ever stops being
- * that. A failure partway leaves whatever came before it, so an order can end up
- * with no items or with its stock never taken; and nothing holds the rows between
- * the stock check and the decrement, so two simultaneous orders for the last unit
- * would both pass the check. Everything that can reject the order is checked
- * before the first write, which is what keeps a rejected one from leaving a mess.
- *
- * getLastOrder is separate: it hands a returning customer's last delivery
- * details back to the checkout form, which offers to fill them in.
- *
- * getOrders/getOrderById/cancelOrder are the history side, and every one of them
- * is scoped to `UserId: req.user.id` rather than looked up by id alone. An order
- * id is a small integer a customer can simply type over, so the ownership check
- * belongs in the query itself: a stranger's order and a nonexistent one then
- * answer the same 404, which is also the answer that admits least.
+ * Checkout and order-history controllers.
+ * Prices and stock are re-read server-side; every history query is scoped to the
+ * signed-in user's id.
  */
 
 import { User, Orders, OrderItems, Products, ProductVariants, ProductImage } from "../models/index.js";

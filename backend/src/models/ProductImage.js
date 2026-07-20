@@ -1,12 +1,6 @@
 /**
- *
  * Maps the `ProductImage` table. Images hang off a variant rather than a
  * product, so each colourway can show its own photos.
- *
- * `display_order` is restricted to 0–4, which caps a variant at five images and
- * fixes the order they are shown in (0 being the primary image).
- *
- * Import from ./index.js, not from here directly — see that file for why.
  */
 
 import { DataTypes } from "sequelize";

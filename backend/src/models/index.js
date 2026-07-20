@@ -1,12 +1,7 @@
 /**
- *
  * Import models from here rather than from their individual files: the
  * association calls below only run as a side effect of loading this module, so
  * a model imported directly would have no `include`/eager-loading support.
- *
- * The onDelete rules mirror the foreign keys in the existing database. Models
- * are never synced from this code (`sequelize.sync()` is not called) — the
- * schema is managed in the database itself, and these definitions describe it.
  */
 
 import sequelize from "../config/db.js";

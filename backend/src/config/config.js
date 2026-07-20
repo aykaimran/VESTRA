@@ -1,24 +1,7 @@
 /**
- * The single source of truth for backend configuration. Every setting is
+ * The single source of truth for backend configuration: every setting is
  * defined once here and imported, rather than re-read from process.env at each
- * use — which is how db.js and scripts/setup-database.js drifted to different
- * DB_PASSWORD defaults, and server.js and swagger.js each ended up carrying
- * their own `|| 5000`.
- *
- * What lives here, and what stays in .env:
- *   - Application policy that is the same in every deployment — token lifetime,
- *     pool sizing, API metadata — is written here as a literal. It is not a
- *     secret and does not vary by machine, so putting it in .env only added a
- *     way for two deployments to disagree about it.
- *   - Values that genuinely differ per machine (ports, hosts, database names)
- *     are read from .env here, in one place, together with their defaults.
- *   - Secrets are never written here. This file is committed; .env is not. So
- *     JWT_SECRET and DB_PASSWORD are read from the environment, and this file
- *     records only where they come from — see the note on jwt.secret below.
- *
- * This module loads dotenv itself, so importing it anywhere is enough to get a
- * populated config; importers no longer have to remember to `import
- * "dotenv/config"` ahead of it.
+ * use. Loads dotenv itself, so importing it is enough to get a populated config.
  */
 
 import "dotenv/config";

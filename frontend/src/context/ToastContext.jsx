@@ -1,19 +1,6 @@
 /**
- * Transient, page-level feedback.
- *
- * A toast confirms something that has already happened — an account created, an
- * item added to the cart — in cases where the confirmation would otherwise be
- * lost. Signup is the clearest one: it navigates to /login on success, so
- * anything the form renders unmounts before it can be read. This provider sits
- * above <Routes>, so a toast raised immediately before a navigation survives it.
- *
- * A toast never carries anything the user must act on. They time out, so
- * nothing important may live only here — form errors stay inline, beside the
- * field that has to be corrected. The optional `action` link is a shortcut, not
- * a requirement: the same destination is always reachable from the page itself.
- *
- * The queue is keyed by an incrementing id rather than the message, so adding
- * the same item twice stacks two toasts instead of silently replacing one.
+ * Transient, page-level feedback that survives a navigation.
+ * A toast never carries anything the user must act on — they time out.
  */
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'

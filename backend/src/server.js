@@ -1,11 +1,6 @@
 /**
- * Wires up middleware, mounts the auth and product routes and the Swagger UI, then verifies
- * the database connection before binding the HTTP port — if the database is
- * unreachable the process exits instead of serving requests that would fail.
- *
- * Start with `npm run dev` (watch mode) or `npm start` from the backend/ folder.
- * Settings live in config/config.js; the ones it takes from the environment are
- * listed in .env.example.
+ * Express app entry point: middleware, route mounting, and Swagger UI.
+ * Verifies the database connection before binding the HTTP port.
  */
 
 

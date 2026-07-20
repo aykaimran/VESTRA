@@ -1,3 +1,8 @@
+/**
+ * Creates the database and its tables from the SQL below, with IF NOT EXISTS
+ * throughout so it is safe to re-run. Run it before seeding.
+ */
+
 import { Sequelize } from 'sequelize';
 import path from 'path';
 import { fileURLToPath } from 'url';

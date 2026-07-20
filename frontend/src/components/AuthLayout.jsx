@@ -1,8 +1,6 @@
-/*
- *
- * Renders the centred card, heading and blurred background glows; the form
- * itself is passed in as children. Keeps the two auth pages visually identical
- * so only their fields differ.
+/**
+ * Shared shell for the auth pages: centred card, heading, background glows.
+ * The form itself is passed in as children.
  */
 
 export default function AuthLayout({ title, subtitle, children }) {

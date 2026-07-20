@@ -1,12 +1,6 @@
 /**
- *
- * Validates on submit, creates the account, then sends the user to /login.
- * Unlike Login this does not populate AuthContext — the signup response is not
- * treated as a session, so a new user signs in explicitly afterwards.
- *
- * That redirect is why success is announced with a toast: this form unmounts on
- * its way to /login, so a message rendered here would never be seen. The toast
- * outlives the navigation and explains why the login page appeared.
+ * The signup form: validates on submit, creates the account, then sends the
+ * user to /login. It does not populate AuthContext — signing in is explicit.
  */
 
 import { useState } from 'react'
@@ -145,7 +139,7 @@ if (!password) {
         <button
           type="submit"
           disabled={status.loading}
-          className="w-full rounded-lg bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors duration-200 hover:bg-sand disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors duration-200 hover:bg-sand cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
           {status.loading ? 'Creating account…' : 'Sign Up'}
         </button>
@@ -166,7 +160,7 @@ if (!password) {
         Already have an account?{' '}
         <Link
           to="/login"
-          className="font-medium text-cream underline-offset-4 transition-colors hover:underline"
+          className="font-medium text-cream underline-offset-4 transition-colors hover:underline cursor-pointer"
         >
           Login
         </Link>

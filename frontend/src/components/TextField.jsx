@@ -1,15 +1,10 @@
+/**
+ * The shared form control for the auth pages — label, input and error message
+ * wired together by `id`. Password fields get a show/hide eye toggle.
+ */
+
 import { useState } from 'react'
 
-/**
- *
- * The shared form control for the auth pages. `id` ties the label, input and
- * error message together via htmlFor/aria-describedby, so screen readers
- * announce the error with the field rather than as loose text.
- *
- * A password field gets an eye button inside it that toggles the value between
- * hidden and visible. The toggle only exists for type="password"; other field
- * types render exactly as before.
- */
 export default function TextField({ id, label, type = 'text', error, ...props }) {
   const isPassword = type === 'password'
   const [visible, setVisible] = useState(false)

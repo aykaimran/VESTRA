@@ -1,14 +1,6 @@
 /**
- * The cart glyph, inlined from public/clothes/icon_icon_cart_empty.svg.
- *
- * Inlined rather than loaded through <img src="/clothes/..."> on purpose: the
- * artwork is drawn with fill="currentColor", and an <img> renders in its own
- * document where there is no colour to inherit — it would come out black and
- * vanish against the dark navbar. As markup it picks up the surrounding text
- * colour and follows hover states for free.
- *
- * The path is verbatim from that file; the sizing and colour are left to the
- * caller's className.
+ * The cart glyph, inlined from public/clothes/icon_icon_cart_empty.svg so it can
+ * inherit currentColor from its surroundings.
  */
 
 export default function CartIcon({ className = '' }) {

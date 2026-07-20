@@ -1,19 +1,7 @@
 /**
- *
- * Fixed to the top and transparent over the hero video, gaining a background
- * and border once the page scrolls past 24px so the links stay legible against
- * ordinary page content.
- *
- * Shows Login/Sign Up or Logout depending on AuthContext, and Orders only
- * alongside a session — an order history is nothing but a session, and /orders
- * sends a signed-out visitor to the login page anyway. The desktop bar and the
- * mobile dropdown carry the same links with different styling.
- *
- * Logout is asked twice, following OrderDetail's CancelOffer rather than a
- * window.confirm: same styling, and it can say what signing out actually costs.
- * It is a dialog rather than an inline offer because the bar is fixed and has no
- * room to grow, and because both the desktop and mobile buttons open the same
- * question from different places.
+ * The site navbar: fixed to the top, transparent over the hero until scrolled.
+ * Shows Login/Sign Up or Logout depending on AuthContext, with a confirmation
+ * dialog before signing out.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -145,7 +133,7 @@ export default function Navbar() {
             {user && (
               <NavLink
                 to="/orders"
-                className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream"
+                className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream cursor-pointer"
               >
                 Orders
               </NavLink>
@@ -155,19 +143,19 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setConfirmingLogout(true)}
-                className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink"
+                className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink cursor-pointer"
               >
                 Logout
               </button>
             ) : (
               <>
                 <Link to="/login"
-                  className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream">
+                  className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream cursor-pointer">
                   Login
                 </Link>
                 <Link
                   to="/signup"
-                  className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink"
+                  className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink cursor-pointer"
                 >
                   Sign Up
                 </Link>
@@ -224,7 +212,7 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={() => setConfirmingLogout(true)}
-                  className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand"
+                  className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand cursor-pointer"
                 >
                   Logout
                 </button>
@@ -233,14 +221,14 @@ export default function Navbar() {
                   <Link
                     to="/login"
                     onClick={() => setMenuOpen(false)}
-                    className="flex-1 rounded-full border border-cream/40 py-2 text-center text-sm text-cream transition-colors hover:border-cream"
+                    className="flex-1 rounded-full border border-cream/40 py-2 text-center text-sm text-cream transition-colors hover:border-cream cursor-pointer"
                   >
                     Login
                   </Link>
                   <Link
                     to="/signup"
                     onClick={() => setMenuOpen(false)}
-                    className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand"
+                    className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand cursor-pointer"
                   >
                     Sign Up
                   </Link>

@@ -1,10 +1,6 @@
 /**
- *
  * Maps the `OrderItems` table. `Price` is the unit price captured when the
- * order was placed, deliberately duplicated from Products.Price so that later
- * price changes do not rewrite order history.
- *
- * Import from ./index.js, not from here directly — see that file for why.
+ * order was placed, so later price changes do not rewrite order history.
  */
 
 import { DataTypes } from "sequelize";

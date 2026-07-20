@@ -1,13 +1,7 @@
 /**
- *
  * Maps the `Products` table. A product is the general listing (name, category,
- * base price); the concrete sizes and colours a customer actually buys live in
+ * base price); the concrete sizes and colours a customer buys live in
  * ProductVariants, and stock is tracked there rather than here.
- *
- * `details` is a free-form JSON column for attributes that do not warrant their
- * own column (fabric, care instructions, and so on).
- *
- * Import from ./index.js, not from here directly — see that file for why.
  */
 
 import { DataTypes } from "sequelize";

@@ -1,12 +1,6 @@
 /**
- *
- * The handlers map the API's camelCase JSON onto the User model's capitalised
- * column names, which mirror the existing database schema.
- *
- * `login` issues a JWT that the client sends back as `Authorization: Bearer
- * <token>` to reach protected routes (see middleware/auth.js). `signup` stays
- * deliberately token-free: creating an account is not signing in here, and the
- * frontend sends a new user to /login afterwards.
+ * Authentication controllers: signup, login, and current-user lookup.
+ * Login issues a JWT; signup is deliberately token-free.
  */
 
 import bcrypt from "bcryptjs";
@@ -15,17 +9,6 @@ import { signToken } from "../config/jwt.js";
 
 const SALT_ROUNDS = 10;
 
-/**
- * Registers a new user.
- *
- * Expects a JSON body of { name, email, password } plus the optional profile
- * fields phone, address, city, state and postalCode. The password is hashed
- * before it is stored, and the response never echoes it back.
- *
- * Shape and length are already guaranteed by validate(signupSchema) on the
- * route, so nothing is re-checked here. Uniqueness still is: only the database
- * can answer that.
- */
 export const signup = async (req, res) => {
   try {
     const { name, email, password, phone, address, city, state, postalCode } = req.body;
@@ -69,19 +52,6 @@ export const signup = async (req, res) => {
   }
 };
 
-/**
- * Authenticates a user with email and password, returning a signed JWT.
- *
- * validate(loginSchema) guarantees both fields are present before this runs. It
- * deliberately does not enforce the signup password rules — see schemas.js.
- *
- * A missing user and a wrong password deliberately return the same 401 message,
- * so the response cannot be used to discover which emails are registered.
- *
- * The token is returned in the JSON body rather than set as a cookie, which
- * keeps the API stateless and CORS-simple but means the client stores it — see
- * the frontend's api/auth.js.
- */
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -110,14 +80,6 @@ export const login = async (req, res) => {
   }
 };
 
-/**
- * Returns the signed-in user's own record.
- *
- * Reached only through requireAuth, so `req.user.id` comes from a verified
- * token. The record is re-read here rather than taken from the token payload:
- * the token is a snapshot from login and may name a user who has since been
- * deleted, or carry a stale name or address.
- */
 export const me = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {

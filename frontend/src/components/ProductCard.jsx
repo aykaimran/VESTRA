@@ -1,10 +1,6 @@
 /**
- * A single catalogue listing — image, category, name and price. Links to the
- * product's detail page, which is where its variants and full details live.
- *
- * The image sits in a fixed 3:4 box so a row of cards lines up regardless of
- * the photo's own dimensions; object-cover crops rather than distorts. The
- * hover zoom is on the image alone, which is why the box clips its overflow.
+ * A single catalogue listing — image, category, name and price.
+ * Links to the product's detail page.
  */
 
 import { Link } from 'react-router-dom'

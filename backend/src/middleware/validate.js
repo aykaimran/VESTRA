@@ -1,20 +1,7 @@
 /**
- * Request validation middleware, built from a Joi schema.
- *
- * A factory: call it with a schema and it returns the middleware Express runs.
- * Mount it before the handler and the handler only ever sees input that already
- * satisfies the schema — no defensive if-checks needed inside it.
- *
- *   validate(schema)           -> validates req.body
- *   validate(schema, "query")  -> validates req.query
- *   validate(schema, "params") -> validates req.params
- *
- * Only "body" is used today (the auth routes take no query string or URL
- * params); the other two are here so routes that need them don't have to
- * reinvent this.
- *
- * Must be mounted after express.json(), which is what puts req.body there in
- * the first place — see server.js.
+ * Request validation middleware built from a Joi schema. Mount it before a
+ * handler and the handler only ever sees input that already satisfies the
+ * schema.
  */
 
 export const validate = (schema, property = "body") => {

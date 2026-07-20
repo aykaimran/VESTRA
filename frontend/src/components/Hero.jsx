@@ -1,13 +1,6 @@
 /**
- *
- * A looping muted video sits behind the headline, dimmed by stacked gradient
- * overlays that keep the text readable regardless of the frame underneath.
- * Muted and playsInline are what allow autoplay; browsers block it otherwise,
- * and iOS would open the video fullscreen without playsInline.
- *
- * Headline lines animate in via the .hero-rise utility (index.css), staggered
- * by inline animation-delay. The animation is disabled under
- * prefers-reduced-motion.
+ * The landing hero: a looping muted video behind the headline, dimmed by
+ * stacked gradient overlays so the text stays readable.
  */
 
 export default function Hero() {

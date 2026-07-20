@@ -1,8 +1,6 @@
 /**
- *
- * The `@swagger` blocks below are the source of truth for the OpenAPI spec —
- * swagger-jsdoc reads them at boot to build the /api-docs page, so update the
- * annotation alongside any change to a route's contract.
+ * Public product catalogue routes: list all products and fetch one by id.
+ * The @swagger blocks below generate the OpenAPI spec.
  */
 
 import { Router } from "express";

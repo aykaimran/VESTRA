@@ -1,31 +1,7 @@
 /**
  * Seeds the catalogue: inserts each product in PRODUCTS below along with its
  * variants and their images. Run it with `npm run db:seed` from the backend/
- * folder, against a database that already has its tables (see
- * setup-database.js).
- *
- * Safe to re-run, and it reconciles rather than only inserting:
- *   - a product whose Name is new is inserted with all of its variants;
- *   - a product that already exists keeps its row, and only the variants it is
- *     missing (matched on size + colour) are added — so giving an existing
- *     product new sizes here and re-running actually applies them;
- *   - a Name listed in RETIRED is removed.
- * Everything happens in one transaction — if any row fails, nothing is written.
- *
- * A product has one or more variants, each its own size/colour with its own
- * stock and its own images. Images belong to a variant rather than a product
- * because that is how the schema hangs them (ProductImage.variantId), which is
- * what lets a colourway show its own photo.
- *
- * The images live in the frontend's public/clothes folder, which Vite serves at
- * /clothes/<file>, so the stored URL is a root-relative path rather than an
- * absolute one — that keeps the same rows working across localhost and
- * production. Set IMAGE_BASE_URL if the images move to a CDN or object store.
- *
- * Colours and descriptions were taken from the images themselves, not the
- * filenames: several filenames are misleading (unstitched_suits.jpeg is a
- * stitched kurta set, bandhani.jpeg is a saree, and the two banarsi jaldar
- * "meenakari"/"meenkari" files are different colourways, not duplicates).
+ * folder. Safe to re-run — it reconciles, all in one transaction.
  */
 
 import { sequelize, Products, ProductVariants, ProductImage } from "../models/index.js";
@@ -33,32 +9,11 @@ import config from "../config/config.js";
 
 const IMAGE_BASE_URL = config.seed.imageBaseUrl;
 
-/**
- * Products that used to be seeded and no longer should be. Listed here rather
- * than just deleted from PRODUCTS so that re-running against a database seeded
- * by an older version of this file converges on the same catalogue instead of
- * leaving orphans behind.
- *
- * The two banarsi jaldar suits were folded into the single two-colourway
- * "Banarsi Jaldar Silk Suit" below — they were the same garment offered in
- * steel blue and lime green, which the schema models as one product with two
- * variants, not as two products.
- *
- * Removal cascades to variants and images. It will fail loudly if an order
- * references the product: OrderItems.ProductId is RESTRICT, and losing an
- * order's history to a reseed would be worse than the error.
- */
 const RETIRED = [
   "Steel Blue Banarsi Meenakari Jaldar Suit",
   "Lime Green Banarsi Meenkari Jaldar Suit",
 ];
 
-/**
- * The catalogue. `price` is in PKR and belongs to the product, not the variant —
- * the schema has no per-variant price, so every colourway and size of a product
- * costs the same. `images` is ordered per variant, the first being the primary
- * one (display_order 0); chk_display_order caps a variant at five.
- */
 const PRODUCTS = [
   // --- Unstitched suits ------------------------------------------------------
   {
@@ -487,7 +442,6 @@ const PRODUCTS = [
   },
 ];
 
-/** Creates one variant and its images under an existing product. */
 async function insertVariant(productId, variant, transaction) {
   const row = await ProductVariants.create(
     {
@@ -511,17 +465,6 @@ async function insertVariant(productId, variant, transaction) {
   return row;
 }
 
-/**
- * Brings one product in line with its PRODUCTS entry: creates the row if it is
- * new, then adds any variant it does not already have.
- *
- * A variant is identified by its size + colour, which is what the catalogue
- * treats as one buyable thing. Existing variants are left completely alone —
- * their StockQuantity is live data that the seed has no business overwriting
- * with the number that happened to be typed here.
- *
- * Returns what it did so the caller can report it.
- */
 async function upsertProduct(entry, transaction) {
   let product = await Products.findOne({ where: { Name: entry.name }, transaction });
   const created = !product;

@@ -1,31 +1,7 @@
 /**
- * The checkout page, at /checkout — where to send it, then confirm.
- *
- * There is no payment step, so this is the last page of the purchase: pressing
- * Confirm order places it. The summary beside the form is read from CartContext
- * and is only a picture of what is being bought — the price the customer is
- * actually charged is computed by the server from the catalogue, and the two can
- * legitimately disagree if something was repriced while it sat in the cart.
- *
- * How the form gets filled depends on whether the customer has ordered before:
- *
- *   - Never ordered — it is seeded from whatever address they gave at signup,
- *     which is often nothing, so the first checkout is mostly typed.
- *   - Ordered before — it starts empty and the last order's details are offered
- *     above it instead, filled in only if they say yes.
- *
- * The offer is deliberately a question rather than a silent prefill. Placing an
- * order also copies its details onto the account (see the backend's
- * orderController), so a returning customer's saved address and their last
- * order's address are the same thing — seeding the form from the account would
- * be autofilling from the last order without admitting it, and a form that
- * fills itself is one a customer can post a stale address from without ever
- * having read it. Asking costs the one click that makes them read it.
- *
- * Reachable only when signed in and holding something — both are redirects
- * rather than errors, because there is nothing to say to someone standing on a
- * checkout with no cart that /cart does not say better. Cart.jsx is where a
- * signed-out visitor gets told to log in; it does not send them here.
+ * The checkout page, at /checkout — delivery details, then confirm.
+ * There is no payment step, so Confirm order places the order outright.
+ * Reachable only when signed in and holding a non-empty cart.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -125,14 +101,14 @@ function LastOrderOffer({ order, onUse, onDismiss }) {
         <button
           type="button"
           onClick={onUse}
-          className="rounded-full bg-cream px-5 py-2 text-xs font-medium tracking-wide text-ink transition-colors hover:bg-sand"
+          className="rounded-full bg-cream px-5 py-2 text-xs font-medium tracking-wide text-ink transition-colors hover:bg-sand cursor-pointer"
         >
           Yes, use these
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded-full border border-white/15 px-5 py-2 text-xs font-medium tracking-wide text-mist transition-colors hover:border-cream/60 hover:text-cream"
+          className="rounded-full border border-white/15 px-5 py-2 text-xs font-medium tracking-wide text-mist transition-colors hover:border-cream/60 hover:text-cream cursor-pointer"
         >
           Enter new details
         </button>
@@ -164,7 +140,7 @@ function Confirmation({ order }) {
 
       <Link
         to="/"
-        className="mt-8 rounded-full border border-cream/80 px-6 py-2.5 text-sm font-medium tracking-wide text-cream transition-colors hover:bg-cream hover:text-ink"
+        className="mt-8 rounded-full border border-cream/80 px-6 py-2.5 text-sm font-medium tracking-wide text-cream transition-colors hover:bg-cream hover:text-ink cursor-pointer"
       >
         Continue shopping
       </Link>
@@ -366,7 +342,7 @@ export default function Checkout() {
             <button
               type="submit"
               disabled={status.loading}
-              className="w-full rounded-full bg-cream py-3.5 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-full bg-cream py-3.5 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand cursor-pointer disabled:opacity-60"
             >
               {status.loading ? 'Placing order…' : 'Confirm order'}
             </button>
@@ -381,7 +357,7 @@ export default function Checkout() {
           <OrderSummary items={items} subtotal={subtotal} />
           <Link
             to="/cart"
-            className="mt-4 block text-center text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream"
+            className="mt-4 block text-center text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream cursor-pointer"
           >
             Edit cart
           </Link>

@@ -1,17 +1,6 @@
 /**
  * The catalogue section on the landing page: fetches every product once on
  * mount and lays them out as a grid of cards.
- *
- * Owns the whole request lifecycle so Home stays a plain composition of
- * sections. The three states are mutually exclusive — skeletons while loading,
- * the error panel if the request failed, the grid otherwise.
- *
- * The skeletons are placeholders in the real card's 3:4 shape rather than a
- * spinner, so the page does not jump when the images arrive.
- *
- * `ignore` in the effect guards against a state update after unmount, and
- * against the out-of-order response React's StrictMode double-mount can cause
- * in development.
  */
 
 import { useEffect, useState } from 'react'

@@ -1,13 +1,7 @@
 /**
  * Joi schemas for the API — the rulebook the validate() middleware enforces.
- *
- * Field names here are the API's camelCase JSON, not the User model's capitalised
- * column names; authController does that mapping after validation passes.
- *
- * String limits mirror the column widths in models/User.js, so a value that
- * satisfies a schema always fits the database. The minimums mirror the
- * frontend's own checks (components/Signup.jsx) — the two must agree, or a form
- * that looks valid to the user gets rejected by the server.
+ * Field names here are the API's camelCase JSON, not the models' capitalised
+ * column names; the controllers do that mapping after validation passes.
  */
 
 import Joi from "joi";

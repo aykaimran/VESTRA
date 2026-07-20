@@ -1,32 +1,6 @@
 /**
- * A single product, at /products/:id — gallery on the left, everything you
- * choose or read on the right.
- *
- * Variants drive the page. Because ProductImage hangs off a variant rather than
- * a product, picking a different colour is what swaps the photos, the stock line
- * and the thumbnails; nothing here is per-product except the name, price and
- * details. The selector is built from whatever variants come back, so a product
- * with one variant shows two rows of a single pre-selected chip and a product
- * with a dozen shows the real grid — no special-casing either way.
- *
- * Sizes are disabled rather than hidden when the chosen colour doesn't come in
- * them: a customer should be able to see that M exists and is simply not
- * available in ivory, instead of watching the row silently change length.
- *
- * Add to cart adds the SELECTED VARIANT, not the product — the variant is the
- * thing with a stock level and a photo, and it is what a cart line is keyed by.
- * It refuses when the variant is sold out or when the cart already holds every
- * unit in stock, which is the only reason this page cares that a cart exists
- * beyond calling addItem. Both refusals are stated by the button itself — its
- * label and disabled state — so neither needs a line of prose under it.
- *
- * Success is a toast rather than inline text: the confirmation is transient, and
- * leaving it under the button meant it sat there contradicting the selector once
- * the customer moved on to a different colour.
- *
- * `ignore` in the effect guards against a state update after unmount and against
- * the out-of-order response StrictMode's double-mount causes in development,
- * matching ProductList.
+ * A single product, at /products/:id — gallery, variant selector and details.
+ * Variants drive the page: add to cart adds the selected variant, not the product.
  */
 
 import { useEffect, useState } from 'react'

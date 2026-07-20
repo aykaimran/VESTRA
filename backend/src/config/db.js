@@ -1,9 +1,7 @@
 /**
- * Connection settings come from config.js, which reads them from the
- * environment (see .env.example).
- *
- * Importing this module builds the connection pool but does not open a
- * connection — server.js calls `sequelize.authenticate()` on boot to do that.
+ * The shared Sequelize instance, configured from config.js. Importing it builds
+ * the connection pool but does not open a connection — server.js calls
+ * `sequelize.authenticate()` on boot to do that.
  */
 
 import { Sequelize } from "sequelize";

@@ -1,15 +1,7 @@
 /**
- * Route guard for endpoints that require a signed-in user.
- *
- * Mount it before a handler (`router.get("/me", requireAuth, me)`) and the
- * request is rejected with a 401 unless it carries a valid, unexpired token in
- * an `Authorization: Bearer <token>` header.
- *
- * On success it attaches `req.user` = { id, email } taken from the token
- * payload. That payload is trusted only because the signature verified — it is
- * a snapshot from login time, not a database read. A handler that needs the
- * current record, or must reject users deleted since, should load the user
- * itself using `req.user.id`.
+ * Route guard for endpoints that require a signed-in user: rejects with a 401
+ * unless the request carries a valid `Authorization: Bearer <token>` header,
+ * and on success attaches `req.user` = { id, email } from the token payload.
  */
 
 import { verifyToken } from "../config/jwt.js";

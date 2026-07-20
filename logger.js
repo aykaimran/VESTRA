@@ -1,3 +1,8 @@
+/**
+ * The shared winston logger: writes colourised output to the console and
+ * structured JSON to logs/error.log and logs/combined.log.
+ */
+
 const winston = require('winston');
 
 // Configure the logger

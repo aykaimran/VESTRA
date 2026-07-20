@@ -1,7 +1,6 @@
 /**
- *
- * Navbar sits outside <Routes> so it renders on every page; individual pages
- * must not render their own.
+ * Application route table.
+ * Navbar sits outside <Routes> so it renders on every page.
  */
 
 import { Routes, Route } from 'react-router-dom'
