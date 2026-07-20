@@ -9,6 +9,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
+import { BRAND_NAME } from '../config'
 import CartIcon from './CartIcon'
 
 function CartLink({ count, onNavigate, className = '' }) {
@@ -127,8 +128,8 @@ export default function Navbar() {
           <Link
             to="/"
             className="font-display text-xl font-semibold tracking-[0.25em] text-cream md:text-2xl"
-            aria-label="VESTRA home">
-            VESTRA
+            aria-label={`${BRAND_NAME} home`}>
+            {BRAND_NAME}
           </Link>
 
           <div className="hidden items-center gap-3 md:flex">

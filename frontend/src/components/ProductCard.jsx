@@ -4,7 +4,7 @@
  */
 
 import { Link } from 'react-router-dom'
-import { formatPrice } from '../lib/format'
+import { formatPrice } from '../utils/format'
 
 export default function ProductCard({ product }) {
   const soldOut = product.stock <= 0

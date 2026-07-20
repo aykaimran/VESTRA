@@ -9,8 +9,9 @@ import { Link, Navigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { placeOrder, fetchLastOrder } from '../api/orders'
-import { formatPrice } from '../lib/format'
-import TextField from './TextField'
+import { formatPrice } from '../utils/format'
+import { STORAGE_KEYS } from '../config'
+import TextField from './shared/TextField'
 
 const MAX_LENGTHS = {
   fullName: 255,
@@ -30,16 +31,12 @@ const EMPTY_VALUES = {
   postalCode: '',
 }
 
-const DRAFT_KEY = 'vestra_checkout_draft'
+const DRAFT_KEY = STORAGE_KEYS.checkoutDraft
 
-// sessionStorage, not localStorage: a half-typed delivery address is worth
-// keeping across an "Edit cart" round trip, but not worth leaving behind on a
-// shared machine once the tab is closed.
 const readDraft = (userId) => {
   try {
     const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null')
-    // Scoped to whoever typed it, so signing in as someone else in the same tab
-    // never shows them the previous person's address.
+
     if (!draft || !userId || draft.userId !== userId) return null
     return draft
   } catch {
@@ -194,8 +191,6 @@ function Confirmation({ order }) {
 export default function Checkout() {
   const { user } = useAuth()
   const { items, subtotal, clear } = useCart()
-  // Read once, during the first render, so returning from the cart paints the
-  // filled-in fields immediately rather than flashing empty ones.
   const [draft] = useState(() => readDraft(user?.Id))
 
   const [values, setValues] = useState(draft?.values ?? EMPTY_VALUES)
@@ -203,12 +198,7 @@ export default function Checkout() {
   const [status, setStatus] = useState({ loading: false, error: '' })
   const [order, setOrder] = useState(null)
   const [lastOrder, setLastOrder] = useState(null)
-  // The offer travels with the draft: having already dismissed it, or filled the
-  // form from it, should not be undone by a trip to the cart.
   const [offer, setOffer] = useState(draft?.offer ?? 'open')
-
-  // A restored draft counts as edited, so the account prefill below cannot
-  // overwrite what the customer already typed.
   const edited = useRef(Boolean(draft))
 
   const userRef = useRef(user)
@@ -228,8 +218,6 @@ export default function Checkout() {
     }
   }, [])
 
-  // Mirrors the form to storage on every change. The payload is six short
-  // strings, so writing per keystroke costs less than debouncing it would.
   useEffect(() => {
     if (!user?.Id) return
     writeDraft(user.Id, values, offer)
@@ -287,8 +275,6 @@ export default function Checkout() {
     }
   }
 
-  // Sends them back to the cart, not here: an unsigned-in visitor who reaches
-  // /checkout directly still has to review a cart before ordering.
   if (!user) return <Navigate to="/login" state={{ from: '/cart' }} replace />
   if (order) {
     return (
@@ -332,7 +318,7 @@ export default function Checkout() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <p className="text-xs font-light text-mist/70">
-                  Filled from order <span className="text-cream/80">#{lastOrder.orderNo}</span>. 
+                  Filled from order <span className="text-cream/80">#{lastOrder.orderNo}</span>.
                   Change anything below before confirming.
                 </p>
               </div>
@@ -343,7 +329,7 @@ export default function Checkout() {
                 <h3 className="text-xs font-medium uppercase tracking-wider text-mist/60 mb-5">
                   Delivery Details
                 </h3>
-                
+
                 <TextField
                   id="fullName"
                   label="Full Name"

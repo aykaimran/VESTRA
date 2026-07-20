@@ -6,7 +6,7 @@
 import { Router } from "express";
 import { getProducts, getProductById } from "../controllers/productController.js";
 import { validate } from "../middleware/validate.js";
-import { productIdSchema } from "../validation/schemas.js";
+import { productIdSchema } from "../schema/product.js";
 
 const router = Router();
 

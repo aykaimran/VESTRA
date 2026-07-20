@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import ProductCard from './ProductCard'
 import { getProducts } from '../api/products'
-import { useScrollMemory } from '../lib/useScrollMemory'
+import { useScrollMemory } from '../utils/useScrollMemory'
 
 const SKELETON_COUNT = 8
 

@@ -1,17 +1,19 @@
 /**
  * Display formatters for prices and dates, shared across components.
- * The locale is fixed to en-PK because the currency is the catalogue's,
- * not the visitor's.
+ * The locale is fixed to the catalogue's market rather than the visitor's —
+ * see LOCALE in config.js.
  */
 
-const priceFormatter = new Intl.NumberFormat('en-PK', {
+import { CURRENCY, LOCALE } from '../config'
+
+const priceFormatter = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
-  currency: 'PKR',
+  currency: CURRENCY,
 })
 
 export const formatPrice = (value) => priceFormatter.format(value)
 
-const dateFormatter = new Intl.DateTimeFormat('en-PK', {
+const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
   day: 'numeric',
   month: 'short',
   year: 'numeric',

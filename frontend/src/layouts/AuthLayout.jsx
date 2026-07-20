@@ -6,7 +6,6 @@
 export default function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink px-6 py-16 pt-24">
-      {/* Decorative background glows — non-interactive */}
       <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-stone/60 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-stone/50 blur-3xl" />
       <div className="relative w-full max-w-md">

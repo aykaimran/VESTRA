@@ -3,6 +3,8 @@
  * stacked gradient overlays so the text stays readable.
  */
 
+import { BRAND_NAME } from '../config'
+
 export default function Hero() {
   return (
     <section className="relative h-screen min-h-[640px] w-full overflow-hidden">
@@ -13,7 +15,7 @@ export default function Hero() {
         loop
         muted
         playsInline
-        poster="/favicon.svg"
+        // poster="/favicon.svg"
         aria-hidden="true"
       />
 
@@ -44,7 +46,7 @@ export default function Hero() {
 
           <p className="hero-rise mt-8 max-w-md text-sm font-light leading-relaxed text-sand/85 sm:text-base" style={{ animationDelay: '0.6s' }}>
             Discover a collection that blends timeless design with modern sensibility.
-            VESTRA brings you clothing that feels as good as it looks.
+            {' '}{BRAND_NAME} brings you clothing that feels as good as it looks.
           </p>
         </div>
       </div>

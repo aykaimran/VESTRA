@@ -6,8 +6,10 @@
 
 import { createContext, useContext, useEffect, useState } from 'react'
 
+import { STORAGE_KEYS } from '../config'
+
 const CartContext = createContext(null)
-const STORAGE_KEY = 'vestra_cart'
+const STORAGE_KEY = STORAGE_KEYS.cart
 
 const isValidLine = (line) => Boolean(line) &&
   Number.isInteger(line.variantId) && //check if its valid int or not

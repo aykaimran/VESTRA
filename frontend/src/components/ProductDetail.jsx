@@ -8,8 +8,8 @@ import { Link, useParams } from 'react-router-dom'
 import { getProduct } from '../api/products'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
-import { formatPrice } from '../lib/format'
-import { useScrollMemory } from '../lib/useScrollMemory'
+import { formatPrice } from '../utils/format'
+import { useScrollMemory } from '../utils/useScrollMemory'
 
 const LOW_STOCK_THRESHOLD = 5
 const defaultVariantId = (variants = []) =>

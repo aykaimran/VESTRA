@@ -8,7 +8,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
-import { formatPrice } from '../lib/format'
+import { formatPrice } from '../utils/format'
 import CartIcon from './CartIcon'
 
 function QuantityStepper({ line, onChange }) {
@@ -38,9 +38,8 @@ function QuantityStepper({ line, onChange }) {
         disabled={atMax}
         aria-label={`Increase quantity of ${line.name}`}
         title={atMax ? `Only ${line.stock} in stock` : undefined}
-        className={`flex h-9 w-9 items-center justify-center rounded-full text-sand transition-all hover:text-cream hover:bg-white/10 active:scale-95 ${
-          atMax ? 'cursor-default opacity-40' : 'cursor-pointer'
-        }`}
+        className={`flex h-9 w-9 items-center justify-center rounded-full text-sand transition-all hover:text-cream hover:bg-white/10 active:scale-95 ${atMax ? 'cursor-default opacity-40' : 'cursor-pointer'
+          }`}
       >
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -281,13 +280,13 @@ export default function Cart() {
   }
 
   const handleClearClick = () => {
-  setShowClearModal(true)
-}
+    setShowClearModal(true)
+  }
 
-const handleClearConfirm = () => {
-  clear()
-  setShowClearModal(false)
-}
+  const handleClearConfirm = () => {
+    clear()
+    setShowClearModal(false)
+  }
 
   const handleLogin = () => {
     setShowLoginModal(false)
@@ -404,13 +403,13 @@ const handleClearConfirm = () => {
       )}
 
       {/* Clear Cart Modal */}
-{showClearModal && (
-  <ClearCartModal
-    count={count}
-    onDismiss={() => setShowClearModal(false)}
-    onConfirm={handleClearConfirm}
-  />
-)}
+      {showClearModal && (
+        <ClearCartModal
+          count={count}
+          onDismiss={() => setShowClearModal(false)}
+          onConfirm={handleClearConfirm}
+        />
+      )}
     </main>
   )
 }

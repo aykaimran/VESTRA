@@ -7,11 +7,13 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 
-const PREFIX = 'vestra_scroll:'
+import { STORAGE_KEYS } from '../config'
+
+const PREFIX = STORAGE_KEYS.scroll
 
 const read = (key) => {
   try {
-    const raw = sessionStorage.getItem(PREFIX + key)
+    const raw = sessionStorage.getItem(PREFIX + key)  // 'vestra_scroll:/products'/
     const offset = Number(raw)
     return raw !== null && Number.isFinite(offset) ? offset : null
   } catch {

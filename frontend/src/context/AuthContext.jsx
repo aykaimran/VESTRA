@@ -6,10 +6,11 @@
 
 import { createContext, useContext, useEffect, useState } from 'react'
 import { getToken, setToken, me } from '../api/auth'
+import { STORAGE_KEYS } from '../config'
 
 const AuthContext = createContext(null)
 
-const STORAGE_KEY = 'vestra_user'
+const STORAGE_KEY = STORAGE_KEYS.user
 
 function readStoredUser() {
   try {

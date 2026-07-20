@@ -6,10 +6,16 @@
 
 export const validate = (schema, property = "body") => {
   return (req, res, next) => {
-    const { error, value } = schema.validate(req[property], {
-      abortEarly: false, // report every problem at once, not just the first
-      stripUnknown: true, // silently drop fields the schema doesn't declare
-    });
+    let error;
+    let value;
+    try {
+      ({ error, value } = schema.validate(req[property], {
+        abortEarly: false, // report every problem at once, not just the first
+        stripUnknown: true, // silently drop fields the schema doesn't declare
+      }));
+    } catch (err) {
+      return next(err);
+    }
 
     if (error) {
       const errors = error.details.map((detail) => ({

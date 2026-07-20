@@ -1,16 +1,13 @@
 /**
- * Express app entry point: middleware, route mounting, and Swagger UI.
+ * Express app entry point: middleware and startup.
+ * Routing lives in routes/router.js — this file only wires it in.
  * Verifies the database connection before binding the HTTP port.
  */
 
 
 import express from "express";
 import cors from "cors";
-import authRoutes from "./routes/auth.js";
-import productRoutes from "./routes/products.js";
-import orderRoutes from "./routes/orders.js";
-import swaggerUI from "swagger-ui-express";
-import swaggerSpec from "./config/swagger.js";
+import router from "./routes/router.js";
 import config from "./config/config.js";
 import { sequelize } from "./models/index.js";
 
@@ -19,47 +16,7 @@ const app = express();
 app.use(cors({ origin: config.server.clientOrigin }));
 app.use(express.json());
 
-/**
- * Health check — confirms the service is up without touching the database.
- *
- * @swagger
- * /:
- *   get:
- *     summary: Health check
- *     description: >
- *       Confirms the process is up and serving. Does not touch the database, so
- *       a 200 here does not imply the database is reachable — though the server
- *       only binds the port once it has connected at least once.
- *     tags:
- *       - System
- *     responses:
- *       200:
- *         description: The service is up
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 status:
- *                   type: string
- *                   example: ok
- *                 service:
- *                   type: string
- *                   example: VESTRA auth backend
- */
-app.get("/", (req, res) => {
-  res.json({ status: "ok", service: "VESTRA auth backend" });
-});
-
-app.use("/api-docs", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
-
-app.use("/api/auth", authRoutes);
-app.use("/api/products", productRoutes);
-app.use("/api/orders", orderRoutes);
-
-app.use((req, res) => {
-  res.status(404).json({ message: "Route not found" });
-});
+app.use(router);
 
 const PORT = config.server.port;
 

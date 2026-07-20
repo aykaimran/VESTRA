@@ -6,6 +6,16 @@
 
 import "dotenv/config";
 
+// Read and check up front: a missing JWT_SECRET must fail at boot, not at the
+// first login attempt.
+const jwtSecret = process.env.JWT_SECRET;
+
+if (!jwtSecret) {
+    throw new Error(
+        "JWT_SECRET is not set. Add it to backend/.env. see .env.example for how to generate one."
+    );
+}
+
 const config = {
     server: {
         port: Number(process.env.PORT) || 5000,
@@ -29,17 +39,7 @@ const config = {
 
     jwt: {
         expiresIn: "7d",
-        get secret() {
-            const secret = process.env.JWT_SECRET;
-
-            if (!secret) {
-                throw new Error(
-                    "JWT_SECRET is not set. Add it to backend/.env. see .env.example for how to generate one."
-                );
-            }
-
-            return secret;
-        },
+        secret: jwtSecret,
     },
 
     seed: {

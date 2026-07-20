@@ -5,12 +5,13 @@
 
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import AuthLayout from './AuthLayout'
-import TextField from './TextField'
+import AuthLayout from '../layouts/AuthLayout'
+import TextField from './shared/TextField'
 import GoogleButton from './GoogleButton'
 import { login } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { BRAND_NAME } from '../config'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -20,13 +21,8 @@ export default function Login() {
   const location = useLocation()
   const { login: setAuthUser } = useAuth()
   const { toast } = useToast()
-
-  // Set when the visitor was sent here mid-task — from the cart, say. Only a
-  // path from our own routes is ever placed here, and anything else falls back
-  // home rather than being followed.
   const from = typeof location.state?.from === 'string' && location.state.from.startsWith('/')
-    ? location.state.from
-    : '/'
+    ? location.state.from : '/'
   const [values, setValues] = useState({ identifier: '', password: '' })
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
@@ -59,14 +55,8 @@ export default function Login() {
       const data = await login({ email: values.identifier.trim(), password: values.password, })
       setAuthUser(data.user, data.token)
       setStatus({ loading: false, error: '' })
-      // Greet by first name only, and fall back to a plain confirmation rather
-      // than an empty greeting if the account has no name on it.
-      // `Name`, not `name` — /api/auth/login returns the User row, whose columns
-      // are capitalised (see models/User.js).
       const firstName = data.user?.Name?.trim().split(' ')[0]
       toast(firstName ? `Welcome back, ${firstName}.` : 'You are signed in.')
-      // replace, so Back from the cart does not return to a login form the
-      // visitor has already completed.
       navigate(from, { replace: true })
     } catch (err) {
       setStatus({ loading: false, error: err.message })
@@ -74,7 +64,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Sign in to your VESTRA account">
+    <AuthLayout title="Welcome back" subtitle={`Sign in to your ${BRAND_NAME} account`}>
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <TextField
           id="identifier"

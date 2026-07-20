@@ -1,0 +1,19 @@
+/**
+ * App-wide constants — the values more than one module has to agree on.
+ * Anything only one component cares about stays in that component.
+ */
+
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+export const BRAND_NAME = import.meta.env.VITE_BRAND_NAME || 'VESTRA'
+const STORAGE_PREFIX = 'vestra_'
+
+export const STORAGE_KEYS = {
+    token: `${STORAGE_PREFIX}token`,
+    user: `${STORAGE_PREFIX}user`,
+    cart: `${STORAGE_PREFIX}cart`,
+    checkoutDraft: `${STORAGE_PREFIX}checkout_draft`,
+    scroll: `${STORAGE_PREFIX}scroll:`,
+}
+
+export const LOCALE = 'en-PK'
+export const CURRENCY = 'PKR'

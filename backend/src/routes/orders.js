@@ -13,7 +13,7 @@ import {
 } from "../controllers/orderController.js";
 import { requireAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
-import { checkoutSchema, orderIdSchema } from "../validation/schemas.js";
+import { checkoutSchema, orderIdSchema } from "../schema/order.js";
 
 const router = Router();
 

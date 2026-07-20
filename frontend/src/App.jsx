@@ -4,6 +4,7 @@
  */
 
 import { Routes, Route } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import Home from './components/Home'
 import Login from './components/Login'
 import Signup from './components/Signup'
@@ -13,6 +14,21 @@ import Cart from './components/Cart'
 import Checkout from './components/Checkout'
 import Orders from './components/Orders'
 import OrderDetail from './components/OrderDetail'
+
+
+function NotFoundFallback() {
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90 flex items-center justify-center px-4">
+      <div className="text-center">
+        <h1 className="text-7xl font-light text-cream mb-4">404</h1>
+        <p className="text-sm font-light text-mist/70 mb-6">Page not found</p>
+        <Link to="/" className="text-cream hover:text-sand underline">
+          ← Go home
+        </Link>
+      </div>
+    </div>
+  )
+}
 
 function App() {
   return (
@@ -27,6 +43,7 @@ function App() {
         <Route path="/orders/:id" element={<OrderDetail />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="*" element={<NotFoundFallback />} />
       </Routes>
     </>
   )

@@ -5,11 +5,12 @@
 
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import AuthLayout from './AuthLayout'
-import TextField from './TextField'
+import AuthLayout from '../layouts/AuthLayout'
+import TextField from './shared/TextField'
 import GoogleButton from './GoogleButton'
 import { signup } from '../api/auth'
 import { useToast } from '../context/ToastContext'
+import { BRAND_NAME } from '../config'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -36,14 +37,14 @@ export default function Signup() {
     else if (!EMAIL_REGEX.test(email.trim()))
       next.email = 'Enter a valid email address.'
 
-if (!password) {
+    if (!password) {
       next.password = 'Password is required.'
     } else {
       const hasMinLength = password.length >= 8
       const hasUpperCase = /[A-Z]/.test(password)
       const hasLowerCase = /[a-z]/.test(password)
       const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};:'"\\|,.<>\/?]/.test(password)
-      
+
       if (!hasMinLength) {
         next.password = 'Password must be at least 8 characters.'
       } else if (!hasUpperCase) {
@@ -90,7 +91,7 @@ if (!password) {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join VESTRA and discover premium essentials"
+      subtitle={`Join ${BRAND_NAME} and discover premium essentials`}
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <TextField
