@@ -82,7 +82,7 @@ function OrderRow({ order }) {
       <div className="mt-5 border-t border-white/10 pt-4">
         <Link
           to={`/orders/${order.id}`}
-          className="text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream"
+          className="text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream cursor-pointer"
         >
           View details
         </Link>
@@ -97,7 +97,7 @@ function NoOrders() {
       <p className="text-sm font-light text-mist">You haven&rsquo;t placed an order yet.</p>
       <Link
         to="/"
-        className="mt-6 rounded-full border border-cream/80 px-6 py-2.5 text-sm font-medium tracking-wide text-cream transition-colors hover:bg-cream hover:text-ink"
+        className="mt-6 rounded-full border border-cream/80 px-6 py-2.5 text-sm font-medium tracking-wide text-cream transition-colors hover:bg-cream hover:text-ink cursor-pointer"
       >
         Browse the collection
       </Link>
@@ -173,7 +173,7 @@ export default function Orders() {
                   aria-pressed={isActive}
                   className={`rounded-full border px-4 py-2 text-sm font-light transition-colors ${isActive
                     ? 'border-cream bg-cream text-ink'
-                    : 'border-white/15 text-sand hover:border-cream/60'
+                    : 'border-white/15 text-sand hover:border-cream/60 cursor-pointer'
                     }`}
                 >
                   {entry.label}

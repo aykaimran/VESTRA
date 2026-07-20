@@ -30,18 +30,17 @@ function QuantityStepper({ line, onChange }) {
       >
         {line.quantity}
       </span>
-    <button
-  type="button"
-  onClick={() => onChange(line.quantity + 1)}
-  disabled={atMax}
-  aria-label={`Increase quantity of ${line.name}`}
-  title={atMax ? `Only ${line.stock} in stock` : undefined}
-  className={`flex h-8 w-8 items-center justify-center rounded-full text-sand transition-colors hover:text-cream ${
-    atMax ? 'cursor-default' : 'cursor-pointer'
-  } disabled:text-mist/40`}
->
-  +
-</button>
+      <button
+        type="button"
+        onClick={() => onChange(line.quantity + 1)}
+        disabled={atMax}
+        aria-label={`Increase quantity of ${line.name}`}
+        title={atMax ? `Only ${line.stock} in stock` : undefined}
+        className={`flex h-8 w-8 items-center justify-center rounded-full text-sand transition-colors hover:text-cream ${atMax ? 'cursor-default' : 'cursor-pointer'
+          } disabled:text-mist/40`}
+      >
+        +
+      </button>
     </div>
   )
 }

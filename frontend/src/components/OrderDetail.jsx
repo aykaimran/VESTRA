@@ -38,7 +38,7 @@ function OrderLine({ item }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
           to={`/products/${item.productId}`}
-          className="text-sm font-light leading-snug text-cream transition-colors hover:text-sand"
+          className="text-sm font-light leading-snug text-cream transition-colors hover:text-sand cursor-pointer"
         >
           {item.name}
         </Link>
@@ -72,7 +72,7 @@ function CancelOffer({ order, busy, onConfirm, onDismiss }) {
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className="rounded-full bg-red-400 px-5 py-2 text-xs font-medium tracking-wide text-ink transition-colors hover:bg-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full bg-red-400 px-5 py-2 text-xs font-medium tracking-wide text-ink transition-colors hover:bg-red-300 cursor-pointer disabled:opacity-60"
         >
           {busy ? 'Cancelling…' : 'Yes, cancel it'}
         </button>
@@ -80,7 +80,7 @@ function CancelOffer({ order, busy, onConfirm, onDismiss }) {
           type="button"
           onClick={onDismiss}
           disabled={busy}
-          className="rounded-full border border-white/15 px-5 py-2 text-xs font-medium tracking-wide text-mist transition-colors hover:border-cream/60 hover:text-cream disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full border border-white/15 px-5 py-2 text-xs font-medium tracking-wide text-mist transition-colors hover:border-cream/60 hover:text-cream cursor-pointer disabled:opacity-60"
         >
           Keep the order
         </button>
@@ -136,7 +136,7 @@ export default function OrderDetail() {
     <main className="mx-auto max-w-5xl px-6 pb-24 pt-24 md:pt-28 lg:px-10">
       <Link
         to="/orders"
-        className="text-[0.65rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream"
+        className="text-[0.65rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream cursor-pointer"
       >
         &larr; Back to your orders
       </Link>
@@ -209,7 +209,7 @@ export default function OrderDetail() {
                   <button
                     type="button"
                     onClick={() => setAsking(true)}
-                    className="w-full rounded-full border border-red-400/40 py-3 text-sm font-medium tracking-wide text-red-400 transition-colors hover:bg-red-400/10"
+                    className="w-full rounded-full border border-red-400/40 py-3 text-sm font-medium tracking-wide text-red-400 transition-colors hover:bg-red-400/10 cursor-pointer"
                   >
                     Cancel order
                   </button>

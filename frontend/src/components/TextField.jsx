@@ -36,7 +36,7 @@ export default function TextField({ id, label, type = 'text', error, ...props })
             onClick={() => setVisible((prev) => !prev)}
             aria-label={visible ? 'Hide password' : 'Show password'}
             aria-pressed={visible}
-            className="absolute inset-y-0 right-0 flex items-center pr-3 text-mist transition-colors hover:text-cream focus:outline-none"
+            className="absolute inset-y-0 right-0 flex items-center pr-3 text-mist transition-colors hover:text-cream focus:outline-none cursor-pointer"
           >
             {visible ? (
               // close eye made here
