@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import { useToast } from '../context/ToastContext'
 import CartIcon from './CartIcon'
 
 function CartLink({ count, onNavigate, className = '' }) {
@@ -102,6 +103,7 @@ export default function Navbar() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const { count } = useCart()
+  const { toast } = useToast()
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmingLogout, setConfirmingLogout] = useState(false)
@@ -110,6 +112,9 @@ export default function Navbar() {
     setConfirmingLogout(false)
     logout()
     setMenuOpen(false)
+    // Repeats the dialog's promise about the cart: the navbar's count does not
+    // change on logout, and without a word for it that reads like a bug.
+    toast('You are logged out. Your cart is still here.')
     navigate('/')
   }
 

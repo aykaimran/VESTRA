@@ -8,6 +8,10 @@
  * to decide whether checkout may proceed. The nesting is not mutual — the cart
  * itself is per-browser and outlives a session, so nothing in AuthProvider reads
  * the cart.
+ *
+ * ToastProvider is outermost of the three because it depends on none of them
+ * and any of them may eventually need to raise a toast. It is inside
+ * BrowserRouter so a toast can carry a <Link>.
  */
 
 import { StrictMode } from 'react'
@@ -17,15 +21,18 @@ import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
+import { ToastProvider } from './context/ToastContext'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <CartProvider>
-          <App />
-        </CartProvider>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <CartProvider>
+            <App />
+          </CartProvider>
+        </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   </StrictMode>,
 )

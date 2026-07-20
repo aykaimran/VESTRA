@@ -14,6 +14,7 @@ import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 import { login } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -21,6 +22,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export default function Login() {
   const navigate = useNavigate()
   const { login: setAuthUser } = useAuth()
+  const { toast } = useToast()
   const [values, setValues] = useState({ identifier: '', password: '' })
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
@@ -65,6 +67,10 @@ export default function Login() {
       const data = await login({ email: values.identifier.trim(), password: values.password, })
       setAuthUser(data.user, data.token)
       setStatus({ loading: false, error: '' })
+      // Greet by first name only, and fall back to a plain confirmation rather
+      // than an empty greeting if the account has no name on it.
+      const firstName = data.user?.name?.trim().split(' ')[0]
+      toast(firstName ? `Welcome back, ${firstName}.` : 'You are signed in.')
       navigate('/')
     } catch (err) {
       setStatus({ loading: false, error: err.message })

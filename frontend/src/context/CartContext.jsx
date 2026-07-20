@@ -64,7 +64,7 @@ export function CartProvider({ children }) {
 
       if (existing) {
         return prev.map((line) =>
-          line.variantId === variant.id? { ...line, quantity: clampQuantity(line.quantity + quantity, variant.stock) }: line
+          line.variantId === variant.id ? { ...line, quantity: clampQuantity(line.quantity + quantity, variant.stock) } : line
         )
       }
       return [
@@ -88,7 +88,7 @@ export function CartProvider({ children }) {
     setItems((prev) => {
       if (quantity <= 0) return prev.filter((line) => line.variantId !== variantId)//if quantity is less, remove the line from the cart
       return prev.map((line) =>
-        line.variantId === variantId? { ...line, quantity: clampQuantity(quantity, line.stock) }: line
+        line.variantId === variantId ? { ...line, quantity: clampQuantity(quantity, line.stock) } : line
       )
     })
   }

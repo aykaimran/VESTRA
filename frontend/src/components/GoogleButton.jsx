@@ -2,14 +2,16 @@
  *
  * Renders the button and the Google mark but has no onClick: there is no OAuth
  * flow behind it yet. The User model already has a GoogleId column for when one
- * is added; until then this does nothing when clicked.
+ * is added; until then the button is disabled so it cannot be clicked.
  */
 
 export default function GoogleButton({ label = 'Continue with Google' }) {
   return (
     <button
       type="button"
-      className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/15 bg-cream/5 px-4 py-3 text-sm font-medium text-cream transition-colors duration-200 hover:bg-cream/10"
+      disabled
+      aria-disabled="true"
+      className="flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-lg border border-white/15 bg-cream/5 px-4 py-3 text-sm font-medium text-cream opacity-60 transition-colors duration-200"
     >
       <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
         <path

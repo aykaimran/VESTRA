@@ -35,6 +35,18 @@
   }
 }
 
+@keyframes toast-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer utilities {
 
   /* Staggered entrance — start hidden, animate in via inline animation-delay */
@@ -43,9 +55,17 @@
     animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
+  /* Shorter and shallower than hero-rise: a toast interrupts, so it has to be
+     readable almost immediately. */
+  .toast-rise {
+    animation: toast-rise 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   /* Land in the final state instead of animating, without leaving text hidden */
   @media (prefers-reduced-motion: reduce) {
-    .hero-rise {
+
+    .hero-rise,
+    .toast-rise {
       animation: none;
       opacity: 1;
       transform: none;

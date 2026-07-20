@@ -3,6 +3,10 @@
  * Validates on submit, creates the account, then sends the user to /login.
  * Unlike Login this does not populate AuthContext — the signup response is not
  * treated as a session, so a new user signs in explicitly afterwards.
+ *
+ * That redirect is why success is announced with a toast: this form unmounts on
+ * its way to /login, so a message rendered here would never be seen. The toast
+ * outlives the navigation and explains why the login page appeared.
  */
 
 import { useState } from 'react'
@@ -11,11 +15,13 @@ import AuthLayout from './AuthLayout'
 import TextField from './TextField'
 import GoogleButton from './GoogleButton'
 import { signup } from '../api/auth'
+import { useToast } from '../context/ToastContext'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Signup() {
   const navigate = useNavigate()
+  const { toast } = useToast()
   const [values, setValues] = useState({
     fullName: '',
     email: '',
@@ -25,10 +31,6 @@ export default function Signup() {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
 
-  /**
-   * Checks every field and collects all failures at once, so the user sees the
-   * full list rather than fixing one error at a time.
-   */
   const validate = ({ fullName, email, password, confirmPassword }) => {
     const next = {}
     if (!fullName.trim()) next.fullName = 'Full name is required.'
@@ -39,9 +41,24 @@ export default function Signup() {
     else if (!EMAIL_REGEX.test(email.trim()))
       next.email = 'Enter a valid email address.'
 
-    if (!password) next.password = 'Password is required.'
-    else if (password.length < 8)
-      next.password = 'Password must be at least 8 characters.'
+if (!password) {
+      next.password = 'Password is required.'
+    } else {
+      const hasMinLength = password.length >= 8
+      const hasUpperCase = /[A-Z]/.test(password)
+      const hasLowerCase = /[a-z]/.test(password)
+      const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};:'"\\|,.<>\/?]/.test(password)
+      
+      if (!hasMinLength) {
+        next.password = 'Password must be at least 8 characters.'
+      } else if (!hasUpperCase) {
+        next.password = 'Password must contain at least 1 uppercase letter.'
+      } else if (!hasLowerCase) {
+        next.password = 'Password must contain at least 1 lowercase letter.'
+      } else if (!hasSpecialChar) {
+        next.password = 'Password must contain at least 1 special character.'
+      }
+    }
 
     if (!confirmPassword) next.confirmPassword = 'Please confirm your password.'
     else if (confirmPassword !== password)
@@ -50,13 +67,6 @@ export default function Signup() {
     return next
   }
 
-  /**
-   * Updates the edited field and clears any error it was showing, so a message
-   * disappears as soon as the user starts correcting it.
-   *
-   * Relies on each TextField's `id` matching its key in `values`.
-   *
-   */
   const handleChange = (e) => {
     const { id, value } = e.target
     setValues((prev) => ({ ...prev, [id]: value }))
@@ -64,11 +74,6 @@ export default function Signup() {
     setStatus((prev) => (prev.error ? { ...prev, error: '' } : prev))
   }
 
-  /**
-   * Validates, creates the account, and redirects to /login on success.
-   * `confirmPassword` is checked here but never sent to the API.
-   *
-   */
   const handleSubmit = async (e) => {
     e.preventDefault()
     const next = validate(values)
@@ -78,6 +83,7 @@ export default function Signup() {
     setStatus({ loading: true, error: '' })
     try {
       await signup({ name: values.fullName.trim(), email: values.email.trim(), password: values.password, })
+      toast('Account created. Sign in to get started.')
       navigate('/login')
     } catch (err) {
       setStatus({ loading: false, error: err.message })

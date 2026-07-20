@@ -17,7 +17,12 @@
  * thing with a stock level and a photo, and it is what a cart line is keyed by.
  * It refuses when the variant is sold out or when the cart already holds every
  * unit in stock, which is the only reason this page cares that a cart exists
- * beyond calling addItem.
+ * beyond calling addItem. Both refusals are stated by the button itself — its
+ * label and disabled state — so neither needs a line of prose under it.
+ *
+ * Success is a toast rather than inline text: the confirmation is transient, and
+ * leaving it under the button meant it sat there contradicting the selector once
+ * the customer moved on to a different colour.
  *
  * `ignore` in the effect guards against a state update after unmount and against
  * the out-of-order response StrictMode's double-mount causes in development,
@@ -28,6 +33,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProduct } from '../api/products'
 import { useCart } from '../context/CartContext'
+import { useToast } from '../context/ToastContext'
 import { formatPrice } from '../lib/format'
 
 const LOW_STOCK_THRESHOLD = 5
@@ -61,11 +67,11 @@ function PageSkeleton() {
 export default function ProductDetail() {
   const { id } = useParams()
   const { addItem, items } = useCart()
+  const { toast } = useToast()
   const [product, setProduct] = useState(null)
   const [status, setStatus] = useState({ loading: true, error: '' })
   const [variantId, setVariantId] = useState(null)
   const [imageIndex, setImageIndex] = useState(0)
-  const [added, setAdded] = useState(false)
 
   useEffect(() => { //scrolls to top when product ID changes (navigating to a new product).
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -107,7 +113,6 @@ export default function ProductDetail() {
     if (!variant) return
     setVariantId(variant.id)
     setImageIndex(0)
-    setAdded(false) //the confirmation named the old variant
   }
 
   const selectColour = (colour) =>
@@ -124,7 +129,12 @@ export default function ProductDetail() {
   const handleAddToCart = () => {
     if (!selected || soldOut || maxedOut) return
     addItem(product, selected)
-    setAdded(true)
+    // Names the variant because a cart line is a variant, not a product: after
+    // adding two sizes of the same kurta, "Added to your cart" alone would not
+    // say which one just went in.
+    const variantLabel = [selected.colour, selected.size].filter(Boolean).join(', ')
+    toast(variantLabel ? `${product.name} (${variantLabel}) added to your cart.` : `${product.name} added to your cart.`,
+      { action: { to: '/cart', label: 'View cart' } })
   }
 
   const detailEntries = Object.entries(product?.details ?? {}).filter(
@@ -286,21 +296,6 @@ export default function ProductDetail() {
               >
                 {soldOut ? 'Sold out' : maxedOut ? 'All in your cart' : 'Add to cart'}
               </button>
-
-              {maxedOut && (
-                <p className="mt-3 text-center text-xs font-light text-mist">
-                  You have all {selected.stock} of these in your cart.
-                </p>
-              )}
-
-              {added && !maxedOut && (
-                <p role="status" className="mt-3 text-center text-xs font-light text-sand">
-                  Added to your cart.{' '}
-                  <Link to="/cart" className="underline underline-offset-4 hover:text-cream">
-                    View cart
-                  </Link>
-                </p>
-              )}
 
               {detailEntries.length > 0 && (
                 <dl className="mt-10 border-t border-white/10 text-sm font-light">
