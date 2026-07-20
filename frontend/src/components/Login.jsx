@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
 import TextField from './TextField'
 import GoogleButton from './GoogleButton'
@@ -17,8 +17,16 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { login: setAuthUser } = useAuth()
   const { toast } = useToast()
+
+  // Set when the visitor was sent here mid-task — from the cart, say. Only a
+  // path from our own routes is ever placed here, and anything else falls back
+  // home rather than being followed.
+  const from = typeof location.state?.from === 'string' && location.state.from.startsWith('/')
+    ? location.state.from
+    : '/'
   const [values, setValues] = useState({ identifier: '', password: '' })
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
@@ -53,9 +61,13 @@ export default function Login() {
       setStatus({ loading: false, error: '' })
       // Greet by first name only, and fall back to a plain confirmation rather
       // than an empty greeting if the account has no name on it.
-      const firstName = data.user?.name?.trim().split(' ')[0]
+      // `Name`, not `name` — /api/auth/login returns the User row, whose columns
+      // are capitalised (see models/User.js).
+      const firstName = data.user?.Name?.trim().split(' ')[0]
       toast(firstName ? `Welcome back, ${firstName}.` : 'You are signed in.')
-      navigate('/')
+      // replace, so Back from the cart does not return to a login form the
+      // visitor has already completed.
+      navigate(from, { replace: true })
     } catch (err) {
       setStatus({ loading: false, error: err.message })
     }
@@ -129,6 +141,7 @@ export default function Login() {
         Don&apos;t have an account?{' '}
         <Link
           to="/signup"
+          state={location.state}
           className="font-medium text-cream underline-offset-4 transition-colors hover:underline cursor-pointer"
         >
           Sign Up

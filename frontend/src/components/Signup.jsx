@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
 import TextField from './TextField'
 import GoogleButton from './GoogleButton'
@@ -15,6 +15,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Signup() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { toast } = useToast()
   const [values, setValues] = useState({
     fullName: '',
@@ -78,7 +79,9 @@ if (!password) {
     try {
       await signup({ name: values.fullName.trim(), email: values.email.trim(), password: values.password, })
       toast('Account created. Sign in to get started.')
-      navigate('/login')
+      // Hands `from` on to the login page, so someone who started at the cart and
+      // chose "Create an account" still lands back at the cart once signed in.
+      navigate('/login', { state: location.state?.from ? { from: location.state.from } : undefined })
     } catch (err) {
       setStatus({ loading: false, error: err.message })
     }
@@ -160,6 +163,7 @@ if (!password) {
         Already have an account?{' '}
         <Link
           to="/login"
+          state={location.state}
           className="font-medium text-cream underline-offset-4 transition-colors hover:underline cursor-pointer"
         >
           Login

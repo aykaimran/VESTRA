@@ -9,6 +9,7 @@ import { getProduct } from '../api/products'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import { formatPrice } from '../lib/format'
+import { useScrollMemory } from '../lib/useScrollMemory'
 
 const LOW_STOCK_THRESHOLD = 5
 const defaultVariantId = (variants = []) =>
@@ -47,9 +48,9 @@ export default function ProductDetail() {
   const [variantId, setVariantId] = useState(null)
   const [imageIndex, setImageIndex] = useState(0)
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [id])
+  // Opening a product still lands at the top; back and forward between products
+  // return to where you were.
+  useScrollMemory(!status.loading)
 
   useEffect(() => {
     let ignore = false
@@ -114,8 +115,13 @@ export default function ProductDetail() {
 
   return (
     <main className="mx-auto max-w-full px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-6 sm:pb-8 lg:pb-10 min-h-screen">
+      {/* state.restoreScroll asks Home to return you to where you were browsing.
+          A plain link here pushes a new entry, which would otherwise land at the
+          top; navigate(-1) would be wrong too, since one step back from a product
+          reached via another product is that other product, not the collection. */}
       <Link
         to="/"
+        state={{ restoreScroll: true }}
         className="inline-block text-[0.65rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream mb-6"
       >
         &larr; Back to the collection

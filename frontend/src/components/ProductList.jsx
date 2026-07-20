@@ -1,11 +1,13 @@
 /**
  * The catalogue section on the landing page: fetches every product once on
- * mount and lays them out as a grid of cards.
+ * mount and lays them out as a grid of cards. It also owns the landing page's
+ * scroll restoration, because it is the part that knows when the grid is tall.
  */
 
 import { useEffect, useState } from 'react'
 import ProductCard from './ProductCard'
 import { getProducts } from '../api/products'
+import { useScrollMemory } from '../lib/useScrollMemory'
 
 const SKELETON_COUNT = 8
 
@@ -25,6 +27,12 @@ function CardSkeleton() {
 export default function ProductList() {
   const [products, setProducts] = useState([])
   const [status, setStatus] = useState({ loading: true, error: '' })
+
+  // Waits for the fetch to settle: the skeletons are fewer than the real cards,
+  // so restoring while they are up would clamp the offset to a shorter page. The
+  // products and the loading flag land in the same commit, so this is already
+  // true by the time the cards have height.
+  useScrollMemory(!status.loading)
 
   useEffect(() => {
     let ignore = false

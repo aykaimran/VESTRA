@@ -30,6 +30,35 @@ const EMPTY_VALUES = {
   postalCode: '',
 }
 
+const DRAFT_KEY = 'vestra_checkout_draft'
+
+// sessionStorage, not localStorage: a half-typed delivery address is worth
+// keeping across an "Edit cart" round trip, but not worth leaving behind on a
+// shared machine once the tab is closed.
+const readDraft = (userId) => {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null')
+    // Scoped to whoever typed it, so signing in as someone else in the same tab
+    // never shows them the previous person's address.
+    if (!draft || !userId || draft.userId !== userId) return null
+    return draft
+  } catch {
+    return null
+  }
+}
+
+const writeDraft = (userId, values, offer) => {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId, values, offer }))
+  } catch { }
+}
+
+const clearDraft = () => {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY)
+  } catch { }
+}
+
 const accountValues = (user) => ({
   fullName: user?.Name ?? '',
   phone: user?.Phone ?? '',
@@ -50,15 +79,15 @@ const lastOrderValues = (order) => ({
 
 function OrderSummary({ items, subtotal }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-stone/60 p-6">
-      <h2 className="text-xs font-medium uppercase tracking-wider text-mist">Order summary</h2>
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl shadow-ink/20 backdrop-blur-sm">
+      <h2 className="text-xs font-medium uppercase tracking-wider text-mist/60">Order summary</h2>
 
       <ul className="mt-5 space-y-4">
         {items.map((line) => (
           <li key={line.variantId} className="flex justify-between gap-4 text-sm font-light">
             <span className="min-w-0 text-sand">
               {line.name}
-              <span className="text-mist"> × {line.quantity}</span>
+              <span className="text-mist/60"> × {line.quantity}</span>
             </span>
             <span className="shrink-0 tabular-nums text-cream">
               {formatPrice(line.price * line.quantity)}
@@ -68,8 +97,8 @@ function OrderSummary({ items, subtotal }) {
       </ul>
 
       <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">
-        <span className="text-sm font-light text-mist">Total</span>
-        <span className="text-lg font-light tabular-nums text-cream">{formatPrice(subtotal)}</span>
+        <span className="text-sm font-light text-mist/70">Total</span>
+        <span className="text-2xl font-light tabular-nums text-cream">{formatPrice(subtotal)}</span>
       </div>
     </div>
   )
@@ -79,13 +108,22 @@ function LastOrderOffer({ order, onUse, onDismiss }) {
   const who = [order.name, order.phone].filter(Boolean).join(' · ')
 
   return (
-    <div className="rounded-lg border border-sand/25 bg-sand/[0.04] p-5">
-      <h2 className="text-sm font-medium text-cream">Use the details from your last order?</h2>
-      <p className="mt-1 text-xs font-light text-mist">
-        Where we sent order {order.orderNo}.
-      </p>
+    <div className="rounded-2xl border border-cream/20 bg-cream/5 p-6 shadow-lg shadow-cream/5">
+      <div className="flex items-start gap-3">
+        <div className="rounded-full bg-cream/10 p-2">
+          <svg className="h-5 w-5 text-cream" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div className="flex-1">
+          <h2 className="text-sm font-medium text-cream">Use the details from your last order?</h2>
+          <p className="mt-1 text-xs font-light text-mist/70">
+            Where we sent order <span className="text-cream/80">#{order.orderNo}</span>
+          </p>
+        </div>
+      </div>
 
-      <address className="mt-4 text-sm font-light not-italic leading-relaxed text-sand">
+      <address className="mt-4 rounded-lg bg-white/5 px-4 py-3 text-sm font-light not-italic leading-relaxed text-sand">
         {who && (
           <>
             {who}
@@ -101,14 +139,14 @@ function LastOrderOffer({ order, onUse, onDismiss }) {
         <button
           type="button"
           onClick={onUse}
-          className="rounded-full bg-cream px-5 py-2 text-xs font-medium tracking-wide text-ink transition-colors hover:bg-sand cursor-pointer"
+          className="rounded-xl bg-cream px-6 py-2.5 text-xs font-medium tracking-wide text-ink transition-all hover:bg-sand hover:shadow-lg hover:shadow-cream/20 active:scale-95"
         >
           Yes, use these
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded-full border border-white/15 px-5 py-2 text-xs font-medium tracking-wide text-mist transition-colors hover:border-cream/60 hover:text-cream cursor-pointer"
+          className="rounded-xl border border-white/15 px-6 py-2.5 text-xs font-medium tracking-wide text-mist transition-all hover:border-cream/60 hover:text-cream hover:bg-white/5 active:scale-95"
         >
           Enter new details
         </button>
@@ -119,28 +157,33 @@ function LastOrderOffer({ order, onUse, onDismiss }) {
 
 function Confirmation({ order }) {
   return (
-    <div className="flex flex-col items-center py-24 text-center">
-      <h1 className="font-sans text-3xl font-extralight tracking-tight text-cream sm:text-4xl">
-        Order confirmed
+    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
+      <div className="rounded-full bg-emerald-500/20 p-6 mb-6">
+        <svg className="h-16 w-16 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h1 className="font-sans text-3xl font-light tracking-tight text-cream sm:text-4xl">
+        Order confirmed!
       </h1>
-      <p className="mt-4 text-sm font-light text-mist">
-        Thank you. We&rsquo;ll send it to the address you gave us.
+      <p className="mt-3 text-sm font-light text-mist/70 max-w-md">
+        Thank you for your order. We&rsquo;ll send it to the address you gave us.
       </p>
 
-      <dl className="mt-8 w-full max-w-xs space-y-3 rounded-lg border border-white/10 bg-stone/60 p-6 text-sm font-light">
-        <div className="flex justify-between gap-4">
-          <dt className="text-mist">Order number</dt>
-          <dd className="text-cream">{order.orderNo}</dd>
+      <dl className="mt-8 w-full max-w-sm rounded-2xl border border-white/10 bg-white/5 p-6 text-sm font-light shadow-xl shadow-ink/20">
+        <div className="flex justify-between gap-4 py-2">
+          <dt className="text-mist/70">Order number</dt>
+          <dd className="font-medium text-cream">#{order.orderNo}</dd>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-mist">Total</dt>
-          <dd className="tabular-nums text-cream">{formatPrice(order.total)}</dd>
+        <div className="flex justify-between gap-4 border-t border-white/10 py-2">
+          <dt className="text-mist/70">Total</dt>
+          <dd className="text-lg font-medium tabular-nums text-cream">{formatPrice(order.total)}</dd>
         </div>
       </dl>
 
       <Link
         to="/"
-        className="mt-8 rounded-full border border-cream/80 px-6 py-2.5 text-sm font-medium tracking-wide text-cream transition-colors hover:bg-cream hover:text-ink cursor-pointer"
+        className="mt-8 rounded-xl border border-cream/30 bg-transparent px-8 py-3.5 text-sm font-medium tracking-wide text-cream transition-all hover:bg-cream hover:text-ink hover:shadow-lg hover:shadow-cream/10 active:scale-95"
       >
         Continue shopping
       </Link>
@@ -151,14 +194,22 @@ function Confirmation({ order }) {
 export default function Checkout() {
   const { user } = useAuth()
   const { items, subtotal, clear } = useCart()
-  const [values, setValues] = useState(EMPTY_VALUES)
+  // Read once, during the first render, so returning from the cart paints the
+  // filled-in fields immediately rather than flashing empty ones.
+  const [draft] = useState(() => readDraft(user?.Id))
+
+  const [values, setValues] = useState(draft?.values ?? EMPTY_VALUES)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState({ loading: false, error: '' })
   const [order, setOrder] = useState(null)
   const [lastOrder, setLastOrder] = useState(null)
-  const [offer, setOffer] = useState('open')
+  // The offer travels with the draft: having already dismissed it, or filled the
+  // form from it, should not be undone by a trip to the cart.
+  const [offer, setOffer] = useState(draft?.offer ?? 'open')
 
-  const edited = useRef(false)
+  // A restored draft counts as edited, so the account prefill below cannot
+  // overwrite what the customer already typed.
+  const edited = useRef(Boolean(draft))
 
   const userRef = useRef(user)
   userRef.current = user
@@ -176,6 +227,13 @@ export default function Checkout() {
       cancelled = true
     }
   }, [])
+
+  // Mirrors the form to storage on every change. The payload is six short
+  // strings, so writing per keystroke costs less than debouncing it would.
+  useEffect(() => {
+    if (!user?.Id) return
+    writeDraft(user.Id, values, offer)
+  }, [user?.Id, values, offer])
 
   const handleUseLastOrder = () => {
     setValues(lastOrderValues(lastOrder))
@@ -223,16 +281,21 @@ export default function Checkout() {
       })
       setOrder(placed)
       clear()
+      clearDraft() //the details are on the order now; keeping them would prefill a stale address
     } catch (err) {
       setStatus({ loading: false, error: err.message })
     }
   }
 
-  if (!user) return <Navigate to="/login" replace />
+  // Sends them back to the cart, not here: an unsigned-in visitor who reaches
+  // /checkout directly still has to review a cart before ordering.
+  if (!user) return <Navigate to="/login" state={{ from: '/cart' }} replace />
   if (order) {
     return (
-      <main className="mx-auto max-w-5xl px-6 pb-24 pt-24 md:pt-28 lg:px-10">
-        <Confirmation order={order} />
+      <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
+        <div className="mx-auto max-w-full px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12">
+          <Confirmation order={order} />
+        </div>
       </main>
     )
   }
@@ -240,128 +303,162 @@ export default function Checkout() {
   if (items.length === 0) return <Navigate to="/cart" replace />
 
   return (
-    <main className="mx-auto max-w-5xl px-6 pb-24 pt-24 md:pt-28 lg:px-10">
-      <h1 className="font-sans text-3xl font-extralight tracking-tight text-cream sm:text-4xl">
-        Checkout
-      </h1>
-      <p className="mt-2 text-sm font-light text-mist">
-        Confirm your delivery details. We&rsquo;ll save them to your account for next time.
-      </p>
-
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-6">
-          {lastOrder && offer === 'open' && (
-            <LastOrderOffer
-              order={lastOrder}
-              onUse={handleUseLastOrder}
-              onDismiss={() => setOffer('dismissed')}
-            />
-          )}
-
-          {lastOrder && offer === 'used' && (
-            <p className="text-xs font-light text-mist">
-              Filled from order {lastOrder.orderNo}. Change anything below before confirming.
-            </p>
-          )}
-
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            <TextField
-              id="fullName"
-              label="Full Name"
-              type="text"
-              autoComplete="name"
-              maxLength={MAX_LENGTHS.fullName}
-              value={values.fullName}
-              onChange={handleChange}
-              error={errors.fullName}
-            />
-            <TextField
-              id="phone"
-              label="Phone (optional)"
-              type="tel"
-              autoComplete="tel"
-              maxLength={MAX_LENGTHS.phone}
-              value={values.phone}
-              onChange={handleChange}
-              error={errors.phone}
-            />
-            <TextField
-              id="address"
-              label="Address"
-              type="text"
-              autoComplete="street-address"
-              maxLength={MAX_LENGTHS.address}
-              value={values.address}
-              onChange={handleChange}
-              error={errors.address}
-            />
-
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField
-                id="city"
-                label="City"
-                type="text"
-                autoComplete="address-level2"
-                maxLength={MAX_LENGTHS.city}
-                value={values.city}
-                onChange={handleChange}
-                error={errors.city}
-              />
-              <TextField
-                id="state"
-                label="State"
-                type="text"
-                autoComplete="address-level1"
-                maxLength={MAX_LENGTHS.state}
-                value={values.state}
-                onChange={handleChange}
-                error={errors.state}
-              />
-            </div>
-
-            <TextField
-              id="postalCode"
-              label="Postal Code"
-              type="text"
-              autoComplete="postal-code"
-              maxLength={MAX_LENGTHS.postalCode}
-              value={values.postalCode}
-              onChange={handleChange}
-              error={errors.postalCode}
-            />
-
-            {status.error && (
-              <p
-                role="alert"
-                className="rounded-lg border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
-              >
-                {status.error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={status.loading}
-              className="w-full rounded-full bg-cream py-3.5 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand cursor-pointer disabled:opacity-60"
-            >
-              {status.loading ? 'Placing order…' : 'Confirm order'}
-            </button>
-
-            <p className="text-center text-xs font-light text-mist">
-              No payment is taken. You pay on delivery.
-            </p>
-          </form>
+    <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
+      <div className="mx-auto max-w-full px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12">
+        {/* Header */}
+        <div className="border-b border-white/10 pb-6 mb-8">
+          <h1 className="font-sans text-3xl font-light tracking-tight text-cream sm:text-4xl">
+            Checkout
+          </h1>
+          <p className="mt-1 text-sm font-light text-mist/70">
+            Confirm your delivery details. We&rsquo;ll save them to your account for next time.
+          </p>
         </div>
 
-        <aside className="lg:order-last">
-          <OrderSummary items={items} subtotal={subtotal} />
-          <Link
-            to="/cart"
-            className="mt-4 block text-center text-xs font-light text-mist underline underline-offset-4 transition-colors hover:text-cream cursor-pointer"
-          >
-            Edit cart
-          </Link>
-        </aside>
+        <div className="grid gap-8 lg:grid-cols-3">
+          {/* Form Section */}
+          <div className="lg:col-span-2 space-y-6">
+            {lastOrder && offer === 'open' && (
+              <LastOrderOffer
+                order={lastOrder}
+                onUse={handleUseLastOrder}
+                onDismiss={() => setOffer('dismissed')}
+              />
+            )}
+
+            {lastOrder && offer === 'used' && (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
+                <svg className="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p className="text-xs font-light text-mist/70">
+                  Filled from order <span className="text-cream/80">#{lastOrder.orderNo}</span>. 
+                  Change anything below before confirming.
+                </p>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl shadow-ink/20">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-mist/60 mb-5">
+                  Delivery Details
+                </h3>
+                
+                <TextField
+                  id="fullName"
+                  label="Full Name"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={MAX_LENGTHS.fullName}
+                  value={values.fullName}
+                  onChange={handleChange}
+                  error={errors.fullName}
+                />
+                <TextField
+                  id="phone"
+                  label="Phone (optional)"
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={MAX_LENGTHS.phone}
+                  value={values.phone}
+                  onChange={handleChange}
+                  error={errors.phone}
+                />
+                <TextField
+                  id="address"
+                  label="Address"
+                  type="text"
+                  autoComplete="street-address"
+                  maxLength={MAX_LENGTHS.address}
+                  value={values.address}
+                  onChange={handleChange}
+                  error={errors.address}
+                />
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <TextField
+                    id="city"
+                    label="City"
+                    type="text"
+                    autoComplete="address-level2"
+                    maxLength={MAX_LENGTHS.city}
+                    value={values.city}
+                    onChange={handleChange}
+                    error={errors.city}
+                  />
+                  <TextField
+                    id="state"
+                    label="State"
+                    type="text"
+                    autoComplete="address-level1"
+                    maxLength={MAX_LENGTHS.state}
+                    value={values.state}
+                    onChange={handleChange}
+                    error={errors.state}
+                  />
+                </div>
+
+                <TextField
+                  id="postalCode"
+                  label="Postal Code"
+                  type="text"
+                  autoComplete="postal-code"
+                  maxLength={MAX_LENGTHS.postalCode}
+                  value={values.postalCode}
+                  onChange={handleChange}
+                  error={errors.postalCode}
+                />
+              </div>
+
+              {status.error && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
+                >
+                  {status.error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={status.loading}
+                className="w-full rounded-xl bg-cream px-6 py-4 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand hover:shadow-lg hover:shadow-cream/20 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {status.loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Placing order…
+                  </span>
+                ) : (
+                  'Confirm order'
+                )}
+              </button>
+
+              <div className="flex items-center justify-center gap-2 text-xs text-mist/40">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <span>No payment taken. You pay on delivery.</span>
+              </div>
+            </form>
+          </div>
+
+          {/* Order Summary Sidebar */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-28">
+              <OrderSummary items={items} subtotal={subtotal} />
+              <Link
+                to="/cart"
+                className="mt-4 block text-center text-xs font-medium text-mist/60 transition-all hover:text-cream hover:scale-105"
+              >
+                ← Edit cart
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
   )

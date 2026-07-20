@@ -31,9 +31,6 @@ function CartLink({ count, onNavigate, className = '' }) {
 
 function LogoutConfirm({ onConfirm, onDismiss }) {
   const dismissRef = useRef(null)
-
-  // Focus lands on "Stay signed in", not the confirm: a keyboard visitor who
-  // opens this by mistake should not end the session with a stray Enter.
   useEffect(() => {
     dismissRef.current?.focus()
   }, [])
@@ -49,44 +46,50 @@ function LogoutConfirm({ onConfirm, onDismiss }) {
   return (
     <div
       onClick={onDismiss}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/70 px-6 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/80 px-4 backdrop-blur-md"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="logout-confirm-title"
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-sm rounded-lg border border-white/10 bg-stone/95 p-6"
+        className="w-full max-w-md animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 p-8 shadow-2xl shadow-ink/50"
       >
-        <h2 id="logout-confirm-title" className="text-sm font-medium text-cream">
+        {/* Icon */}
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 mb-6">
+          <svg className="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </div>
+
+        <h2 id="logout-confirm-title" className="text-center text-xl font-light text-cream">
           Log out?
         </h2>
-        <p className="mt-1 text-xs font-light text-mist">
+        <p className="mt-2 text-center text-sm font-light text-mist/70 leading-relaxed">
           You&rsquo;ll need to sign in again to reach your orders. Your cart stays where it is.
         </p>
 
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="rounded-full bg-cream px-5 py-2 text-xs font-medium tracking-wide text-ink transition-colors hover:bg-sand"
-          >
-            Yes, log me out
-          </button>
+        <div className="mt-8 flex flex-col-reverse sm:flex-row gap-3">
           <button
             ref={dismissRef}
             type="button"
             onClick={onDismiss}
-            className="rounded-full border border-white/15 px-5 py-2 text-xs font-medium tracking-wide text-mist transition-colors hover:border-cream/60 hover:text-cream"
+            className="flex-1 rounded-xl border border-white/15 bg-transparent px-6 py-3 text-sm font-medium text-mist transition-all hover:border-cream/40 hover:text-cream hover:bg-white/5 active:scale-[0.98]"
           >
             Stay signed in
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="flex-1 rounded-xl bg-red-500 px-6 py-3 text-sm font-medium tracking-wide text-white transition-all hover:bg-red-600 hover:shadow-lg hover:shadow-red-500/20 active:scale-[0.98]"
+          >
+            Yes, log me out
           </button>
         </div>
       </div>
     </div>
   )
 }
-
 export default function Navbar() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
@@ -100,8 +103,7 @@ export default function Navbar() {
     setConfirmingLogout(false)
     logout()
     setMenuOpen(false)
-    // Repeats the dialog's promise about the cart: the navbar's count does not
-    // change on logout, and without a word for it that reads like a bug.
+
     toast('You are logged out. Your cart is still here.')
     navigate('/')
   }
@@ -239,8 +241,6 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Outside <header>, whose backdrop-blur would anchor a fixed overlay to
-          the bar rather than the viewport once the page scrolls. */}
       {confirmingLogout && user && (
         <LogoutConfirm onConfirm={handleLogout} onDismiss={() => setConfirmingLogout(false)} />
       )}
