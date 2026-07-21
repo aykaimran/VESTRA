@@ -38,7 +38,10 @@ const ORDERS_SQL = `
 const ORDER_ITEMS_SQL = `
   SELECT oi.OrderId AS orderId, oi.Id AS id, oi.Quantity AS quantity, oi.Price AS price,
          p.Id AS productId, p.Name AS name,
-         v.size AS size, v.colour AS colour
+         v.size AS size, v.colour AS colour,
+         (SELECT i.Image_url FROM ProductImage i
+          WHERE i.variantId = v.Id
+          ORDER BY i.display_order LIMIT 1) AS imageUrl
   FROM OrderItems oi
   LEFT JOIN Products p ON p.Id = oi.ProductId
   LEFT JOIN ProductVariants v ON v.Id = oi.VariantId
@@ -405,6 +408,7 @@ export const getOrders = async (req, res) => {
         colour: item.colour,
         quantity: item.quantity,
         price: Number(item.price),
+        image: item.imageUrl ? toAbsoluteImageUrl(item.imageUrl) : null,
       });
     }
 

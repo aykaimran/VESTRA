@@ -10,7 +10,7 @@ export const IN_PROGRESS = new Set([
   "shipped",
 ]);
 
-const STATUS_STYLES = {
+export const STATUS_STYLES = {
   pending: "border-white/15 text-mist",
   confirmed: "border-sand/40 text-sand",
   processing: "border-sand/40 text-sand",

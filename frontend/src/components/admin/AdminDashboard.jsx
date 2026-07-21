@@ -18,6 +18,8 @@ const RANGES = [
   { value: "30d", label: "30 days" },
 ];
 
+const WEEK_DAYS = 7;
+
 const RANGE_HINT = {
   today: "Today",
   "7d": "Last 7 days",
@@ -284,6 +286,10 @@ export default function AdminDashboard() {
   }, [range]);
 
   const week = stats?.lastSevenDays;
+  const basketSize =
+    week?.orders > 0 ? (week.itemsSold / week.orders).toFixed(1) : "—";
+
+  const ordersPerDay = ((week?.orders ?? 0) / WEEK_DAYS).toFixed(1);
 
   return (
     <AdminLayout
@@ -309,9 +315,6 @@ export default function AdminDashboard() {
       )}
 
       {stats && !status.error && (
-        // Dimmed rather than swapped for a skeleton while a new range loads:
-        // the layout is identical between ranges, so replacing it would flash
-        // the whole page for what is only a change of numbers.
         <div
           className={`transition-opacity duration-200 ${
             status.loading ? "opacity-50" : "opacity-100"
@@ -364,31 +367,59 @@ export default function AdminDashboard() {
               </div>
             </section>
 
-            <section className={CARD}>
-              <div className={CARD_HEAD}>
-                <h2 className={CARD_TITLE}>Last 7 days</h2>
-                <span className={CARD_NOTE}>Fixed</span>
-              </div>
-              <div className="flex flex-1 flex-col justify-center gap-6 px-5 py-6">
-                <WeekFigure
-                  label="Revenue"
-                  value={formatPrice(week.revenue)}
-                  accent={ACCENT.revenue}
-                />
-                <div className="border-t border-white/10" />
-                <WeekFigure
-                  label="Items sold"
-                  value={formatCount(week.itemsSold)}
-                  accent={ACCENT.orders}
-                />
-                <div className="border-t border-white/10" />
-                <WeekFigure
-                  label="Orders"
-                  value={formatCount(week.orders)}
-                  accent={ACCENT.average}
-                />
-              </div>
-            </section>
+            <section className="bg-stone/40 rounded-xl border border-white/10 p-6 hover:border-white/20 transition-all duration-300">
+  <div className="flex items-center justify-between mb-6">
+    <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60">
+      Last 7 Days
+    </h2>
+    <span className="text-[0.6rem] uppercase tracking-[0.15em] text-mist/40 bg-white/5 px-3 py-1 rounded-full border border-white/5">
+      Fixed
+    </span>
+  </div>
+  
+  <div className="space-y-4">
+    {/* Trading pace. The KPI row above deals only in totals and per-order
+        averages, so a per-day rate is the one reading it never gives. */}
+    <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
+      <div>
+        <p className="text-xs font-light text-mist/60">Orders per day</p>
+        <p className="text-xl font-light text-cream mt-0.5 tabular-nums">{ordersPerDay}</p>
+      </div>
+      <div className="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+        <svg className="w-4 h-4 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+        </svg>
+      </div>
+    </div>
+
+    {/* Items Sold */}
+    <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
+      <div>
+        <p className="text-xs font-light text-mist/60">Items Sold</p>
+        <p className="text-xl font-light text-cream mt-0.5">{formatCount(week.itemsSold)}</p>
+      </div>
+      <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+        <svg className="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+      </div>
+    </div>
+
+    {/* Basket size: the one figure here the KPI row above cannot show, since
+        it reads items against orders rather than either on its own. */}
+    <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
+      <div>
+        <p className="text-xs font-light text-mist/60">Items per order</p>
+        <p className="text-xl font-light text-cream mt-0.5 tabular-nums">{basketSize}</p>
+      </div>
+      <div className="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+        <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v18M3.75 7.5h16.5M6.75 7.5l-3 7.5a3 3 0 006 0l-3-7.5zm10.5 0l-3 7.5a3 3 0 006 0l-3-7.5z" />
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">

@@ -2,31 +2,24 @@
  * The admin product screen, at /admin/products: add, edit, delete, and adjust
  * stock.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   fetchStockOverview,
   createProduct,
   updateProduct,
   deleteProduct,
+  uploadVariantImage,
 } from "../../api/admin";
 import { formatPrice } from "../../utils/format";
 import { toast } from "react-toastify";
 import AdminLayout from "../../layouts/AdminLayout";
 import ProductEditor from "./ProductEditor";
 import ConfirmDialog from "./ConfirmDialog";
+import StatCard from "./StatCard";
 
 const LOW_STOCK = 5;
 const GRID =
-  "grid grid-cols-[3.5rem_minmax(0,2fr)_minmax(0,1fr)_7rem_5rem_6rem_6.5rem_5rem] items-center gap-3";
-
-const SORTS = [
-  { value: "name-asc", label: "Name A–Z" },
-  { value: "name-desc", label: "Name Z–A" },
-  { value: "price-desc", label: "Price, high to low" },
-  { value: "price-asc", label: "Price, low to high" },
-  { value: "stock-asc", label: "Stock, low to high" },
-  { value: "stock-desc", label: "Stock, high to low" },
-];
+  "grid grid-cols-[3.5rem_minmax(0,2fr)_minmax(0,1fr)_7rem_5rem_6rem_7rem] items-center gap-3";
 
 const COMPARATORS = {
   "name-asc": (a, b) => a.name.localeCompare(b.name),
@@ -37,9 +30,50 @@ const COMPARATORS = {
   "stock-desc": (a, b) => b.stock - a.stock,
 };
 
-
 const stockLevel = (stock) =>
   stock === 0 ? "out" : stock <= LOW_STOCK ? "low" : "ok";
+const STAT_ICON = {
+  products:
+    "M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9",
+  low: "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z",
+  value:
+    "M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33",
+};
+
+const TABS = [
+  { key: "all", label: "All products", dot: "#e9e4da" },
+  { key: "low", label: "Low stock", dot: "#c98500" },
+  { key: "out", label: "Sold out", dot: "#e05252" },
+];
+const CATEGORY_TONES = [
+  "border-sky-400/30 bg-sky-400/10 text-sky-300",
+  "border-violet-400/30 bg-violet-400/10 text-violet-300",
+  "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+  "border-rose-400/30 bg-rose-400/10 text-rose-300",
+  "border-teal-400/30 bg-teal-400/10 text-teal-300",
+];
+
+const categoryTone = (name = "") => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  return CATEGORY_TONES[hash % CATEGORY_TONES.length];
+};
+
+function CategoryPill({ category }) {
+  if (!category) return <span className="text-xs text-mist/40">—</span>;
+
+  return (
+    <span
+      title={category}
+      className={`inline-block max-w-full truncate rounded-full border px-2.5 py-1 text-[0.65rem] font-light ${categoryTone(
+        category,
+      )}`}
+    >
+      {category}
+    </span>
+  );
+}
 
 const BADGE_TONES = {
   out: "border-red-400/40 bg-red-400/10 text-red-400",
@@ -50,156 +84,68 @@ const BADGE_TONES = {
 function StockBadge({ stock }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-center text-[0.6rem] uppercase tracking-[0.12em] tabular-nums ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.65rem] font-light tabular-nums ${
         BADGE_TONES[stockLevel(stock)]
       }`}
     >
-      {stock === 0 ? "Out" : `${stock} left`}
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+      />
+      {stock === 0 ? "Sold out" : `${stock} in stock`}
     </span>
   );
 }
 
-function SortIcon() {
+const HEAD_CELL =
+  "inline-flex items-center gap-1 text-[0.6rem] uppercase leading-none tracking-[0.15em]";
+
+const HEAD_ALIGN = {
+  left: "justify-start",
+  right: "justify-end",
+  center: "justify-center",
+};
+
+function HeadCell({ label, align = "left" }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      className="h-4 w-4 shrink-0"
-    >
-      <line x1="4" y1="7" x2="20" y2="7" />
-      <line x1="4" y1="12" x2="15" y2="12" />
-      <line x1="4" y1="17" x2="10" y2="17" />
-    </svg>
+    <span className={`${HEAD_CELL} ${HEAD_ALIGN[align]} text-mist/60`}>
+      {label}
+    </span>
   );
 }
 
-const STAT_TONES = {
-  all: {
-    value: "text-cream",
-    active: "border-cream/60 bg-cream/[0.07]",
-    dot: "bg-cream/70",
-  },
-  low: {
-    value: "text-amber-300",
-    active: "border-amber-400/60 bg-amber-400/[0.07]",
-    dot: "bg-amber-300",
-  },
-  out: {
-    value: "text-red-400",
-    active: "border-red-400/60 bg-red-400/[0.07]",
-    dot: "bg-red-400",
-  },
-};
+function SortHeader({ field, label, sort, onSort, align = "left" }) {
+  const [active, direction] = sort.split("-");
+  const isActive = active === field;
 
-function StatTile({ label, value, tone, active, onClick }) {
-  const tones = STAT_TONES[tone];
+  const arrow = (
+    <span
+      aria-hidden="true"
+      className={`inline-block w-2 shrink-0 text-center text-[0.5rem] leading-none ${
+        isActive ? "" : "opacity-0"
+      }`}
+    >
+      {direction === "asc" ? "↑" : "↓"}
+    </span>
+  );
+
   return (
     <button
       type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`rounded-2xl border px-5 py-4 text-left transition-all focus:outline-none focus-visible:border-cream/60 ${
-        active
-          ? tones.active
-          : "border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.05]"
+      onClick={() =>
+        onSort(`${field}-${isActive && direction === "asc" ? "desc" : "asc"}`)
+      }
+      aria-label={`Sort by ${label}`}
+      className={`${HEAD_CELL} ${HEAD_ALIGN[align]} transition-colors hover:text-cream ${
+        isActive ? "text-cream" : "text-mist/60"
       }`}
     >
-      <p
-        className={`text-2xl font-light tabular-nums ${
-          value ? tones.value : "text-cream"
-        }`}
-      >
-        {value}
-      </p>
-      <span className="mt-1 flex items-center gap-1.5">
-        <span
-          aria-hidden="true"
-          className={`h-1.5 w-1.5 shrink-0 rounded-full ${tones.dot}`}
-        />
-        <span className="text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
-          {label}
-        </span>
-      </span>
+      {align === "right" && arrow}
+      <span>{label}</span>
+      {align !== "right" && arrow}
     </button>
   );
 }
-
-function SortMenu({ value, onChange }) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
-  const active = SORTS.find((sort) => sort.value === value);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const onPointerDown = (event) => {
-      if (!wrapRef.current?.contains(event.target)) setOpen(false);
-    };
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  return (
-    <div ref={wrapRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ${
-          open
-            ? "border-cream/50 bg-white/5 text-cream"
-            : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
-        }`}
-      >
-        <SortIcon />
-        {active.label}
-      </button>
-
-      {open && (
-        <ul
-          role="listbox"
-          aria-label="Sort products"
-          className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-black/40"
-        >
-          {SORTS.map((sort) => (
-            <li key={sort.value}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={sort.value === value}
-                onClick={() => {
-                  onChange(sort.value);
-                  setOpen(false);
-                }}
-                className={`w-full px-4 py-2.5 text-left text-sm font-light transition-colors ${
-                  sort.value === value
-                    ? "bg-white/10 text-cream"
-                    : "text-mist hover:bg-white/5 hover:text-cream"
-                }`}
-              >
-                {sort.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 function ProductRow({ product, onEdit, onDelete }) {
   const photos = product.variants.reduce((sum, v) => sum + v.images.length, 0);
 
@@ -248,14 +194,11 @@ function ProductRow({ product, onEdit, onDelete }) {
           )}
         </div>
 
-        <p
-          className="truncate text-xs font-light text-mist/70"
-          title={product.category}
-        >
-          {product.category}
-        </p>
+        <div className="min-w-0">
+          <CategoryPill category={product.category} />
+        </div>
 
-        <p className="text-right text-sm font-light tabular-nums text-sand">
+        <p className="text-right text-sm font-light tabular-nums text-cream">
           {formatPrice(product.price)}
         </p>
 
@@ -278,19 +221,6 @@ function ProductRow({ product, onEdit, onDelete }) {
           <StockBadge stock={product.stock} />
         </div>
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onDelete();
-            }}
-            aria-label={`Delete ${product.name}`}
-            className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-medium text-mist transition-all hover:border-red-400/40 hover:text-red-400"
-          >
-            Delete
-          </button>
-        </div>
       </div>
     </li>
   );
@@ -341,7 +271,6 @@ export default function AdminProducts() {
       }),
     );
 
-  /** Appends a newly added variant, re-deriving the product's total with it. */
   const appendVariant = (productId, created) =>
     setProducts((prev) =>
       prev.map((product) => {
@@ -355,12 +284,54 @@ export default function AdminProducts() {
       }),
     );
 
-  const handleCreate = async (payload) => {
+  /**
+   * `variantFiles[i]` holds the photos staged against `payload.variants[i]`.
+   * They upload only once the product is saved, since an image is attached to
+   * a variant id that does not exist before then. The backend returns the
+   * variants ordered by id, which is the order they were inserted in, so the
+   * two line up positionally.
+   */
+  const handleCreate = async (payload, variantFiles = []) => {
     const created = await createProduct(payload);
-    setProducts((prev) => [...prev, created]);
+
+    let failed = 0;
+    const variants = await Promise.all(
+      created.variants.map(async (variant, index) => {
+        const images = [];
+        // Sequential per variant so displayOrder matches the order they were
+        // picked in — the first is the cover.
+        for (const [order, file] of (variantFiles[index] ?? []).entries()) {
+          try {
+            images.push(
+              await uploadVariantImage({
+                variantId: variant.id,
+                displayOrder: order,
+                file,
+              }),
+            );
+          } catch {
+            failed += 1;
+          }
+        }
+        return { ...variant, images };
+      }),
+    );
+
+    setProducts((prev) => [...prev, { ...created, variants }]);
     setEditorTab("photos");
     setEditing(created.id);
-    toast.success(`${created.name} created. Add its photos next.`);
+
+    // The product is saved either way, so a failed upload is a warning to
+    // finish the job rather than an error that loses the work.
+    if (failed) {
+      toast.warning(
+        `${created.name} created, but ${failed} photo${
+          failed === 1 ? "" : "s"
+        } failed to upload. Add them below.`,
+      );
+    } else {
+      toast.success(`${created.name} created.`);
+    }
   };
 
   const handleUpdate = async (id, payload) => {
@@ -390,6 +361,8 @@ export default function AdminProducts() {
       products: products.length,
       low: products.filter((p) => stockLevel(p.stock) === "low").length,
       out: products.filter((p) => stockLevel(p.stock) === "out").length,
+      categories: new Set(products.map((p) => p.category).filter(Boolean)).size,
+      value: products.reduce((sum, p) => sum + p.price * p.stock, 0),
     }),
     [products],
   );
@@ -452,50 +425,88 @@ export default function AdminProducts() {
 
       {!status.loading && !status.error && (
         <>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-            {/* Each tile doubles as its own filter; clicking the active one
-                clears back to the full catalogue. */}
-            <div className="grid grid-cols-3 gap-3">
-              <StatTile
-                label="Products"
-                value={totals.products}
-                tone="all"
-                active={level === "all"}
-                onClick={() => setLevel("all")}
-              />
-              <StatTile
-                label="Running low"
-                value={totals.low}
-                tone="low"
-                active={level === "low"}
-                onClick={() =>
-                  setLevel((prev) => (prev === "low" ? "all" : "low"))
-                }
-              />
-              <StatTile
-                label="Out of stock"
-                value={totals.out}
-                tone="out"
-                active={level === "out"}
-                onClick={() =>
-                  setLevel((prev) => (prev === "out" ? "all" : "out"))
-                }
-              />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <StatCard
+              label="Products"
+              value={totals.products}
+              hint={`Across ${totals.categories} categor${
+                totals.categories === 1 ? "y" : "ies"
+              }`}
+              accent="#3987e5"
+              icon={STAT_ICON.products}
+            />
+            <StatCard
+              label="Running low"
+              value={totals.low}
+              hint={`${LOW_STOCK} or fewer units`}
+              accent="#c98500"
+              icon={STAT_ICON.low}
+            />
+            <StatCard
+              label="Inventory value"
+              value={formatPrice(totals.value)}
+              title={formatPrice(totals.value)}
+              hint="Retail value in stock"
+              accent="#c98500"
+              icon={STAT_ICON.value}
+              highlight
+            />
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {TABS.map((entry) => {
+                const isActive = entry.key === level;
+                return (
+                  <button
+                    key={entry.key}
+                    type="button"
+                    onClick={() => setLevel(entry.key)}
+                    aria-pressed={isActive}
+                    className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-light transition-colors ${
+                      isActive
+                        ? "border-white/25 bg-white/[0.06] text-cream"
+                        : "border-white/10 bg-white/[0.02] text-mist hover:border-white/20 hover:text-cream"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: entry.dot }}
+                    />
+                    {entry.label}
+                    
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="relative">
               <label className="sr-only" htmlFor="admin-search">
                 Search the catalogue
               </label>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
+                />
+              </svg>
               <input
                 id="admin-search"
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name or category"
-                className="w-64 rounded-xl border border-white/10 bg-ink/60 px-4 py-2.5 text-sm text-cream placeholder-mist/60 transition-colors focus:border-sand/60 focus:outline-none"
+                className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
               />
-              <SortMenu value={sort} onChange={setSort} />
             </div>
           </div>
 
@@ -504,12 +515,29 @@ export default function AdminProducts() {
               className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
             >
               <span />
-              <span>Product</span>
-              <span>Category</span>
-              <span className="text-right">Price</span>
-              <span className="text-center">Variants</span>
-              <span className="text-center">Photos</span>
-              <span className="text-center">Stock</span>
+              <SortHeader
+                field="name"
+                label="Product"
+                sort={sort}
+                onSort={setSort}
+              />
+              <HeadCell label="Category" />
+              <SortHeader
+                field="price"
+                label="Price"
+                sort={sort}
+                onSort={setSort}
+                align="right"
+              />
+              <HeadCell label="Variants" align="center" />
+              <HeadCell label="Photos" align="center" />
+              <SortHeader
+                field="stock"
+                label="Stock"
+                sort={sort}
+                onSort={setSort}
+                align="center"
+              />
               <span />
             </div>
 

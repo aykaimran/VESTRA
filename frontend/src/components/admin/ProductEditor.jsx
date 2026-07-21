@@ -2,7 +2,7 @@
  * The one place a product is edited: details, variants, stock and photos, all
  * behind the same dialog.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { updateStock, createVariant } from "../../api/admin";
 import { formatPrice } from "../../utils/format";
@@ -11,10 +11,113 @@ import VariantPhotos from "./VariantPhotos";
 
 const BLANK_VARIANT = { size: "", colour: "", stock: 0 };
 
+const BLANK_DRAFT = { ...BLANK_VARIANT, files: [] };
+
+const MAX_PHOTOS = 5;
+const ACCEPT = "image/jpeg,image/png,image/webp,image/svg+xml";
+const SLOT = "relative h-24 w-20 shrink-0 overflow-hidden rounded-lg";
+
 const FIELD =
   "w-full rounded-lg border border-white/10 bg-ink/60 px-3 py-2.5 text-sm text-cream placeholder-mist/40 transition-colors focus:border-sand/60 focus:outline-none";
 const LABEL =
   "mb-1.5 block text-[0.65rem] uppercase tracking-[0.15em] text-mist/70";
+
+function DraftPhotos({ files, onChange, label, required }) {
+  const inputRef = useRef(null);
+  const [dragging, setDragging] = useState(false);
+  const full = files.length >= MAX_PHOTOS;
+
+  const previews = useMemo(
+    () => files.map((file) => URL.createObjectURL(file)),
+    [files],
+  );
+
+  useEffect(
+    () => () => previews.forEach((url) => URL.revokeObjectURL(url)),
+    [previews],
+  );
+
+  const add = (file) => {
+    if (!file || full) return;
+    onChange([...files, file]);
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-start gap-2">
+        {previews.map((url, index) => (
+          <div
+            key={url}
+            className={`${SLOT} group border border-white/10 bg-ink/60`}
+          >
+            <img src={url} alt="" className="h-full w-full object-cover" />
+            {index === 0 && (
+              <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-0.5 text-center text-[0.55rem] uppercase tracking-[0.1em] text-cream">
+                Cover
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => onChange(files.filter((_, i) => i !== index))}
+              aria-label={`Remove photo ${index + 1} from ${label}`}
+              className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink/80 text-xs text-mist opacity-0 transition-opacity hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+
+        {!full && (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              add(event.dataTransfer.files[0]);
+            }}
+            className={`${SLOT} flex flex-col items-center justify-center gap-1 border border-dashed transition-colors ${
+              dragging
+                ? "border-sand bg-sand/10 text-cream"
+                : files.length === 0 && required
+                  ? "border-sand/50 text-sand hover:bg-white/5"
+                  : "border-white/20 text-mist/70 hover:border-cream/40 hover:bg-white/5 hover:text-cream"
+            }`}
+          >
+            <span className="text-lg leading-none">+</span>
+            <span className="px-1 text-center text-[0.55rem] uppercase tracking-[0.1em]">
+              {files.length === 0 ? "Cover photo" : "Add photo"}
+            </span>
+          </button>
+        )}
+
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPT}
+          onChange={(event) => {
+            add(event.target.files[0] ?? null);
+            event.target.value = "";
+          }}
+          aria-label={`Add a photo to ${label}`}
+          className="hidden"
+        />
+      </div>
+
+      <p className="mt-1.5 text-xs font-light text-mist/50 tabular-nums">
+        {files.length} of {MAX_PHOTOS} photos
+        {required && files.length === 0 && (
+          <span className="text-sand"> · at least one is required</span>
+        )}
+      </p>
+    </div>
+  );
+}
 
 const variantLabel = (variant) =>
   [variant.colour, variant.size].filter(Boolean).join(" · ") ||
@@ -103,11 +206,6 @@ function VariantCard({ variant, productId, onVariantChange }) {
   );
 }
 
-/**
- * Adds a variant to a product that already exists — a colourway or size that
- * only appeared later. Collapsed until asked for, so the variants themselves
- * stay the thing the tab is about.
- */
 function AddVariant({ productId, onVariantAdded }) {
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState({ ...BLANK_VARIANT });
@@ -234,16 +332,13 @@ export default function ProductEditor({
     price: product?.price ?? "",
     description: product?.description ?? "",
   });
-  const [drafts, setDrafts] = useState([{ ...BLANK_VARIANT }]);
+  const [drafts, setDrafts] = useState([{ ...BLANK_DRAFT }]);
   const [status, setStatus] = useState({ saving: false, error: "" });
 
   useEffect(() => {
     firstFieldRef.current?.focus();
   }, []);
 
-  // The page behind keeps its own scrollbar otherwise, stacked next to the
-  // dialog's — and scrolling over the backdrop moves the list underneath, which
-  // reads as the dialog having come unstuck.
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -264,6 +359,15 @@ export default function ProductEditor({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (!isEdit && drafts[0].files.length === 0) {
+      setStatus({
+        saving: false,
+        error: "A product needs at least one photo. Add a cover photo below.",
+      });
+      return;
+    }
+
     setStatus({ saving: true, error: "" });
 
     try {
@@ -285,26 +389,31 @@ export default function ProductEditor({
         colour: v.colour.trim(),
         stock: Number(v.stock) || 0,
       }));
-      await onCreate(payload);
+
+      await onCreate(
+        payload,
+        drafts.map((v) => v.files),
+      );
     } catch (err) {
       setStatus({ saving: false, error: err.message });
     }
   };
 
-  const photosDisabled = !isEdit;
-  const activeTab = photosDisabled ? "details" : tab;
+  const activeTab = isEdit ? tab : "details";
 
   return (
-    // One scroll region only: the backdrop does not scroll, the dialog is
-    // capped to the viewport, and the tab body inside it is what overflows.
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/80 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-[60] flex justify-end bg-ink/60 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-editor-title"
-        className="flex max-h-[calc(100vh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50"
+        className="drawer-in flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50"
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 pt-7 pb-0">
+        <header
+          className={`flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 pt-7 ${
+            isEdit ? "pb-0" : "pb-6"
+          }`}
+        >
           <div className="min-w-0">
             <h2
               id="product-editor-title"
@@ -315,59 +424,56 @@ export default function ProductEditor({
             <p className="mt-1 text-sm font-light text-mist/60">
               {isEdit ? (
                 <>
-                  {product.category} · {formatPrice(product.price)} ·{" "}
-                  <Link
-                    to={`/products/${product.id}`}
-                    className="text-sand transition-colors hover:text-cream"
-                  >
-                    View in store
-                  </Link>
+                  {product.category} · {formatPrice(product.price)}
                 </>
               ) : (
-                "Fill in the details, then add photos once it exists."
+                "Details, stock and at least one photo."
               )}
             </p>
 
-            <nav className="mt-5 flex gap-1">
-              {[
-                { key: "details", label: "Details" },
-                {
-                  key: "photos",
-                  label: isEdit
-                    ? `Stock & photos (${product.variants.length})`
-                    : "Stock & photos",
-                },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setTab(item.key)}
-                  disabled={item.key === "photos" && photosDisabled}
-                  aria-current={activeTab === item.key ? "page" : undefined}
-                  title={
-                    item.key === "photos" && photosDisabled
-                      ? "Create the product first — photos attach to its variants."
-                      : undefined
-                  }
-                  className={`-mb-px border-b px-4 py-3 text-sm font-light tracking-wide transition-colors disabled:cursor-not-allowed disabled:text-mist/30 ${
-                    activeTab === item.key
-                      ? "border-cream text-cream"
-                      : "border-transparent text-mist hover:text-sand"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
+            {isEdit && (
+              <nav className="mt-5 flex gap-1">
+                {[
+                  { key: "details", label: "Details" },
+                  {
+                    key: "photos",
+                    label: `Stock & photos (${product.variants.length})`,
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setTab(item.key)}
+                    aria-current={activeTab === item.key ? "page" : undefined}
+                    className={`-mb-px border-b px-4 py-3 text-sm font-light tracking-wide transition-colors ${
+                      activeTab === item.key
+                        ? "border-cream text-cream"
+                        : "border-transparent text-mist hover:text-sand"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            )}
           </div>
 
           <button
             type="button"
             onClick={onDismiss}
             aria-label="Close"
-            className="-mr-2 shrink-0 rounded-lg px-2.5 py-1 text-lg text-mist transition-colors hover:bg-white/5 hover:text-cream"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-mist transition-colors hover:border-white/25 hover:bg-white/5 hover:text-cream"
           >
-            ×
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              className="h-4 w-4"
+            >
+              <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </header>
 
@@ -448,7 +554,7 @@ export default function ProductEditor({
                     <button
                       type="button"
                       onClick={() =>
-                        setDrafts((prev) => [...prev, { ...BLANK_VARIANT }])
+                        setDrafts((prev) => [...prev, { ...BLANK_DRAFT }])
                       }
                       className="text-xs font-medium text-sand transition-colors hover:text-cream"
                     >
@@ -459,57 +565,71 @@ export default function ProductEditor({
                   <p className="mt-1.5 text-xs font-light text-mist/50">
                     Stock is counted per variant, so a product needs at least
                     one. Leave size and colour blank if the product has only one
-                    form.
+                    form. The first variant’s photos are what the catalogue
+                    shows.
                   </p>
 
-                  <ul className="mt-3 space-y-2">
+                  <ul className="mt-3 space-y-3">
                     {drafts.map((variant, index) => (
                       <li
                         key={index}
-                        className="grid grid-cols-[1fr_1fr_5.5rem_2rem] items-center gap-2"
+                        className="rounded-xl border border-white/10 bg-white/[0.02] p-4"
                       >
-                        <input
-                          value={variant.size}
-                          onChange={(e) =>
-                            setDraft(index, "size", e.target.value)
-                          }
-                          placeholder="Size"
-                          aria-label={`Variant ${index + 1} size`}
-                          className={FIELD}
-                        />
-                        <input
-                          value={variant.colour}
-                          onChange={(e) =>
-                            setDraft(index, "colour", e.target.value)
-                          }
-                          placeholder="Colour"
-                          aria-label={`Variant ${index + 1} colour`}
-                          className={FIELD}
-                        />
-                        <input
-                          type="number"
-                          min="0"
-                          value={variant.stock}
-                          onChange={(e) =>
-                            setDraft(index, "stock", e.target.value)
-                          }
-                          placeholder="Stock"
-                          aria-label={`Variant ${index + 1} stock`}
-                          className={`${FIELD} tabular-nums`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDrafts((prev) =>
-                              prev.filter((_, i) => i !== index),
-                            )
-                          }
-                          disabled={drafts.length === 1}
-                          aria-label={`Remove variant ${index + 1}`}
-                          className="justify-self-center text-mist/60 transition-colors hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          ×
-                        </button>
+                        <div className="grid grid-cols-[1fr_1fr_5.5rem_2rem] items-center gap-2">
+                          <input
+                            value={variant.size}
+                            onChange={(e) =>
+                              setDraft(index, "size", e.target.value)
+                            }
+                            placeholder="Size"
+                            aria-label={`Variant ${index + 1} size`}
+                            className={FIELD}
+                          />
+                          <input
+                            value={variant.colour}
+                            onChange={(e) =>
+                              setDraft(index, "colour", e.target.value)
+                            }
+                            placeholder="Colour"
+                            aria-label={`Variant ${index + 1} colour`}
+                            className={FIELD}
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            value={variant.stock}
+                            onChange={(e) =>
+                              setDraft(index, "stock", e.target.value)
+                            }
+                            placeholder="Stock"
+                            aria-label={`Variant ${index + 1} stock`}
+                            className={`${FIELD} tabular-nums`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDrafts((prev) =>
+                                prev.filter((_, i) => i !== index),
+                              )
+                            }
+                            disabled={drafts.length === 1}
+                            aria-label={`Remove variant ${index + 1}`}
+                            className="justify-self-center text-mist/60 transition-colors hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            ×
+                          </button>
+                        </div>
+
+                        <div className="mt-3">
+                          <DraftPhotos
+                            files={variant.files}
+                            onChange={(files) =>
+                              setDraft(index, "files", files)
+                            }
+                            label={`variant ${index + 1}`}
+                            required={index === 0}
+                          />
+                        </div>
                       </li>
                     ))}
                   </ul>

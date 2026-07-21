@@ -7,8 +7,10 @@ import { useSearchParams } from "react-router-dom";
 import { fetchOrders, updateOrderStatus } from "../../api/admin";
 import { formatPrice, formatDate } from "../../utils/format";
 import { toast } from "react-toastify";
-import StatusBadge, { IN_PROGRESS } from "../OrderStatus";
+import { IN_PROGRESS, STATUS_STYLES } from "../OrderStatus";
 import AdminLayout from "../../layouts/AdminLayout";
+import OrderInvoice from "./OrderInvoice";
+import StatCard from "./StatCard";
 
 const STATUSES = [
   "pending",
@@ -21,29 +23,101 @@ const STATUSES = [
 ];
 
 const TABS = [
-  { key: "all", label: "All", matches: () => true },
+  { key: "all", label: "All", dot: "#e9e4da", matches: () => true },
   {
     key: "active",
     label: "In progress",
+    dot: "#c98500",
     matches: (o) => IN_PROGRESS.has(o.status),
   },
   {
     key: "delivered",
     label: "Delivered",
+    dot: "#199e70",
     matches: (o) => o.status === "delivered",
   },
   {
     key: "closed",
     label: "Cancelled",
+    dot: "#e05252",
     matches: (o) => o.status === "cancelled" || o.status === "refunded",
   },
 ];
+
+// Matches the dashboard KPI accents so the two admin screens read as one set.
+const STAT_ICON = {
+  orders:
+    "M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12A1.125 1.125 0 0119.75 21.75H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z",
+  progress:
+    "M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z",
+  revenue:
+    "M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33",
+};
+
 const GRID =
-  "grid grid-cols-[2rem_minmax(0,1.3fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_5rem_7rem_8rem_9rem] items-center gap-3";
+  "grid grid-cols-[2rem_minmax(0,1.3fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_5rem_7rem_9rem] items-center gap-3";
+
+function StatusSelect({ order, saving, onChange }) {
+  const tone = STATUS_STYLES[order.status] ?? "border-white/15 text-mist";
+
+  return (
+    <div
+      className={`relative inline-flex items-center rounded-full border transition-opacity ${tone} ${
+        saving ? "opacity-50" : ""
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 h-1.5 w-1.5 rounded-full bg-current"
+      />
+      <label className="sr-only" htmlFor={`status-${order.id}`}>
+        Status of {order.orderNo}
+      </label>
+      <select
+        id={`status-${order.id}`}
+        value={order.status}
+        disabled={saving}
+        onChange={(e) => onChange(e.target.value)}
+        className="cursor-pointer appearance-none bg-transparent py-1 pl-7 pr-7 text-[0.6rem] uppercase tracking-[0.15em] text-inherit focus:outline-none focus-visible:ring-1 focus-visible:ring-current disabled:cursor-not-allowed"
+      >
+        {STATUSES.map((status) => (
+          <option
+            key={status}
+            value={status}
+            className="bg-ink normal-case tracking-normal text-cream"
+          >
+            {status}
+          </option>
+        ))}
+      </select>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 12 12"
+        className="pointer-events-none absolute right-2.5 h-2.5 w-2.5 fill-none stroke-current stroke-[1.5]"
+      >
+        <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
 
 const HIGHLIGHT_MS = 3000; // 3 seconds of blue ring after deep-linking to an order
 
-function OrderRow({ order, expanded, highlighted, onToggle, onStatusChange }) {
+const PAYMENT_LINE = "Cash on delivery";
+const SHIPPING_LINE = "Standard · 2–3 days";
+
+const PANEL_LABEL =
+  "mb-2 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60";
+const PANEL_ROW = "flex items-start justify-between gap-6 py-1.5";
+
+function OrderRow({
+  order,
+  expanded,
+  highlighted,
+  onToggle,
+  onStatusChange,
+  onViewInvoice,
+}) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -132,26 +206,7 @@ function OrderRow({ order, expanded, highlighted, onToggle, onStatusChange }) {
         </p>
 
         <div className="flex justify-center">
-          <StatusBadge status={order.status} />
-        </div>
-
-        <div className="flex justify-end">
-          <label className="sr-only" htmlFor={`status-${order.id}`}>
-            Change status of {order.orderNo}
-          </label>
-          <select
-            id={`status-${order.id}`}
-            value={order.status}
-            disabled={saving}
-            onChange={(e) => change(e.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-ink/60 px-2.5 py-1.5 text-xs text-cream transition-colors focus:border-sand/60 focus:outline-none disabled:opacity-50"
-          >
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
+          <StatusSelect order={order} saving={saving} onChange={change} />
         </div>
       </div>
 
@@ -162,28 +217,38 @@ function OrderRow({ order, expanded, highlighted, onToggle, onStatusChange }) {
       )}
 
       {expanded && (
-        <div className="grid gap-6 border-t border-white/5 bg-ink/30 px-3 py-4 pl-11 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid gap-10 border-t border-white/5 bg-ink/30 px-3 py-5 pl-11 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div>
-            <p className="mb-2 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-              Items
-            </p>
-            <ul className="space-y-1.5">
+            <p className={PANEL_LABEL}>Items ({order.items.length})</p>
+            <ul>
               {order.items.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-baseline justify-between gap-4 text-sm"
+                  className="flex items-center gap-4 border-b border-white/5 py-2.5 last:border-b-0"
                 >
-                  <span className="min-w-0 truncate font-light text-cream">
-                    {item.name}
-                    {[item.colour, item.size].filter(Boolean).length > 0 && (
-                      <span className="text-mist/50">
-                        {" "}
-                        : {[item.colour, item.size].filter(Boolean).join(" · ")}
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 font-light tabular-nums text-mist/70">
-                    {formatPrice(item.price)} × {item.quantity}
+                  {item.image ? (
+                    <img
+                      src={item.image}
+                      alt=""
+                      className="h-12 w-10 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <div className="h-12 w-10 shrink-0 rounded bg-white/5" />
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-light text-cream">
+                      {item.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs font-light text-mist/50">
+                      {["Qty " + item.quantity, item.colour, item.size]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+
+                  <span className="shrink-0 text-sm font-light tabular-nums text-mist/80">
+                    {formatPrice(item.price * item.quantity)}
                   </span>
                 </li>
               ))}
@@ -191,17 +256,51 @@ function OrderRow({ order, expanded, highlighted, onToggle, onStatusChange }) {
           </div>
 
           <div>
-            <p className="mb-2 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-              Deliver to
-            </p>
-            <p className="text-sm font-light leading-relaxed text-sand">
-              {order.address}
-            </p>
-            {order.phone && (
-              <p className="mt-1 text-sm font-light text-mist/70">
-                {order.phone}
-              </p>
-            )}
+            <p className={PANEL_LABEL}>Order details</p>
+
+            <dl className="text-sm font-light">
+              <div className={PANEL_ROW}>
+                <dt className="text-mist/60">Payment</dt>
+                <dd className="text-right text-cream">{PAYMENT_LINE}</dd>
+              </div>
+              <div className={PANEL_ROW}>
+                <dt className="text-mist/60">Shipping</dt>
+                <dd className="text-right text-cream">{SHIPPING_LINE}</dd>
+              </div>
+              <div className={PANEL_ROW}>
+                <dt className="shrink-0 text-mist/60">Ships to</dt>
+                <dd className="text-right leading-relaxed text-cream">
+                  {order.address}
+                  {order.phone && (
+                    <span className="block text-mist/60">{order.phone}</span>
+                  )}
+                </dd>
+              </div>
+              <div className={`${PANEL_ROW} mt-1 border-t border-white/10 pt-3`}>
+                <dt className="text-mist/60">Order total</dt>
+                <dd className="text-right tabular-nums text-cream">
+                  {formatPrice(order.total)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled
+                title="Not available yet"
+                className="rounded-lg bg-cream px-4 py-2 text-xs font-light text-ink transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Mark as shipped
+              </button>
+              <button
+                type="button"
+                onClick={onViewInvoice}
+                className="rounded-lg border border-white/15 px-4 py-2 text-xs font-light text-cream transition-colors hover:border-cream/40 hover:bg-white/5"
+              >
+                View invoice
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -216,6 +315,7 @@ export default function AdminOrders() {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(() => new Set());
   const [highlighted, setHighlighted] = useState(null);
+  const [invoiceId, setInvoiceId] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const focused = useRef(null);
 
@@ -288,6 +388,8 @@ export default function AdminOrders() {
 
   const active = TABS.find((t) => t.key === tab) ?? TABS[0];
 
+  const invoiced = orders.find((o) => o.id === invoiceId) ?? null;
+
   const shown = useMemo(() => {
     //without usememo is runs on every rerender
     const needle = search.trim().toLowerCase();
@@ -325,34 +427,33 @@ export default function AdminOrders() {
 
       {!status.loading && !status.error && (
         <>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-            <div className="flex gap-10">
-              <div>
-                <p className="text-2xl font-light tabular-nums text-cream">
-                  {orders.length}
-                </p>
-                <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
-                  Orders
-                </p>
-              </div>
-              <div>
-                <p className="text-2xl font-light tabular-nums text-cream">
-                  {orders.filter((o) => IN_PROGRESS.has(o.status)).length}
-                </p>
-                <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
-                  In progress
-                </p>
-              </div>
-              <div>
-                <p className="text-2xl font-light tabular-nums text-cream">
-                  {formatPrice(revenue)}
-                </p>
-                <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
-                  Revenue
-                </p>
-              </div>
-            </div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <StatCard
+              label="Orders"
+              value={orders.length}
+              hint="Placed all-time"
+              accent="#3987e5"
+              icon={STAT_ICON.orders}
+            />
+            <StatCard
+              label="In progress"
+              value={orders.filter((o) => IN_PROGRESS.has(o.status)).length}
+              hint="Awaiting delivery"
+              accent="#c98500"
+              icon={STAT_ICON.progress}
+            />
+            <StatCard
+              label="Revenue"
+              value={formatPrice(revenue)}
+              title={formatPrice(revenue)}
+              hint="Total order value"
+              accent="#c98500"
+              icon={STAT_ICON.revenue}
+              highlight
+            />
+          </div>
 
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
               {TABS.map((entry) => {
                 const isActive = entry.key === tab;
@@ -362,30 +463,51 @@ export default function AdminOrders() {
                     type="button"
                     onClick={() => setTab(entry.key)}
                     aria-pressed={isActive}
-                    className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ${
+                    className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-light transition-colors ${
                       isActive
-                        ? "border-cream bg-cream text-ink"
-                        : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
+                        ? "border-white/25 bg-white/[0.06] text-cream"
+                        : "border-white/10 bg-white/[0.02] text-mist hover:border-white/20 hover:text-cream"
                     }`}
                   >
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: entry.dot }}
+                    />
                     {entry.label}
-                    <span className={isActive ? "text-ink/60" : "text-mist/60"}>
-                      {" "}
-                      ({orders.filter(entry.matches).length})
+                    <span className="tabular-nums text-mist/50">
+                      {orders.filter(entry.matches).length}
                     </span>
                   </button>
                 );
               })}
+            </div>
+
+            <div className="relative">
               <label className="sr-only" htmlFor="order-search">
                 Search orders
               </label>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
+                />
+              </svg>
               <input
                 id="order-search"
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Order no, name or email"
-                className="w-56 rounded-xl border border-white/10 bg-ink/60 px-4 py-2.5 text-sm text-cream placeholder-mist/60 transition-colors focus:border-sand/60 focus:outline-none"
+                className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
               />
             </div>
           </div>
@@ -401,7 +523,6 @@ export default function AdminOrders() {
               <span className="text-center">Items</span>
               <span className="text-right">Total</span>
               <span className="text-center">Status</span>
-              <span className="text-right">Change</span>
             </div>
 
             {shown.length === 0 ? (
@@ -420,12 +541,17 @@ export default function AdminOrders() {
               highlighted={highlighted === order.id}
                     onToggle={() => toggle(order.id)}
                     onStatusChange={applyStatus}
+                    onViewInvoice={() => setInvoiceId(order.id)}
                   />
                 ))}
               </ul>
             )}
           </div>
         </>
+      )}
+
+      {invoiced && (
+        <OrderInvoice order={invoiced} onClose={() => setInvoiceId(null)} />
       )}
     </AdminLayout>
   );
