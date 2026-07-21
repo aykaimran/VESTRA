@@ -3,11 +3,11 @@
  * Links to the product's detail page.
  */
 
-import { Link } from 'react-router-dom'
-import { formatPrice } from '../utils/format'
+import { Link } from "react-router-dom";
+import { formatPrice } from "../utils/format";
 
 export default function ProductCard({ product }) {
-  const soldOut = product.stock <= 0
+  const soldOut = product.stock <= 0;
 
   return (
     <Link to={`/products/${product.id}`} className="group block">
@@ -44,5 +44,5 @@ export default function ProductCard({ product }) {
         </p>
       </div>
     </Link>
-  )
+  );
 }

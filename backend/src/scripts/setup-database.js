@@ -3,11 +3,11 @@
  * throughout so it is safe to re-run. Run it before seeding.
  */
 
-import { Sequelize } from 'sequelize';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
-import config from '../config/config.js';
+import { Sequelize } from "sequelize";
+import path from "path";
+import { fileURLToPath } from "url";
+import { createRequire } from "module";
+import config from "../config/config.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,16 +15,16 @@ const __dirname = path.dirname(__filename);
 //try to import logger, fallback to console if not available
 let logger;
 try {
-  const loggerPath = path.join(__dirname, '../../../logger.js');
-  const require = createRequire(import.meta.url); //gives you url of current file, so you can use it to create a require function   
+  const loggerPath = path.join(__dirname, "../../../logger.js");
+  const require = createRequire(import.meta.url); //gives you url of current file, so you can use it to create a require function
   logger = require(loggerPath);
 } catch (error) {
   logger = {
     info: console.log,
     error: console.error,
-    warn: console.warn
+    warn: console.warn,
   };
-  console.log('logger not found, using console fallback');
+  console.log("logger not found, using console fallback");
 }
 
 // Its own instance rather than config/db.js's, so the SQL below can log through
@@ -37,7 +37,7 @@ const sequelize = new Sequelize(
     host: config.db.host,
     dialect: config.db.dialect,
     logging: (msg) => logger.info(msg) || console.log(msg),
-  }
+  },
 );
 
 const createTablesSQL = `
@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS \`User\` (
     \`State\` VARCHAR(100) DEFAULT NULL,
     \`Postal Code\` VARCHAR(20) DEFAULT NULL,
     \`GoogleId\` VARCHAR(255) DEFAULT NULL,
+    \`Role\` ENUM('customer', 'admin') NOT NULL DEFAULT 'customer',
     \`details\` JSON DEFAULT NULL,
     \`createdAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     \`updatedAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -128,11 +129,50 @@ CREATE TABLE IF NOT EXISTS \`OrderItems\` (
 );
 `;
 
+/**
+ * Splits the script above into individual statements. Safe as a plain split on
+ * ';' only because the SQL is a fixed literal in this file with no semicolon
+ * inside any string or comment — do not point it at SQL from anywhere else.
+ */
+const splitStatements = (sql) =>
+  sql
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(
+      (statement) =>
+        statement &&
+        !statement.split("\n").every((line) => line.trim().startsWith("--")),
+    );
+
+/**
+ * Adds a column to an existing table, doing nothing if it is already there.
+ *
+ * CREATE TABLE IF NOT EXISTS above only helps a fresh database — it skips a
+ * table that exists and leaves its columns as they were, so a database created
+ * before a column was added would never gain it. MySQL has no
+ * ADD COLUMN IF NOT EXISTS, hence the information_schema check.
+ */
+async function addColumnIfMissing(table, column, definition) {
+  const [rows] = await sequelize.query(
+    `SELECT COUNT(*) AS found FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+    { replacements: [config.db.name, table, column] },
+  );
+
+  if (Number(rows[0].found) > 0) return false;
+
+  await sequelize.query(
+    `ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`,
+  );
+  logger.info(`Added ${table}.${column}`);
+  return true;
+}
+
 async function setupDatabase() {
   try {
-    console.log('Connecting to database...');
+    console.log("Connecting to database...");
     await sequelize.authenticate();
-    console.log('Database connection established.');
+    console.log("Database connection established.");
 
     // Create database if it doesn't exist
     const dbName = config.db.name;
@@ -142,13 +182,29 @@ async function setupDatabase() {
     // Switch to the database
     await sequelize.query(`USE \`${dbName}\``);
 
-    console.log('Creating tables...');
-    await sequelize.query(createTablesSQL);
-    console.log('Tables created successfully!');   
+    console.log("Creating tables...");
+
+    // One statement per query. mysql2 opens the connection with
+    // multipleStatements off, so handing it the whole script at once fails on
+    // everything after the first CREATE TABLE — the tables that survived were
+    // made before this script grew past one statement.
+    for (const statement of splitStatements(createTablesSQL)) {
+      await sequelize.query(statement);
+    }
+    console.log("Tables created successfully!");
+
+    // Catches up databases that were created before these columns existed.
+    console.log("Checking for missing columns...");
+    await addColumnIfMissing(
+      "User",
+      "Role",
+      "ENUM('customer', 'admin') NOT NULL DEFAULT 'customer' AFTER `GoogleId`",
+    );
+    console.log("Columns up to date.");
 
     process.exit(0);
   } catch (error) {
-    console.error('Error setting up database:', error.message);
+    console.error("Error setting up database:", error.message);
     console.error(error);
     process.exit(1);
   }

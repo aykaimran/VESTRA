@@ -35,7 +35,7 @@ const ProductVariants = sequelize.define(
   {
     tableName: "ProductVariants",
     timestamps: false,
-  }
+  },
 );
 
 export default ProductVariants;

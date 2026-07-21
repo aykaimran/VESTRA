@@ -4,6 +4,7 @@
  */
 
 import { Products, ProductVariants, ProductImage } from "../models/index.js";
+import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
 const VARIANT_INCLUDE = [
   {
@@ -35,10 +36,13 @@ const toCard = (row) => {
     description: product.Description,
     category: product.Category,
     price: Number(product.Price),
-    image: primaryImage?.Image_url ?? null,
+    image: toAbsoluteImageUrl(primaryImage?.Image_url),
     colour: primaryVariant?.colour ?? null,
     size: primaryVariant?.size ?? null,
-    stock: variants.reduce((total, variant) => total + (variant.StockQuantity ?? 0), 0),
+    stock: variants.reduce(
+      (total, variant) => total + (variant.StockQuantity ?? 0),
+      0,
+    ),
   };
 };
 
@@ -58,7 +62,9 @@ const toDetail = (row) => {
       size: variant.size,
       colour: variant.colour,
       stock: variant.StockQuantity ?? 0,
-      images: (variant.ProductImages ?? []).map((image) => image.Image_url),
+      images: (variant.ProductImages ?? []).map((image) =>
+        toAbsoluteImageUrl(image.Image_url),
+      ),
     })),
   };
 };

@@ -4,7 +4,12 @@
  * folder. Safe to re-run — it reconciles, all in one transaction.
  */
 
-import { sequelize, Products, ProductVariants, ProductImage } from "../models/index.js";
+import {
+  sequelize,
+  Products,
+  ProductVariants,
+  ProductImage,
+} from "../models/index.js";
 import config from "../config/config.js";
 
 const IMAGE_BASE_URL = config.seed.imageBaseUrl;
@@ -29,7 +34,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Unstitched", colour: "Ivory", stock: 12, images: ["2_piece_suits.jpeg"] },
+      {
+        size: "Unstitched",
+        colour: "Ivory",
+        stock: 12,
+        images: ["2_piece_suits.jpeg"],
+      },
     ],
   },
   {
@@ -45,7 +55,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Unstitched", colour: "Beige", stock: 8, images: ["banarsi_jaldar_suit.jpeg"] },
+      {
+        size: "Unstitched",
+        colour: "Beige",
+        stock: 8,
+        images: ["banarsi_jaldar_suit.jpeg"],
+      },
     ],
   },
   {
@@ -121,7 +136,12 @@ const PRODUCTS = [
       care: "Machine wash cold, gentle cycle",
     },
     variants: [
-      { size: "Unstitched", colour: "Lilac", stock: 15, images: ["floral_cotton_bgp0556mt.jpeg"] },
+      {
+        size: "Unstitched",
+        colour: "Lilac",
+        stock: 15,
+        images: ["floral_cotton_bgp0556mt.jpeg"],
+      },
     ],
   },
   {
@@ -137,7 +157,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Unstitched", colour: "Beige", stock: 10, images: ["kurti.jpeg"] },
+      {
+        size: "Unstitched",
+        colour: "Beige",
+        stock: 10,
+        images: ["kurti.jpeg"],
+      },
     ],
   },
 
@@ -158,9 +183,24 @@ const PRODUCTS = [
     // three share the one photograph because they are the same garment cut to
     // different measurements — nothing about the picture changes with size.
     variants: [
-      { size: "S", colour: "Coral Pink", stock: 4, images: ["3_piece_suits.jpeg"] },
-      { size: "M", colour: "Coral Pink", stock: 9, images: ["3_piece_suits.jpeg"] },
-      { size: "L", colour: "Coral Pink", stock: 0, images: ["3_piece_suits.jpeg"] },
+      {
+        size: "S",
+        colour: "Coral Pink",
+        stock: 4,
+        images: ["3_piece_suits.jpeg"],
+      },
+      {
+        size: "M",
+        colour: "Coral Pink",
+        stock: 9,
+        images: ["3_piece_suits.jpeg"],
+      },
+      {
+        size: "L",
+        colour: "Coral Pink",
+        stock: 0,
+        images: ["3_piece_suits.jpeg"],
+      },
     ],
   },
   {
@@ -178,9 +218,24 @@ const PRODUCTS = [
     // S is out of stock, which is what makes the detail page open on M rather
     // than on the first variant it is handed.
     variants: [
-      { size: "S", colour: "Royal Blue", stock: 0, images: ["unstitched_suits.jpeg"] },
-      { size: "M", colour: "Royal Blue", stock: 5, images: ["unstitched_suits.jpeg"] },
-      { size: "L", colour: "Royal Blue", stock: 3, images: ["unstitched_suits.jpeg"] },
+      {
+        size: "S",
+        colour: "Royal Blue",
+        stock: 0,
+        images: ["unstitched_suits.jpeg"],
+      },
+      {
+        size: "M",
+        colour: "Royal Blue",
+        stock: 5,
+        images: ["unstitched_suits.jpeg"],
+      },
+      {
+        size: "L",
+        colour: "Royal Blue",
+        stock: 3,
+        images: ["unstitched_suits.jpeg"],
+      },
     ],
   },
 
@@ -197,7 +252,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Free Size", colour: "Navy Blue", stock: 14, images: ["bandhani_dupatta.jpeg"] },
+      {
+        size: "Free Size",
+        colour: "Navy Blue",
+        stock: 14,
+        images: ["bandhani_dupatta.jpeg"],
+      },
     ],
   },
   {
@@ -212,7 +272,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Free Size", colour: "Teal", stock: 11, images: ["buti_dupatta.jpeg"] },
+      {
+        size: "Free Size",
+        colour: "Teal",
+        stock: 11,
+        images: ["buti_dupatta.jpeg"],
+      },
     ],
   },
   {
@@ -227,7 +292,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Free Size", colour: "Sage Green", stock: 9, images: ["dupatta.jpeg"] },
+      {
+        size: "Free Size",
+        colour: "Sage Green",
+        stock: 9,
+        images: ["dupatta.jpeg"],
+      },
     ],
   },
   {
@@ -242,7 +312,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Free Size", colour: "Ivory", stock: 8, images: ["embroidered_dupatta.jpeg"] },
+      {
+        size: "Free Size",
+        colour: "Ivory",
+        stock: 8,
+        images: ["embroidered_dupatta.jpeg"],
+      },
     ],
   },
   {
@@ -257,7 +332,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Free Size", colour: "Orange", stock: 10, images: ["jaal_dupatta.jpeg"] },
+      {
+        size: "Free Size",
+        colour: "Orange",
+        stock: 10,
+        images: ["jaal_dupatta.jpeg"],
+      },
     ],
   },
 
@@ -275,7 +355,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Free Size", colour: "Royal Blue", stock: 4, images: ["bandhani.jpeg"] },
+      {
+        size: "Free Size",
+        colour: "Royal Blue",
+        stock: 4,
+        images: ["bandhani.jpeg"],
+      },
     ],
   },
   {
@@ -291,7 +376,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Free Size", colour: "Ivory", stock: 5, images: ["embroidered_saree.jpeg"] },
+      {
+        size: "Free Size",
+        colour: "Ivory",
+        stock: 5,
+        images: ["embroidered_saree.jpeg"],
+      },
     ],
   },
   {
@@ -357,7 +447,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Per Metre", colour: "Teal", stock: 25, images: ["cut_piece.jpeg"] },
+      {
+        size: "Per Metre",
+        colour: "Teal",
+        stock: 25,
+        images: ["cut_piece.jpeg"],
+      },
     ],
   },
   {
@@ -373,7 +468,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Per Metre", colour: "Ivory", stock: 18, images: ["embroidered.jpeg"] },
+      {
+        size: "Per Metre",
+        colour: "Ivory",
+        stock: 18,
+        images: ["embroidered.jpeg"],
+      },
     ],
   },
   {
@@ -389,7 +489,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Per Metre", colour: "Turquoise", stock: 22, images: ["jaal.jpeg"] },
+      {
+        size: "Per Metre",
+        colour: "Turquoise",
+        stock: 22,
+        images: ["jaal.jpeg"],
+      },
     ],
   },
   {
@@ -405,7 +510,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Per Metre", colour: "Gold", stock: 30, images: ["loose_fabric.jpeg"] },
+      {
+        size: "Per Metre",
+        colour: "Gold",
+        stock: 30,
+        images: ["loose_fabric.jpeg"],
+      },
     ],
   },
   {
@@ -421,7 +531,12 @@ const PRODUCTS = [
       care: "Dry clean only",
     },
     variants: [
-      { size: "Per Metre", colour: "Ivory", stock: 26, images: ["mukesh.jpeg"] },
+      {
+        size: "Per Metre",
+        colour: "Ivory",
+        stock: 26,
+        images: ["mukesh.jpeg"],
+      },
     ],
   },
   {
@@ -450,7 +565,7 @@ async function insertVariant(productId, variant, transaction) {
       colour: variant.colour,
       StockQuantity: variant.stock,
     },
-    { transaction }
+    { transaction },
   );
 
   await ProductImage.bulkCreate(
@@ -459,14 +574,17 @@ async function insertVariant(productId, variant, transaction) {
       Image_url: `${IMAGE_BASE_URL}/${file}`,
       display_order: index,
     })),
-    { transaction }
+    { transaction },
   );
 
   return row;
 }
 
 async function upsertProduct(entry, transaction) {
-  let product = await Products.findOne({ where: { Name: entry.name }, transaction });
+  let product = await Products.findOne({
+    where: { Name: entry.name },
+    transaction,
+  });
   const created = !product;
 
   if (!product) {
@@ -479,14 +597,18 @@ async function upsertProduct(entry, transaction) {
         count: 0, // set from the variants' actual stock below
         details: entry.details,
       },
-      { transaction }
+      { transaction },
     );
   }
 
   let addedVariants = 0;
   for (const variant of entry.variants) {
     const existing = await ProductVariants.findOne({
-      where: { ProductId: product.Id, size: variant.size, colour: variant.colour },
+      where: {
+        ProductId: product.Id,
+        size: variant.size,
+        colour: variant.colour,
+      },
       transaction,
     });
     if (existing) continue;
@@ -515,25 +637,27 @@ async function seedProducts() {
   const overLimit = PRODUCTS.flatMap((entry) =>
     entry.variants
       .filter((variant) => variant.images.length > 5)
-      .map((variant) => `${entry.name} (${variant.colour} / ${variant.size})`)
+      .map((variant) => `${entry.name} (${variant.colour} / ${variant.size})`),
   );
   if (overLimit.length > 0) {
     console.error(
       `These variants have more than 5 images, which display_order does not allow: ${overLimit.join(
-        ", "
-      )}`
+        ", ",
+      )}`,
     );
     process.exit(1);
   }
 
   // A product listed in both PRODUCTS and RETIRED would be deleted and then
   // reinserted on every run, which is never what anyone means.
-  const contradictory = PRODUCTS.filter((entry) => RETIRED.includes(entry.name));
+  const contradictory = PRODUCTS.filter((entry) =>
+    RETIRED.includes(entry.name),
+  );
   if (contradictory.length > 0) {
     console.error(
       `These products are in both PRODUCTS and RETIRED: ${contradictory
         .map((entry) => entry.name)
-        .join(", ")}`
+        .join(", ")}`,
     );
     process.exit(1);
   }
@@ -560,7 +684,10 @@ async function seedProducts() {
     // Retire first: a product being removed frees its name, so a replacement in
     // PRODUCTS could reuse it in the same run.
     for (const name of RETIRED) {
-      const existing = await Products.findOne({ where: { Name: name }, transaction });
+      const existing = await Products.findOne({
+        where: { Name: name },
+        transaction,
+      });
       if (!existing) continue;
 
       await existing.destroy({ transaction });
@@ -569,15 +696,20 @@ async function seedProducts() {
     }
 
     for (const entry of PRODUCTS) {
-      const { product, created, addedVariants } = await upsertProduct(entry, transaction);
+      const { product, created, addedVariants } = await upsertProduct(
+        entry,
+        transaction,
+      );
 
       if (created) {
         console.log(
-          `  insert  ${entry.name} (Id ${product.Id}, ${addedVariants} variant(s))`
+          `  insert  ${entry.name} (Id ${product.Id}, ${addedVariants} variant(s))`,
         );
         inserted += 1;
       } else if (addedVariants > 0) {
-        console.log(`  variant ${entry.name} (Id ${product.Id}, +${addedVariants})`);
+        console.log(
+          `  variant ${entry.name} (Id ${product.Id}, +${addedVariants})`,
+        );
       } else {
         unchanged += 1;
       }
@@ -587,12 +719,15 @@ async function seedProducts() {
     await transaction.commit();
     console.log(
       `\nDone. Inserted ${inserted} product(s), retired ${retired}, ` +
-      `added ${variantsAdded} variant(s), left ${unchanged} product(s) unchanged.`
+        `added ${variantsAdded} variant(s), left ${unchanged} product(s) unchanged.`,
     );
     process.exit(0);
   } catch (error) {
     await transaction.rollback();
-    console.error("Error seeding products (nothing was written):", error.message);
+    console.error(
+      "Error seeding products (nothing was written):",
+      error.message,
+    );
     console.error(error);
     process.exit(1);
   }

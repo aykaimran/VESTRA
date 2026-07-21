@@ -4,21 +4,21 @@
  * without the two modules importing each other.
  */
 
-import { STORAGE_KEYS } from '../config'
+import { STORAGE_KEYS } from "../config";
 
-const TOKEN_KEY = STORAGE_KEYS.token
+const TOKEN_KEY = STORAGE_KEYS.token;
 
 export function getToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY)
+    return localStorage.getItem(TOKEN_KEY);
   } catch {
-    return null
+    return null;
   }
 }
 
 export function setToken(token) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
-  } catch { }
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {}
 }

@@ -259,7 +259,12 @@ router.post("/", requireAuth, validate(checkoutSchema), createOrder);
  *       500:
  *         description: Internal server error
  */
-router.get("/:id", requireAuth, validate(orderIdSchema, "params"), getOrderById);
+router.get(
+  "/:id",
+  requireAuth,
+  validate(orderIdSchema, "params"),
+  getOrderById,
+);
 
 /**
  * @swagger
@@ -326,6 +331,11 @@ router.get("/:id", requireAuth, validate(orderIdSchema, "params"), getOrderById)
  *       500:
  *         description: Internal server error
  */
-router.patch("/:id/cancel", requireAuth, validate(orderIdSchema, "params"), cancelOrder);
+router.patch(
+  "/:id/cancel",
+  requireAuth,
+  validate(orderIdSchema, "params"),
+  cancelOrder,
+);
 
 export default router;

@@ -1,5 +1,8 @@
 node_modules/
 
+# Written by the logger when the db scripts run
+logs/
+
 # Local env files — .env.example stays tracked as the template
 .env
 .env.*

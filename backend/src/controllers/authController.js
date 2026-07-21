@@ -30,7 +30,8 @@ const SALT_ROUNDS = 10;
  */
 export const signup = async (req, res) => {
   try {
-    const { name, email, password, phone, address, city, state, postalCode } = req.body;
+    const { name, email, password, phone, address, city, state, postalCode } =
+      req.body;
 
     const existingUser = await User.findOne({ where: { Email: email } });
 
@@ -49,6 +50,7 @@ export const signup = async (req, res) => {
       City: city || null,
       State: state || null,
       "Postal Code": postalCode || null,
+      Role: "customer",
     });
 
     res.status(201).json({
@@ -57,6 +59,7 @@ export const signup = async (req, res) => {
         id: created.Id,
         name,
         email,
+        role: created.Role,
         phone: phone || null,
         address: address || null,
         city: city || null,
@@ -64,7 +67,6 @@ export const signup = async (req, res) => {
         postalCode: postalCode || null,
       },
     });
-
   } catch (error) {
     console.error("Signup error:", error);
     res.status(500).json({ message: "Internal server error" });
@@ -102,9 +104,8 @@ export const login = async (req, res) => {
     res.json({
       message: "Login successful",
       token: signToken(user),
-      user: userWithoutPassword
+      user: userWithoutPassword,
     });
-
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ message: "Internal server error" });
@@ -132,7 +133,6 @@ export const me = async (req, res) => {
       return res.status(401).json({ message: "Account no longer exists" });
     }
     res.json({ user });
-
   } catch (error) {
     console.error("Fetch profile error:", error);
     res.status(500).json({ message: "Internal server error" });

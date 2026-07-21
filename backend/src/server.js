@@ -4,10 +4,12 @@
  * Verifies the database connection before binding the HTTP port.
  */
 
+import path from "node:path";
 
 import express from "express";
 import cors from "cors";
 import router from "./routes/router.js";
+import errorHandler from "./middleware/errorHandler.js";
 import config from "./config/config.js";
 import { sequelize } from "./models/index.js";
 
@@ -16,7 +18,15 @@ const app = express();
 app.use(cors({ origin: config.server.clientOrigin }));
 app.use(express.json());
 
+app.use(
+  config.uploads.route,
+  express.static(path.join(config.uploads.dir, "clothes"), {
+    maxAge: "7d",
+  }),
+);
+
 app.use(router);
+app.use(errorHandler);
 
 const PORT = config.server.port;
 

@@ -4,7 +4,15 @@
  * signed-in user's id.
  */
 
-import { User, Orders, OrderItems, Products, ProductVariants, ProductImage } from "../models/index.js";
+import {
+  User,
+  Orders,
+  OrderItems,
+  Products,
+  ProductVariants,
+  ProductImage,
+} from "../models/index.js";
+import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
@@ -20,13 +28,20 @@ const HISTORY_INCLUDE = [
       {
         model: ProductVariants,
         attributes: ["Id", "size", "colour"],
-        include: [{ model: ProductImage, attributes: ["Image_url", "display_order"] }],
+        include: [
+          { model: ProductImage, attributes: ["Image_url", "display_order"] },
+        ],
       },
     ],
   },
 ];
 
-const primaryImage = (variant) => [...(variant?.ProductImages ?? [])].sort((a, b) => a.display_order - b.display_order)[0]?.Image_url ?? null;
+const primaryImage = (variant) =>
+  toAbsoluteImageUrl(
+    [...(variant?.ProductImages ?? [])].sort(
+      (a, b) => a.display_order - b.display_order,
+    )[0]?.Image_url,
+  );
 
 const toHistoryOrder = (row) => {
   const order = row.toJSON();
@@ -62,7 +77,14 @@ export const getLastOrder = async (req, res) => {
     const order = await Orders.findOne({
       where: { UserId: req.user.id },
       order: [["Id", "DESC"]],
-      attributes: ["OrderNo", "Address", "City", "State", "Postal Code", "details"],
+      attributes: [
+        "OrderNo",
+        "Address",
+        "City",
+        "State",
+        "Postal Code",
+        "details",
+      ],
     });
 
     if (!order) return res.json({ order: null });
@@ -99,24 +121,39 @@ export const createOrder = async (req, res) => {
       attributes: ["Id", "Name", "Price"],
     });
 
-    const variantById = new Map(variants.map((variant) => [variant.Id, variant])); //hashmaps. fast lookup
-    const productById = new Map(products.map((product) => [product.Id, product]));
+    const variantById = new Map(
+      variants.map((variant) => [variant.Id, variant]),
+    ); //hashmaps. fast lookup
+    const productById = new Map(
+      products.map((product) => [product.Id, product]),
+    );
 
     const lines = items.map((item) => {
       const variant = variantById.get(item.variantId);
       const product = variant && productById.get(variant.ProductId);
 
-      if (!product) throw fail(409, "An item in your cart is no longer available");
+      if (!product)
+        throw fail(409, "An item in your cart is no longer available");
       if (variant.StockQuantity < item.quantity) {
         throw fail(
           409,
-          variant.StockQuantity === 0 ? `${product.Name} is out of stock` : `Only ${variant.StockQuantity} left of ${product.Name}`
+          variant.StockQuantity === 0
+            ? `${product.Name} is out of stock`
+            : `Only ${variant.StockQuantity} left of ${product.Name}`,
         );
       }
-      return { variant, product, quantity: item.quantity, price: Number(product.Price) };
+      return {
+        variant,
+        product,
+        quantity: item.quantity,
+        price: Number(product.Price),
+      };
     });
 
-    const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+    const total = lines.reduce(
+      (sum, line) => sum + line.price * line.quantity,
+      0,
+    );
     const order = await Orders.create({
       UserId: user.Id,
       OrderNo: generateOrderNo(),
@@ -136,7 +173,7 @@ export const createOrder = async (req, res) => {
         VariantId: line.variant.Id,
         Quantity: line.quantity,
         Price: line.price,
-      }))
+      })),
     );
 
     for (const line of lines) {
@@ -169,7 +206,6 @@ export const createOrder = async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 };
-
 
 export const getOrders = async (req, res) => {
   try {
@@ -210,7 +246,8 @@ export const cancelOrder = async (req, res) => {
     });
 
     if (!order) throw fail(404, "Order not found");
-    if (order.Status === "cancelled") throw fail(409, "This order is already cancelled");
+    if (order.Status === "cancelled")
+      throw fail(409, "This order is already cancelled");
     if (!CANCELLABLE.has(order.Status)) {
       throw fail(409, `A ${order.Status} order cannot be cancelled`);
     }

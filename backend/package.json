@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "db:setup": "node src/scripts/setup-database.js",
-    "db:seed": "node src/scripts/seed-products.js"
+    "db:seed": "node src/scripts/seed-products.js",
+    "db:make-admin": "node src/scripts/make-admin.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -17,6 +18,7 @@
     "express": "^4.19.2",
     "joi": "^18.2.3",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.2.0",
     "mysql2": "^3.23.0",
     "sequelize": "^6.37.8",
     "swagger-jsdoc": "^6.3.0",

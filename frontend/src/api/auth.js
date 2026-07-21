@@ -4,18 +4,18 @@
  * still have one auth module to import from.
  */
 
-import api from './axios'
+import api, { PUBLIC } from "./axios";
 
-export { getToken, setToken } from './token' //export used to prevent circular dependency between auth.js and token.js
+export { getToken, setToken } from "./token"; //export used to prevent circular dependency between auth.js and token.js
 
 export function signup({ name, email, password }) {
-  return api.post('/api/auth/signup', { name, email, password })
+  return api.post("/api/auth/signup", { name, email, password }, PUBLIC);
 }
 
 export function login({ email, password }) {
-  return api.post('/api/auth/login', { email, password })
+  return api.post("/api/auth/login", { email, password }, PUBLIC);
 }
 
 export function me() {
-  return api.get('/api/auth/me', { requireAuth: true })
+  return api.get("/api/auth/me");
 }

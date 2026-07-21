@@ -52,6 +52,11 @@ const User = sequelize.define(
       type: DataTypes.STRING(255),
       allowNull: true,
     },
+    Role: {
+      type: DataTypes.ENUM("customer", "admin"),
+      allowNull: false,
+      defaultValue: "customer",
+    },
     details: {
       type: DataTypes.JSON,
       allowNull: true,
@@ -60,7 +65,7 @@ const User = sequelize.define(
   {
     tableName: "User",
     timestamps: false,
-  }
+  },
 );
 
 export default User;

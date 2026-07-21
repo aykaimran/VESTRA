@@ -3,12 +3,12 @@
  * Fetched by id so the page survives a refresh or a pasted link.
  */
 
-import { useEffect, useState, useRef } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-import { fetchOrder, cancelOrder } from '../api/orders'
-import { formatPrice, formatDate } from '../utils/format'
-import StatusBadge from './OrderStatus'
+import { useEffect, useState, useRef } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { fetchOrder, cancelOrder } from "../api/orders";
+import { formatPrice, formatDate } from "../utils/format";
+import StatusBadge from "./OrderStatus";
 
 function PageSkeleton() {
   return (
@@ -16,7 +16,7 @@ function PageSkeleton() {
       <div className="h-8 w-1/3 rounded bg-stone/80 animate-pulse" />
       <div className="h-64 rounded-2xl border border-white/10 bg-stone/60 animate-pulse" />
     </div>
-  )
+  );
 }
 
 function OrderLine({ item }) {
@@ -27,7 +27,11 @@ function OrderLine({ item }) {
         className="h-32 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-stone/60 shadow-lg shadow-ink/20"
       >
         {item.image ? (
-          <img src={item.image} alt={item.name} className="h-full w-full object-cover transition-transform hover:scale-105 cursor-pointer" />
+          <img
+            src={item.image}
+            alt={item.name}
+            className="h-full w-full object-cover transition-transform hover:scale-105 cursor-pointer"
+          />
         ) : (
           <div className="flex h-full items-center justify-center text-[0.55rem] uppercase tracking-[0.15em] text-mist">
             No image
@@ -43,7 +47,7 @@ function OrderLine({ item }) {
           {item.name}
         </Link>
         <p className="mt-1.5 text-xs font-light text-mist/70">
-          {[item.colour, item.size].filter(Boolean).join(' · ')}
+          {[item.colour, item.size].filter(Boolean).join(" · ")}
         </p>
         <p className="mt-1.5 text-sm font-light text-sand">
           {formatPrice(item.price)}
@@ -55,23 +59,23 @@ function OrderLine({ item }) {
         {formatPrice(item.price * item.quantity)}
       </p>
     </li>
-  )
+  );
 }
 
 function CancelModal({ order, busy, onConfirm, onDismiss }) {
-  const dismissRef = useRef(null)
+  const dismissRef = useRef(null);
 
   useEffect(() => {
-    dismissRef.current?.focus()
-  }, [])
+    dismissRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === 'Escape') onDismiss()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onDismiss])
+      if (event.key === "Escape") onDismiss();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onDismiss]);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/80 px-4 backdrop-blur-md">
@@ -88,24 +92,47 @@ function CancelModal({ order, busy, onConfirm, onDismiss }) {
           aria-label="Close modal"
           className="absolute right-4 top-4 rounded-full p-1.5 text-mist/60 transition-all hover:bg-white/10 hover:text-cream hover:scale-110 cursor-pointer"
         >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         </button>
 
         {/* Icon */}
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 mb-6">
-          <svg className="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          <svg
+            className="h-8 w-8 text-red-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+            />
           </svg>
         </div>
 
-        <h2 id="cancel-order-title" className="text-center text-xl font-light text-cream">
+        <h2
+          id="cancel-order-title"
+          className="text-center text-xl font-light text-cream"
+        >
           Cancel this order?
         </h2>
         <p className="mt-2 text-center text-sm font-light text-mist/70 leading-relaxed">
-          Order <span className="text-cream/80">#{order.orderNo}</span> won&rsquo;t be sent.
-          This action cannot be undone.
+          Order <span className="text-cream/80">#{order.orderNo}</span>{" "}
+          won&rsquo;t be sent. This action cannot be undone.
         </p>
 
         <div className="mt-8 flex flex-col-reverse sm:flex-row gap-3">
@@ -124,55 +151,59 @@ function CancelModal({ order, busy, onConfirm, onDismiss }) {
             disabled={busy}
             className="flex-1 rounded-xl bg-red-500 px-6 py-3 text-sm font-medium tracking-wide text-white transition-all hover:bg-red-600 hover:shadow-lg hover:shadow-red-500/20 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
           >
-            {busy ? 'Cancelling…' : 'Yes, cancel it'}
+            {busy ? "Cancelling…" : "Yes, cancel it"}
           </button>
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export default function OrderDetail() {
-  const { id } = useParams()
-  const { user } = useAuth()
-  const [order, setOrder] = useState(null)
-  const [status, setStatus] = useState({ loading: true, error: '' })
-  const [showCancelModal, setShowCancelModal] = useState(false)
-  const [cancelling, setCancelling] = useState({ busy: false, error: '' })
+  const { id } = useParams();
+  const { user } = useAuth();
+  const [order, setOrder] = useState(null);
+  const [status, setStatus] = useState({ loading: true, error: "" });
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelling, setCancelling] = useState({ busy: false, error: "" });
 
   useEffect(() => {
-    let ignore = false
-    setStatus({ loading: true, error: '' })
+    let ignore = false;
+    setStatus({ loading: true, error: "" });
 
     fetchOrder(id)
       .then((data) => {
-        if (ignore) return
-        setOrder(data)
-        setStatus({ loading: false, error: '' })
+        if (ignore) return;
+        setOrder(data);
+        setStatus({ loading: false, error: "" });
       })
       .catch((err) => {
-        if (ignore) return
-        setStatus({ loading: false, error: err.message })
-      })
+        if (ignore) return;
+        setStatus({ loading: false, error: err.message });
+      });
 
     return () => {
-      ignore = true
-    }
-  }, [id])
+      ignore = true;
+    };
+  }, [id]);
 
   const handleCancel = async () => {
-    setCancelling({ busy: true, error: '' })
+    setCancelling({ busy: true, error: "" });
     try {
-      const cancelled = await cancelOrder(id)
-      setOrder((prev) => ({ ...prev, status: cancelled.status, canCancel: false }))
-      setShowCancelModal(false)
-      setCancelling({ busy: false, error: '' })
+      const cancelled = await cancelOrder(id);
+      setOrder((prev) => ({
+        ...prev,
+        status: cancelled.status,
+        canCancel: false,
+      }));
+      setShowCancelModal(false);
+      setCancelling({ busy: false, error: "" });
     } catch (err) {
-      setCancelling({ busy: false, error: err.message })
+      setCancelling({ busy: false, error: err.message });
     }
-  }
+  };
 
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace />;
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
@@ -215,7 +246,11 @@ export default function OrderDetail() {
                 <h2 className="text-xs font-medium uppercase tracking-wider text-mist/60 mb-4">
                   Items
                 </h2>
-                <ul className={order.items.length > 1 ? "divide-y divide-white/10" : ""}>
+                <ul
+                  className={
+                    order.items.length > 1 ? "divide-y divide-white/10" : ""
+                  }
+                >
                   {order.items.map((item) => (
                     <OrderLine key={item.id} item={item} />
                   ))}
@@ -237,7 +272,7 @@ export default function OrderDetail() {
                   Delivery address
                 </h2>
                 <address className="mt-4 text-sm font-light not-italic leading-relaxed text-sand">
-                  {[order.name, order.phone].filter(Boolean).join(' · ')}
+                  {[order.name, order.phone].filter(Boolean).join(" · ")}
                   {(order.name || order.phone) && <br />}
                   {order.address}
                   <br />
@@ -265,7 +300,7 @@ export default function OrderDetail() {
                   </p>
                 )}
 
-                {order.status === 'cancelled' && (
+                {order.status === "cancelled" && (
                   <p className="mt-4 text-xs font-light text-mist/60">
                     This order was cancelled. Nothing was charged.
                   </p>
@@ -286,5 +321,5 @@ export default function OrderDetail() {
         />
       )}
     </main>
-  )
+  );
 }

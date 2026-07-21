@@ -3,18 +3,20 @@
  * Navbar sits outside <Routes> so it renders on every page.
  */
 
-import { Routes, Route } from 'react-router-dom'
-import { Link } from 'react-router-dom'
-import Home from './components/Home'
-import Login from './components/Login'
-import Signup from './components/Signup'
-import Navbar from './components/Navbar'
-import ProductDetail from './components/ProductDetail'
-import Cart from './components/Cart'
-import Checkout from './components/Checkout'
-import Orders from './components/Orders'
-import OrderDetail from './components/OrderDetail'
-
+import { Routes, Route } from "react-router-dom";
+import { Link } from "react-router-dom";
+import Home from "./components/Home";
+import Login from "./components/Login";
+import Signup from "./components/Signup";
+import Navbar from "./components/Navbar";
+import ProductDetail from "./components/ProductDetail";
+import Cart from "./components/Cart";
+import Checkout from "./components/Checkout";
+import Orders from "./components/Orders";
+import OrderDetail from "./components/OrderDetail";
+import AdminRoute from "./components/AdminRoute";
+import AdminProducts from "./components/admin/AdminProducts";
+import AdminOrders from "./components/admin/AdminOrders";
 
 function NotFoundFallback() {
   return (
@@ -27,7 +29,7 @@ function NotFoundFallback() {
         </Link>
       </div>
     </div>
-  )
+  );
 }
 
 function App() {
@@ -43,10 +45,28 @@ function App() {
         <Route path="/orders/:id" element={<OrderDetail />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+
+        <Route
+          path="/admin/products"
+          element={
+            <AdminRoute>
+              <AdminProducts />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/orders"
+          element={
+            <AdminRoute>
+              <AdminOrders />
+            </AdminRoute>
+          }
+        />
+
         <Route path="*" element={<NotFoundFallback />} />
       </Routes>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

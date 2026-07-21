@@ -1,0 +1,47 @@
+/**
+ * The only place in the app that talks to the admin API.
+ * Every call here needs a token carrying the admin role — the interceptor
+ * attaches the token, the backend decides whether it is allowed.
+ */
+import api from "./axios";
+
+export const fetchStockOverview = () =>
+  api.get("/api/admin/products").then((data) => data.products ?? []);
+
+export const createProduct = (product) =>
+  api.post("/api/admin/products", product).then((data) => data.product);
+
+export const updateProduct = (id, changes) =>
+  api.patch(`/api/admin/products/${id}`, changes).then((data) => data.product);
+
+export const deleteProduct = (id) => api.delete(`/api/admin/products/${id}`);
+
+export const createVariant = (productId, variant) =>
+  api
+    .post(`/api/admin/products/${productId}/variants`, variant)
+    .then((data) => data.variant);
+
+export const fetchOrders = () =>
+  api.get("/api/admin/orders").then((data) => data.orders ?? []);
+
+export const updateOrderStatus = (id, status) =>
+  api
+    .patch(`/api/admin/orders/${id}/status`, { status })
+    .then((data) => data.order);
+
+export const updateStock = (variantId, change) =>
+  api
+    .patch(`/api/admin/variants/${variantId}/stock`, change)
+    .then((data) => data.variant);
+
+export const uploadVariantImage = ({ variantId, displayOrder, file }) => {
+  const formData = new FormData();
+  formData.append("image", file);
+  formData.append("variantId", variantId);
+  formData.append("displayOrder", displayOrder);
+  return api
+    .post("/api/admin/images", formData, {
+      headers: { "Content-Type": "multipart/form-data" }, //Divides the payload into multiple "parts" separated by boundary markers
+    })
+    .then((data) => data.image);
+};

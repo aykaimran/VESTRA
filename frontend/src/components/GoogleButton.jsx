@@ -3,7 +3,7 @@
  * Disabled for now: there is no OAuth flow behind it yet.
  */
 
-export default function GoogleButton({ label = 'Continue with Google' }) {
+export default function GoogleButton({ label = "Continue with Google" }) {
   return (
     <button
       type="button"
@@ -31,5 +31,5 @@ export default function GoogleButton({ label = 'Continue with Google' }) {
       </svg>
       {label}
     </button>
-  )
+  );
 }

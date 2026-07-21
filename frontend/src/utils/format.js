@@ -4,19 +4,20 @@
  * see LOCALE in config.js.
  */
 
-import { CURRENCY, LOCALE } from '../config'
+import { CURRENCY, LOCALE } from "../config";
 
 const priceFormatter = new Intl.NumberFormat(LOCALE, {
-  style: 'currency',
+  style: "currency",
   currency: CURRENCY,
-})
+});
 
-export const formatPrice = (value) => priceFormatter.format(value)
+export const formatPrice = (value) => priceFormatter.format(value);
 
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
-export const formatDate = (value) => (value ? dateFormatter.format(new Date(value)) : '')
+export const formatDate = (value) =>
+  value ? dateFormatter.format(new Date(value)) : "";

@@ -10,7 +10,7 @@ import { email } from "./shared/fields.js";
 
 export const signupSchema = Joi.object({
   name: Joi.string().trim().min(2).max(255).required().messages({
-    "string.min": "Full name must be at least {#limit} characters",  //limit is the min number of characters
+    "string.min": "Full name must be at least {#limit} characters", //limit is the min number of characters
     "string.empty": "Full name is required",
     "any.required": "Full name is required",
   }),

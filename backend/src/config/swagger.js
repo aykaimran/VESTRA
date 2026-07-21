@@ -31,7 +31,11 @@ const swaggerDefinition = {
         properties: {
           Id: { type: "integer", example: 1 },
           Name: { type: "string", example: "John Doe" },
-          Email: { type: "string", format: "email", example: "john@example.com" },
+          Email: {
+            type: "string",
+            format: "email",
+            example: "john@example.com",
+          },
           Phone: { type: "string", nullable: true, example: "+92 300 1234567" },
           Address: { type: "string", nullable: true, example: "12 Mall Road" },
           City: { type: "string", nullable: true, example: "Lahore" },
@@ -40,8 +44,16 @@ const swaggerDefinition = {
           GoogleId: {
             type: "string",
             nullable: true,
-            description: "Set only by an OAuth sign-up; always null today — the Google button is presentational.",
+            description:
+              "Set only by an OAuth sign-up; always null today — the Google button is presentational.",
             example: null,
+          },
+          Role: {
+            type: "string",
+            enum: ["customer", "admin"],
+            description:
+              "Everyone who signs up is a customer; the signup endpoint cannot set this. Promote with the db:make-admin script.",
+            example: "customer",
           },
           details: {
             type: "object",
@@ -57,7 +69,11 @@ const swaggerDefinition = {
         properties: {
           id: { type: "integer", example: 1 },
           name: { type: "string", example: "John Doe" },
-          email: { type: "string", format: "email", example: "john@example.com" },
+          email: {
+            type: "string",
+            format: "email",
+            example: "john@example.com",
+          },
           phone: { type: "string", nullable: true, example: "+92 300 1234567" },
           address: { type: "string", nullable: true, example: "12 Mall Road" },
           city: { type: "string", nullable: true, example: "Lahore" },
@@ -69,21 +85,26 @@ const swaggerDefinition = {
         type: "object",
         properties: {
           id: { type: "integer", example: 1 },
-          name: { type: "string", example: "Ivory Chanderi 2-Piece Unstitched Suit" },
+          name: {
+            type: "string",
+            example: "Ivory Chanderi 2-Piece Unstitched Suit",
+          },
           description: { type: "string", nullable: true },
           category: { type: "string", example: "Unstitched Suits" },
           price: { type: "number", description: "In PKR", example: 8500 },
           image: {
             type: "string",
             nullable: true,
-            description: "Primary image, root-relative; null if the product has none",
+            description:
+              "Primary image, root-relative; null if the product has none",
             example: "/clothes/2_piece_suits.jpeg",
           },
           colour: { type: "string", nullable: true, example: "Ivory" },
           size: { type: "string", nullable: true, example: "Unstitched" },
           stock: {
             type: "integer",
-            description: "Units available, summed across the product's variants",
+            description:
+              "Units available, summed across the product's variants",
             example: 12,
           },
         },
@@ -91,20 +112,27 @@ const swaggerDefinition = {
 
       ProductVariant: {
         type: "object",
-        description: "One buyable size/colour of a product, with its own stock and images",
+        description:
+          "One buyable size/colour of a product, with its own stock and images",
         properties: {
           id: { type: "integer", example: 1 },
           size: {
             type: "string",
             nullable: true,
-            description: "A garment size (S/M/L) or a unit of sale — 'Free Size', 'Per Metre', 'Unstitched'",
+            description:
+              "A garment size (S/M/L) or a unit of sale — 'Free Size', 'Per Metre', 'Unstitched'",
             example: "Unstitched",
           },
           colour: { type: "string", nullable: true, example: "Ivory" },
-          stock: { type: "integer", description: "Units available in this variant", example: 12 },
+          stock: {
+            type: "integer",
+            description: "Units available in this variant",
+            example: 12,
+          },
           images: {
             type: "array",
-            description: "Root-relative image paths, ordered — the first is the primary image. Empty if the variant has no photos.",
+            description:
+              "Root-relative image paths, ordered — the first is the primary image. Empty if the variant has no photos.",
             items: { type: "string", example: "/clothes/2_piece_suits.jpeg" },
           },
         },
@@ -117,18 +145,29 @@ const swaggerDefinition = {
           id: { type: "integer", example: 1 },
           orderNo: {
             type: "string",
-            description: "The customer-facing reference — show this, not the id",
+            description:
+              "The customer-facing reference — show this, not the id",
             example: "ORD-M8K2P1QW-4F7B2C",
           },
           total: {
             type: "number",
-            description: "In PKR, computed from the catalogue's prices — not from anything the client sent",
+            description:
+              "In PKR, computed from the catalogue's prices — not from anything the client sent",
             example: 17000,
           },
           status: {
             type: "string",
-            enum: ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "refunded"],
-            description: "Always `confirmed` on creation: there is no payment step to wait on.",
+            enum: [
+              "pending",
+              "confirmed",
+              "processing",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "refunded",
+            ],
+            description:
+              "Always `confirmed` on creation: there is no payment step to wait on.",
             example: "confirmed",
           },
         },
@@ -138,25 +177,35 @@ const swaggerDefinition = {
         type: "object",
         description: "One line of a placed order",
         properties: {
-          id: { type: "integer", description: "The OrderItems row's id", example: 1 },
-          productId: {
+          id: {
             type: "integer",
-            description: "Links back to the catalogue — the product may since have changed or sold out",
+            description: "The OrderItems row's id",
             example: 1,
           },
-          name: { type: "string", example: "Ivory Chanderi 2-Piece Unstitched Suit" },
+          productId: {
+            type: "integer",
+            description:
+              "Links back to the catalogue — the product may since have changed or sold out",
+            example: 1,
+          },
+          name: {
+            type: "string",
+            example: "Ivory Chanderi 2-Piece Unstitched Suit",
+          },
           size: { type: "string", nullable: true, example: "Unstitched" },
           colour: { type: "string", nullable: true, example: "Ivory" },
           image: {
             type: "string",
             nullable: true,
-            description: "The variant's primary image; null if it has none, or if the variant has since been deleted",
+            description:
+              "The variant's primary image; null if it has none, or if the variant has since been deleted",
             example: "/clothes/2_piece_suits.jpeg",
           },
           quantity: { type: "integer", example: 2 },
           price: {
             type: "number",
-            description: "The unit price paid, in PKR — captured at purchase, so it does not follow later repricing",
+            description:
+              "The unit price paid, in PKR — captured at purchase, so it does not follow later repricing",
             example: 8500,
           },
         },
@@ -164,18 +213,28 @@ const swaggerDefinition = {
 
       OrderHistoryEntry: {
         type: "object",
-        description: "A placed order with its items and delivery address, as the history endpoints report it",
+        description:
+          "A placed order with its items and delivery address, as the history endpoints report it",
         properties: {
           id: { type: "integer", example: 1 },
           orderNo: {
             type: "string",
-            description: "The customer-facing reference — show this, not the id",
+            description:
+              "The customer-facing reference — show this, not the id",
             example: "ORD-M8K2P1QW-4F7B2C",
           },
           total: { type: "number", description: "In PKR", example: 17000 },
           status: {
             type: "string",
-            enum: ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "refunded"],
+            enum: [
+              "pending",
+              "confirmed",
+              "processing",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "refunded",
+            ],
             example: "confirmed",
           },
           placedAt: {
@@ -192,10 +251,15 @@ const swaggerDefinition = {
           },
           name: {
             type: "string",
-            description: "Who the parcel was addressed to. Empty on an order that stored no name.",
+            description:
+              "Who the parcel was addressed to. Empty on an order that stored no name.",
             example: "John Doe",
           },
-          phone: { type: "string", description: "Empty if none was given", example: "+92 300 1234567" },
+          phone: {
+            type: "string",
+            description: "Empty if none was given",
+            example: "+92 300 1234567",
+          },
           address: { type: "string", example: "12 Mall Road" },
           city: { type: "string", example: "Lahore" },
           state: { type: "string", example: "Punjab" },
@@ -214,15 +278,21 @@ const swaggerDefinition = {
         properties: {
           orderNo: {
             type: "string",
-            description: "The order these details came from, so the offer can name it",
+            description:
+              "The order these details came from, so the offer can name it",
             example: "ORD-M8K2P1QW-4F7B2C",
           },
           name: {
             type: "string",
-            description: "Who the parcel was addressed to. Empty on an order that stored no name.",
+            description:
+              "Who the parcel was addressed to. Empty on an order that stored no name.",
             example: "John Doe",
           },
-          phone: { type: "string", description: "Empty if none was given", example: "+92 300 1234567" },
+          phone: {
+            type: "string",
+            description: "Empty if none was given",
+            example: "+92 300 1234567",
+          },
           address: { type: "string", example: "12 Mall Road" },
           city: { type: "string", example: "Lahore" },
           state: { type: "string", example: "Punjab" },
@@ -232,17 +302,22 @@ const swaggerDefinition = {
 
       ProductDetail: {
         type: "object",
-        description: "A product with its variants kept apart, for the detail page",
+        description:
+          "A product with its variants kept apart, for the detail page",
         properties: {
           id: { type: "integer", example: 1 },
-          name: { type: "string", example: "Ivory Chanderi 2-Piece Unstitched Suit" },
+          name: {
+            type: "string",
+            example: "Ivory Chanderi 2-Piece Unstitched Suit",
+          },
           description: { type: "string", nullable: true },
           category: { type: "string", example: "Unstitched Suits" },
           price: { type: "number", description: "In PKR", example: 8500 },
           details: {
             type: "object",
             nullable: true,
-            description: "Free-form JSON column — fabric, work, care, what's included. Keys vary by product.",
+            description:
+              "Free-form JSON column — fabric, work, care, what's included. Keys vary by product.",
             example: {
               fabric: "Chanderi",
               work: "Tonal thread embroidery",
@@ -256,8 +331,94 @@ const swaggerDefinition = {
           },
         },
       },
+
+      AdminImage: {
+        type: "object",
+        description: "One stored photo of a variant",
+        properties: {
+          id: { type: "integer", example: 1 },
+          variantId: { type: "integer", example: 1 },
+          url: {
+            type: "string",
+            description: "Absolute and ready to put in an <img src>",
+            example: "http://localhost:5000/clothes/2_piece_suits.jpeg",
+          },
+          displayOrder: {
+            type: "integer",
+            minimum: 0,
+            maximum: 4,
+            description:
+              "Position among the variant's photos; 0 shows first. At most one image per position.",
+            example: 0,
+          },
+        },
+      },
+
+      AdminVariant: {
+        type: "object",
+        description:
+          "A variant as the stock screen sees it — the level stock is actually counted at",
+        properties: {
+          id: { type: "integer", example: 1 },
+          productId: {
+            type: "integer",
+            description:
+              "Present on the stock-update response so the client knows which row to refresh",
+            example: 1,
+          },
+          size: { type: "string", nullable: true, example: "Unstitched" },
+          colour: { type: "string", nullable: true, example: "Ivory" },
+          stock: {
+            type: "integer",
+            description: "Units available in this variant",
+            example: 12,
+          },
+          images: {
+            type: "array",
+            items: { $ref: "#/components/schemas/AdminImage" },
+          },
+        },
+      },
+
+      AdminProduct: {
+        type: "object",
+        description:
+          "A product with its variants kept apart, for the stock screen",
+        properties: {
+          id: { type: "integer", example: 1 },
+          name: {
+            type: "string",
+            example: "Ivory Chanderi 2-Piece Unstitched Suit",
+          },
+          category: { type: "string", example: "Unstitched Suits" },
+          price: { type: "number", description: "In PKR", example: 8500 },
+          stock: {
+            type: "integer",
+            description:
+              "Summed across the variants below — a total to scan, not the number to edit",
+            example: 12,
+          },
+          variants: {
+            type: "array",
+            items: { $ref: "#/components/schemas/AdminVariant" },
+          },
+        },
+      },
     },
     responses: {
+      AdminOnly: {
+        description: "The token is valid but does not carry the admin role",
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                message: { type: "string", example: "Admin access required" },
+              },
+            },
+          },
+        },
+      },
       ValidationError: {
         description: "The request body failed validation",
         content: {
@@ -268,17 +429,23 @@ const swaggerDefinition = {
                 status: { type: "string", example: "fail" },
                 message: {
                   type: "string",
-                  description: "Every failure joined into one readable sentence",
-                  example: "Enter a valid email address. Password must be at least 8 characters",
+                  description:
+                    "Every failure joined into one readable sentence",
+                  example:
+                    "Enter a valid email address. Password must be at least 8 characters",
                 },
                 errors: {
                   type: "array",
-                  description: "The same failures, one entry per offending field",
+                  description:
+                    "The same failures, one entry per offending field",
                   items: {
                     type: "object",
                     properties: {
                       field: { type: "string", example: "email" },
-                      message: { type: "string", example: "Enter a valid email address" },
+                      message: {
+                        type: "string",
+                        example: "Enter a valid email address",
+                      },
                     },
                   },
                 },

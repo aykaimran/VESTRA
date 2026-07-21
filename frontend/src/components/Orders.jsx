@@ -3,36 +3,53 @@
  * The whole history arrives in one request and the tabs filter it client-side.
  */
 
-import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-import { fetchOrders } from '../api/orders'
-import { formatPrice, formatDate } from '../utils/format'
-import StatusBadge, { IN_PROGRESS } from './OrderStatus'
+import { useEffect, useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { fetchOrders } from "../api/orders";
+import { formatPrice, formatDate } from "../utils/format";
+import StatusBadge, { IN_PROGRESS } from "./OrderStatus";
 
 const TABS = [
-  { key: 'all', label: 'All', matches: () => true },
-  { key: 'active', label: 'In progress', matches: (order) => IN_PROGRESS.has(order.status) },
-  { key: 'delivered', label: 'Delivered', matches: (order) => order.status === 'delivered' },
-  { key: 'cancelled', label: 'Cancelled', matches: (order) => order.status === 'cancelled' || order.status === 'refunded' },
-]
+  { key: "all", label: "All", matches: () => true },
+  {
+    key: "active",
+    label: "In progress",
+    matches: (order) => IN_PROGRESS.has(order.status),
+  },
+  {
+    key: "delivered",
+    label: "Delivered",
+    matches: (order) => order.status === "delivered",
+  },
+  {
+    key: "cancelled",
+    label: "Cancelled",
+    matches: (order) =>
+      order.status === "cancelled" || order.status === "refunded",
+  },
+];
 
-const THUMBNAIL_LIMIT = 3
-const countItems = (order) => order.items.reduce((total, item) => total + item.quantity, 0)
+const THUMBNAIL_LIMIT = 3;
+const countItems = (order) =>
+  order.items.reduce((total, item) => total + item.quantity, 0);
 
 function ListSkeleton() {
   return (
     <div className="mt-6 space-y-4">
       {[0, 1, 2].map((row) => (
-        <div key={row} className="h-40 rounded-2xl border border-white/10 bg-stone/60 animate-pulse" />
+        <div
+          key={row}
+          className="h-40 rounded-2xl border border-white/10 bg-stone/60 animate-pulse"
+        />
       ))}
     </div>
-  )
+  );
 }
 
 function Thumbnails({ items }) {
-  const shown = items.slice(0, THUMBNAIL_LIMIT)
-  const hidden = items.length - shown.length
+  const shown = items.slice(0, THUMBNAIL_LIMIT);
+  const hidden = items.length - shown.length;
 
   return (
     <div className="flex items-center gap-3">
@@ -42,7 +59,11 @@ function Thumbnails({ items }) {
           className="h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60"
         >
           {item.image ? (
-            <img src={item.image} alt="" className="h-full w-full object-cover transition-transform hover:scale-105" />
+            <img
+              src={item.image}
+              alt=""
+              className="h-full w-full object-cover transition-transform hover:scale-105"
+            />
           ) : (
             <div className="flex h-full items-center justify-center text-[0.5rem] uppercase tracking-[0.15em] text-mist">
               No image
@@ -56,11 +77,11 @@ function Thumbnails({ items }) {
         </span>
       )}
     </div>
-  )
+  );
 }
 
 function OrderRow({ order }) {
-  const items = countItems(order)
+  const items = countItems(order);
 
   return (
     <li className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-lg shadow-ink/10 transition-all hover:bg-white/10 hover:shadow-xl">
@@ -68,7 +89,8 @@ function OrderRow({ order }) {
         <div>
           <p className="text-sm font-medium text-cream">#{order.orderNo}</p>
           <p className="mt-1 text-xs font-light text-mist/70">
-            {formatDate(order.placedAt)} · {items} {items === 1 ? 'item' : 'items'}
+            {formatDate(order.placedAt)} · {items}{" "}
+            {items === 1 ? "item" : "items"}
           </p>
         </div>
         <StatusBadge status={order.status} />
@@ -79,7 +101,9 @@ function OrderRow({ order }) {
 
         <div className="text-right">
           <p className="text-xs font-light text-mist/70">Total</p>
-          <p className="text-xl font-light tabular-nums text-cream">{formatPrice(order.total)}</p>
+          <p className="text-xl font-light tabular-nums text-cream">
+            {formatPrice(order.total)}
+          </p>
         </div>
       </div>
 
@@ -89,25 +113,47 @@ function OrderRow({ order }) {
           className="text-xs font-medium text-mist/60 transition-all hover:text-cream hover:scale-105 inline-flex items-center gap-1"
         >
           View details
-          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          <svg
+            className="h-3 w-3"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 5l7 7-7 7"
+            />
           </svg>
         </Link>
       </div>
     </li>
-  )
+  );
 }
 
 function NoOrders() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="rounded-full bg-white/5 p-6 mb-4">
-        <svg className="h-12 w-12 text-mist/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+        <svg
+          className="h-12 w-12 text-mist/40"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.5}
+            d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"
+          />
           <circle cx="12" cy="7" r="4" />
         </svg>
       </div>
-      <p className="text-sm font-light text-mist/70">You haven&rsquo;t placed an order yet.</p>
+      <p className="text-sm font-light text-mist/70">
+        You haven&rsquo;t placed an order yet.
+      </p>
       <Link
         to="/"
         className="mt-6 rounded-xl border border-cream/30 bg-transparent px-8 py-3 text-sm font-medium tracking-wide text-cream transition-all hover:bg-cream hover:text-ink hover:shadow-lg hover:shadow-cream/10 active:scale-95"
@@ -115,39 +161,39 @@ function NoOrders() {
         Browse the collection
       </Link>
     </div>
-  )
+  );
 }
 
 export default function Orders() {
-  const { user } = useAuth()
-  const [orders, setOrders] = useState([])
-  const [status, setStatus] = useState({ loading: true, error: '' })
-  const [tab, setTab] = useState('all')
+  const { user } = useAuth();
+  const [orders, setOrders] = useState([]);
+  const [status, setStatus] = useState({ loading: true, error: "" });
+  const [tab, setTab] = useState("all");
 
   useEffect(() => {
-    let ignore = false
-    setStatus({ loading: true, error: '' })
+    let ignore = false;
+    setStatus({ loading: true, error: "" });
 
     fetchOrders()
       .then((data) => {
-        if (ignore) return
-        setOrders(data)
-        setStatus({ loading: false, error: '' })
+        if (ignore) return;
+        setOrders(data);
+        setStatus({ loading: false, error: "" });
       })
       .catch((err) => {
-        if (ignore) return
-        setStatus({ loading: false, error: err.message })
-      })
+        if (ignore) return;
+        setStatus({ loading: false, error: err.message });
+      });
 
     return () => {
-      ignore = true
-    }
-  }, [])
+      ignore = true;
+    };
+  }, []);
 
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace />;
 
-  const active = TABS.find((entry) => entry.key === tab) ?? TABS[0]
-  const shown = orders.filter(active.matches)
+  const active = TABS.find((entry) => entry.key === tab) ?? TABS[0];
+  const shown = orders.filter(active.matches);
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
@@ -173,15 +219,17 @@ export default function Orders() {
           </p>
         )}
 
-        {!status.loading && !status.error && orders.length === 0 && <NoOrders />}
+        {!status.loading && !status.error && orders.length === 0 && (
+          <NoOrders />
+        )}
 
         {!status.loading && !status.error && orders.length > 0 && (
           <>
             {/* Tabs */}
             <div className="flex flex-wrap gap-2 mb-6">
               {TABS.map((entry) => {
-                const count = orders.filter(entry.matches).length
-                const isActive = entry.key === tab
+                const count = orders.filter(entry.matches).length;
+                const isActive = entry.key === tab;
 
                 return (
                   <button
@@ -189,17 +237,19 @@ export default function Orders() {
                     type="button"
                     onClick={() => setTab(entry.key)}
                     aria-pressed={isActive}
-                    className={`rounded-xl border px-5 py-2.5 text-sm font-medium transition-all ${isActive
-                        ? 'border-cream bg-cream text-ink shadow-lg shadow-cream/20'
-                        : 'border-white/15 text-sand hover:border-cream/40 hover:bg-white/5'
-                      }`}
+                    className={`rounded-xl border px-5 py-2.5 text-sm font-medium transition-all ${
+                      isActive
+                        ? "border-cream bg-cream text-ink shadow-lg shadow-cream/20"
+                        : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
+                    }`}
                   >
                     {entry.label}
-                    <span className={isActive ? 'text-ink/60' : 'text-mist/60'}>
-                      {' '}({count})
+                    <span className={isActive ? "text-ink/60" : "text-mist/60"}>
+                      {" "}
+                      ({count})
                     </span>
                   </button>
-                )
+                );
               })}
             </div>
 
@@ -221,5 +271,5 @@ export default function Orders() {
         )}
       </div>
     </main>
-  )
+  );
 }

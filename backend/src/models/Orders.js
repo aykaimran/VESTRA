@@ -36,7 +36,7 @@ const Orders = sequelize.define(
         "shipped",
         "delivered",
         "cancelled",
-        "refunded"
+        "refunded",
       ),
       allowNull: false,
     },
@@ -64,7 +64,7 @@ const Orders = sequelize.define(
   {
     tableName: "Orders",
     timestamps: true,
-  }
+  },
 );
 
 export default Orders;

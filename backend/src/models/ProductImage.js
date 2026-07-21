@@ -33,7 +33,7 @@ const ProductImage = sequelize.define(
   {
     tableName: "ProductImage",
     timestamps: false,
-  }
+  },
 );
 
 export default ProductImage;

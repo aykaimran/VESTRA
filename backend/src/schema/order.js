@@ -41,7 +41,7 @@ export const checkoutSchema = Joi.object({
       Joi.object({
         variantId: Joi.number().integer().positive().required(),
         quantity: Joi.number().integer().min(1).required(),
-      })
+      }),
     )
     .unique((a, b) => a.variantId === b.variantId)
     .required()

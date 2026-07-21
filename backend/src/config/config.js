@@ -5,51 +5,73 @@
  */
 
 import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const backendRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
 
-// Read and check up front: a missing JWT_SECRET must fail at boot, not at the
-// first login attempt.
 const jwtSecret = process.env.JWT_SECRET;
 
 if (!jwtSecret) {
-    throw new Error(
-        "JWT_SECRET is not set. Add it to backend/.env. see .env.example for how to generate one."
-    );
+  throw new Error(
+    "JWT_SECRET is not set. Add it to backend/.env. see .env.example for how to generate one.",
+  );
 }
 
 const config = {
-    server: {
-        port: Number(process.env.PORT) || 5000,
-        clientOrigin: process.env.CLIENT_ORIGIN || "*",
-    },
+  server: {
+    port: Number(process.env.PORT) || 5000,
+    clientOrigin: process.env.CLIENT_ORIGIN || "*",
+    publicUrl: (
+      process.env.PUBLIC_URL ||
+      `http://localhost:${Number(process.env.PORT) || 5000}`
+    ).replace(/\/$/, ""),
+  },
 
-    db: {
-        host: process.env.DB_HOST || "localhost",
-        port: Number(process.env.DB_PORT) || 3306,
-        name: process.env.DB_NAME || "ecommerce",
-        user: process.env.DB_USER || "root",
-        password: process.env.DB_PASSWORD || "",
-        dialect: "mysql",
-        pool: {
-            max: 10,
-            min: 0,
-            acquire: 30000, // ms to wait for a free connection before erroring
-            idle: 10000, // ms a connection may sit unused before being released
-        },
+  uploads: {
+    dir: process.env.UPLOADS_DIR
+      ? path.resolve(backendRoot, process.env.UPLOADS_DIR)
+      : path.join(backendRoot, "uploads"),
+    route: "/clothes",
+    maxFileSize: Number(process.env.UPLOAD_MAX_BYTES) || 5 * 1024 * 1024,
+    allowedTypes: {
+      "image/jpeg": ".jpeg",
+      "image/png": ".png",
+      "image/svg+xml": ".svg",
+      "image/webp": ".webp",
     },
+  },
 
-    jwt: {
-        expiresIn: "7d",
-        secret: jwtSecret,
+  db: {
+    host: process.env.DB_HOST || "localhost",
+    port: Number(process.env.DB_PORT) || 3306,
+    name: process.env.DB_NAME || "ecommerce",
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "",
+    dialect: "mysql",
+    pool: {
+      max: 10,
+      min: 0,
+      acquire: 30000, // ms to wait for a free connection before erroring
+      idle: 10000, // ms a connection may sit unused before being released
     },
+  },
 
-    seed: {
-        imageBaseUrl: (process.env.IMAGE_BASE_URL || "/clothes").replace(/\/$/, ""),
-    },
-    api: {
-        title: "VESTRA API",
-        version: "1.0.0",
-        description: "Authentication and catalogue API for VESTRA clothing brand",
-    },
+  jwt: {
+    expiresIn: "7d",
+    secret: jwtSecret,
+  },
+
+  seed: {
+    imageBaseUrl: (process.env.IMAGE_BASE_URL || "/clothes").replace(/\/$/, ""),
+  },
+  api: {
+    title: "VESTRA API",
+    version: "1.0.0",
+    description: "Authentication and catalogue API for VESTRA clothing brand",
+  },
 };
 
 export default config;

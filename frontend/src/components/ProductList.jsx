@@ -4,12 +4,12 @@
  * scroll restoration, because it is the part that knows when the grid is tall.
  */
 
-import { useEffect, useState } from 'react'
-import ProductCard from './ProductCard'
-import { getProducts } from '../api/products'
-import { useScrollMemory } from '../utils/useScrollMemory'
+import { useEffect, useState } from "react";
+import ProductCard from "./ProductCard";
+import { getProducts } from "../api/products";
+import { useScrollMemory } from "../utils/useScrollMemory";
 
-const SKELETON_COUNT = 8
+const SKELETON_COUNT = 8;
 
 function CardSkeleton() {
   return (
@@ -21,40 +21,38 @@ function CardSkeleton() {
         <div className="h-3 w-1/4 rounded bg-stone/80" />
       </div>
     </div>
-  )
+  );
 }
 
 export default function ProductList() {
-  const [products, setProducts] = useState([])
-  const [status, setStatus] = useState({ loading: true, error: '' })
-
-  // Waits for the fetch to settle: the skeletons are fewer than the real cards,
-  // so restoring while they are up would clamp the offset to a shorter page. The
-  // products and the loading flag land in the same commit, so this is already
-  // true by the time the cards have height.
-  useScrollMemory(!status.loading)
+  const [products, setProducts] = useState([]);
+  const [status, setStatus] = useState({ loading: true, error: "" });
+  useScrollMemory(!status.loading);
 
   useEffect(() => {
-    let ignore = false
+    let ignore = false;
 
     getProducts()
       .then((data) => {
-        if (ignore) return
-        setProducts(data)
-        setStatus({ loading: false, error: '' })
+        if (ignore) return;
+        setProducts(data);
+        setStatus({ loading: false, error: "" });
       })
       .catch((err) => {
-        if (ignore) return
-        setStatus({ loading: false, error: err.message })
-      })
+        if (ignore) return;
+        setStatus({ loading: false, error: err.message });
+      });
 
     return () => {
-      ignore = true
-    }
-  }, [])
+      ignore = true;
+    };
+  }, []);
 
   return (
-    <section id="shop" className="mx-auto max-w-7xl px-6 py-20 md:py-28 lg:px-10">
+    <section
+      id="shop"
+      className="mx-auto max-w-7xl px-6 py-20 md:py-28 lg:px-10"
+    >
       <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h2 className="mt-3 font-sans text-4xl font-extralight leading-none tracking-tight text-cream sm:text-5xl">
@@ -62,7 +60,8 @@ export default function ProductList() {
           </h2>
         </div>
         <p className="max-w-xs text-sm font-light leading-relaxed text-mist">
-          Hand-picked suits, sarees, dupattas and fabric from the best weavers and designers in Pakistan, curated for you.
+          Hand-picked suits, sarees, dupattas and fabric from the best weavers
+          and designers in Pakistan, curated for you.
         </p>
       </div>
 
@@ -76,10 +75,12 @@ export default function ProductList() {
       ) : (
         <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
           {status.loading
-            ? Array.from({ length: SKELETON_COUNT }, (_, i) => <CardSkeleton key={i} />)
+            ? Array.from({ length: SKELETON_COUNT }, (_, i) => (
+                <CardSkeleton key={i} />
+              ))
             : products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+                <ProductCard key={product.id} product={product} />
+              ))}
         </div>
       )}
 
@@ -89,5 +90,5 @@ export default function ProductList() {
         </p>
       )}
     </section>
-  )
+  );
 }

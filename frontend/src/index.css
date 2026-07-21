@@ -23,6 +23,37 @@
   --color-cream: #f5f3ee;
 }
 
+html:root {
+  --toastify-color-dark: var(--color-stone);
+  --toastify-text-color-dark: var(--color-cream);
+  --toastify-color-success: #34d399;
+  --toastify-color-error: #f87171;
+  --toastify-color-warning: #fbbf24;
+  --toastify-color-info: var(--color-sand);
+  --toastify-font-family: var(--font-sans);
+  --toastify-toast-min-height: 56px;
+  --toastify-toast-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+
+  --toastify-color-progress-dark: var(--color-sand);
+  --toastify-color-progress-light: var(--color-sand);
+}
+
+.Toastify__toast--success {
+  border-left: 3px solid var(--toastify-color-success);
+}
+
+.Toastify__toast--error {
+  border-left: 3px solid var(--toastify-color-error);
+}
+
+.Toastify__toast--warning {
+  border-left: 3px solid var(--toastify-color-warning);
+}
+
+.Toastify__toast--info {
+  border-left: 3px solid var(--toastify-color-info);
+}
+
 @keyframes hero-rise {
   from {
     opacity: 0;
@@ -86,6 +117,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  button {
+    cursor: pointer;
+  }
+
 
   /* Consistent, subtle focus ring on interactive elements */
   a:focus-visible,

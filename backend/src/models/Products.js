@@ -44,7 +44,7 @@ const Products = sequelize.define(
   {
     tableName: "Products",
     timestamps: false,
-  }
+  },
 );
 
 export default Products;

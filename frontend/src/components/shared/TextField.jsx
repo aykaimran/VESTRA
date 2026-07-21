@@ -3,12 +3,18 @@
  * wired together by `id`. Password fields get a show/hide eye toggle.
  */
 
-import { useState } from 'react'
+import { useState } from "react";
 
-export default function TextField({ id, label, type = 'text', error, ...props }) {
-  const isPassword = type === 'password'
-  const [visible, setVisible] = useState(false)
-  const inputType = isPassword && visible ? 'text' : type
+export default function TextField({
+  id,
+  label,
+  type = "text",
+  error,
+  ...props
+}) {
+  const isPassword = type === "password";
+  const [visible, setVisible] = useState(false);
+  const inputType = isPassword && visible ? "text" : type;
 
   return (
     <div>
@@ -22,19 +28,20 @@ export default function TextField({ id, label, type = 'text', error, ...props })
         <input
           id={id}
           type={inputType}
-          aria-invalid={error ? 'true' : undefined}
+          aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`w-full rounded-lg border bg-ink/60 px-4 py-3 text-sm text-cream placeholder-mist/70 transition-colors duration-200 focus:outline-none ${isPassword ? 'pr-11' : ''} ${error
-              ? 'border-red-400/70 focus:border-red-400'
-              : 'border-white/10 focus:border-sand/60'
-            }`}
+          className={`w-full rounded-lg border bg-ink/60 px-4 py-3 text-sm text-cream placeholder-mist/70 transition-colors duration-200 focus:outline-none ${isPassword ? "pr-11" : ""} ${
+            error
+              ? "border-red-400/70 focus:border-red-400"
+              : "border-white/10 focus:border-sand/60"
+          }`}
           {...props}
         />
         {isPassword && (
           <button
             type="button"
             onClick={() => setVisible((prev) => !prev)}
-            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-label={visible ? "Hide password" : "Show password"}
             aria-pressed={visible}
             className="absolute inset-y-0 right-0 flex items-center pr-3 text-mist transition-colors hover:text-cream focus:outline-none cursor-pointer"
           >
@@ -75,10 +82,13 @@ export default function TextField({ id, label, type = 'text', error, ...props })
         )}
       </div>
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-xs font-light text-red-400">
+        <p
+          id={`${id}-error`}
+          className="mt-1.5 text-xs font-light text-red-400"
+        >
           {error}
         </p>
       )}
     </div>
-  )
+  );
 }

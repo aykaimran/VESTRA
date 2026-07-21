@@ -21,11 +21,17 @@ Orders.hasMany(OrderItems, { foreignKey: "OrderId", onDelete: "CASCADE" });
 OrderItems.belongsTo(Orders, { foreignKey: "OrderId" });
 
 // Products (1) --- (N) ProductVariants   [ProductVariants.ProductId ON DELETE CASCADE]
-Products.hasMany(ProductVariants, { foreignKey: "ProductId", onDelete: "CASCADE" });
+Products.hasMany(ProductVariants, {
+  foreignKey: "ProductId",
+  onDelete: "CASCADE",
+});
 ProductVariants.belongsTo(Products, { foreignKey: "ProductId" });
 
 // ProductVariants (1) --- (N) ProductImage   [ProductImage.variantId ON DELETE CASCADE]
-ProductVariants.hasMany(ProductImage, { foreignKey: "variantId", onDelete: "CASCADE" });
+ProductVariants.hasMany(ProductImage, {
+  foreignKey: "variantId",
+  onDelete: "CASCADE",
+});
 ProductImage.belongsTo(ProductVariants, { foreignKey: "variantId" });
 
 // Products (1) --- (N) OrderItems   [OrderItems.ProductId — RESTRICT (default)]
@@ -33,7 +39,10 @@ Products.hasMany(OrderItems, { foreignKey: "ProductId" });
 OrderItems.belongsTo(Products, { foreignKey: "ProductId" });
 
 // ProductVariants (1) --- (N) OrderItems   [OrderItems.VariantId ON DELETE SET NULL]
-ProductVariants.hasMany(OrderItems, { foreignKey: "VariantId", onDelete: "SET NULL" });
+ProductVariants.hasMany(OrderItems, {
+  foreignKey: "VariantId",
+  onDelete: "SET NULL",
+});
 OrderItems.belongsTo(ProductVariants, { foreignKey: "VariantId" });
 
 export {

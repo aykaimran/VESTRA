@@ -3,68 +3,77 @@
  * to AuthContext before redirecting home.
  */
 
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import AuthLayout from '../layouts/AuthLayout'
-import TextField from './shared/TextField'
-import GoogleButton from './GoogleButton'
-import { login } from '../api/auth'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
-import { BRAND_NAME } from '../config'
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import AuthLayout from "../layouts/AuthLayout";
+import TextField from "./shared/TextField";
+import GoogleButton from "./GoogleButton";
+import { login } from "../api/auth";
+import { useAuth } from "../context/AuthContext";
+import { toast } from "react-toastify";
+import { BRAND_NAME } from "../config";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { login: setAuthUser } = useAuth()
-  const { toast } = useToast()
-  const from = typeof location.state?.from === 'string' && location.state.from.startsWith('/')
-    ? location.state.from : '/'
-  const [values, setValues] = useState({ identifier: '', password: '' })
-  const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState({ loading: false, error: '' })
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { login: setAuthUser } = useAuth();
+  const from =
+    typeof location.state?.from === "string" &&
+    location.state.from.startsWith("/")
+      ? location.state.from
+      : "/";
+  const [values, setValues] = useState({ identifier: "", password: "" });
+  const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState({ loading: false, error: "" });
 
   const validate = ({ identifier, password }) => {
-    const next = {}
-    if (!identifier.trim()) next.identifier = 'Email is required.'
+    const next = {};
+    if (!identifier.trim()) next.identifier = "Email is required.";
     else if (!EMAIL_REGEX.test(identifier.trim()))
-      next.identifier = 'Enter a valid email address.'
+      next.identifier = "Enter a valid email address.";
 
-    if (!password) next.password = 'Password is required.'
-    return next
-  }
+    if (!password) next.password = "Password is required.";
+    return next;
+  };
 
   const handleChange = (e) => {
-    const { id, value } = e.target
-    setValues((prev) => ({ ...prev, [id]: value }))
-    setErrors((prev) => (prev[id] ? { ...prev, [id]: undefined } : prev))
-    setStatus((prev) => (prev.error ? { ...prev, error: '' } : prev))
-  }
+    const { id, value } = e.target;
+    setValues((prev) => ({ ...prev, [id]: value }));
+    setErrors((prev) => (prev[id] ? { ...prev, [id]: undefined } : prev));
+    setStatus((prev) => (prev.error ? { ...prev, error: "" } : prev));
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    const next = validate(values)
-    setErrors(next)
-    if (Object.keys(next).length > 0) return
+    e.preventDefault();
+    const next = validate(values);
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
 
-    setStatus({ loading: true, error: '' })
+    setStatus({ loading: true, error: "" });
     try {
-      const data = await login({ email: values.identifier.trim(), password: values.password, })
-      setAuthUser(data.user, data.token)
-      setStatus({ loading: false, error: '' })
-      const firstName = data.user?.Name?.trim().split(' ')[0]
-      toast(firstName ? `Welcome back, ${firstName}.` : 'You are signed in.')
-      navigate(from, { replace: true })
+      const data = await login({
+        email: values.identifier.trim(),
+        password: values.password,
+      });
+      setAuthUser(data.user, data.token);
+      setStatus({ loading: false, error: "" });
+      const firstName = data.user?.Name?.trim().split(" ")[0];
+      toast.success(
+        firstName ? `Welcome back, ${firstName}.` : "You are signed in.",
+      );
+      navigate(from, { replace: true });
     } catch (err) {
-      setStatus({ loading: false, error: err.message })
+      setStatus({ loading: false, error: err.message });
     }
-  }
+  };
 
   return (
-    <AuthLayout title="Welcome back" subtitle={`Sign in to your ${BRAND_NAME} account`}>
+    <AuthLayout
+      title="Welcome back"
+      subtitle={`Sign in to your ${BRAND_NAME} account`}
+    >
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <TextField
           id="identifier"
@@ -112,7 +121,7 @@ export default function Login() {
           disabled={status.loading}
           className="w-full rounded-lg bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors duration-200 hover:bg-sand cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {status.loading ? 'Signing in…' : 'Login'}
+          {status.loading ? "Signing in…" : "Login"}
         </button>
       </form>
 
@@ -128,7 +137,7 @@ export default function Login() {
       <GoogleButton label="Sign in with Google" />
 
       <p className="mt-8 text-center text-sm font-light text-mist">
-        Don&apos;t have an account?{' '}
+        Don&apos;t have an account?{" "}
         <Link
           to="/signup"
           state={location.state}
@@ -138,5 +147,5 @@ export default function Login() {
         </Link>
       </p>
     </AuthLayout>
-  )
+  );
 }

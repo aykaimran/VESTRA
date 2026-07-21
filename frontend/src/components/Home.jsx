@@ -2,8 +2,8 @@
  * The landing page: the hero, then the product grid.
  */
 
-import Hero from './Hero'
-import ProductList from './ProductList'
+import Hero from "./Hero";
+import ProductList from "./ProductList";
 
 export default function Home() {
   return (
@@ -11,5 +11,5 @@ export default function Home() {
       <Hero />
       <ProductList />
     </main>
-  )
+  );
 }

@@ -38,7 +38,7 @@ const OrderItems = sequelize.define(
   {
     tableName: "OrderItems",
     timestamps: false,
-  }
+  },
 );
 
 export default OrderItems;

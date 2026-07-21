@@ -1,7 +1,6 @@
 /**
- * Route guard for endpoints that require a signed-in user: rejects with a 401
- * unless the request carries a valid `Authorization: Bearer <token>` header,
- * and on success attaches `req.user` = { id, email } from the token payload.
+ * Route guards. `requireAuth` rejects with a 401 unless the request carries a
+ * valid `Authorization: Bearer <token>` header, and on success attaches
  */
 
 import { verifyToken } from "../config/jwt.js";
@@ -15,10 +14,24 @@ export const requireAuth = (req, res, next) => {
 
   try {
     const payload = verifyToken(token);
-    req.user = { id: Number(payload.sub), email: payload.email };
+    req.user = {
+      id: Number(payload.sub),
+      email: payload.email,
+      role: payload.role ?? "customer",
+    };
     next();
   } catch (error) {
-    const message = error.name === "TokenExpiredError" ? "Session expired, please log in again" : "Invalid token";
+    const message =
+      error.name === "TokenExpiredError"
+        ? "Session expired, please log in again"
+        : "Invalid token";
     res.status(401).json({ message });
   }
+};
+
+export const requireAdmin = (req, res, next) => {
+  if (req.user?.role !== "admin") {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  next();
 };
