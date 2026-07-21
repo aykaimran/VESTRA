@@ -105,7 +105,7 @@ export const ORDER_STATUSES = [
   "refunded",
 ];
 
-export const STATS_RANGES = ["today", "7d", "30d", "90d", "1y"];
+export const STATS_RANGES = ["today", "7d", "30d"];
 
 export const statsRangeSchema = Joi.object({
   range: Joi.string()

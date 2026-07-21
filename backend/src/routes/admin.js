@@ -571,7 +571,7 @@ router.get("/orders", getOrders);
  *         required: false
  *         schema:
  *           type: string
- *           enum: [today, 7d, 30d, 90d, 1y]
+ *           enum: [today, 7d, 30d]
  *           default: 30d
  *         description: The window every scoped figure is measured over
  *     responses:

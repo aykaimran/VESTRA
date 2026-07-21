@@ -2,7 +2,8 @@
  * The admin order book, at /admin/orders. Every order placed, newest first,
  * with its status editable inline.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { fetchOrders, updateOrderStatus } from "../../api/admin";
 import { formatPrice, formatDate } from "../../utils/format";
 import { toast } from "react-toastify";
@@ -40,7 +41,9 @@ const TABS = [
 const GRID =
   "grid grid-cols-[2rem_minmax(0,1.3fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_5rem_7rem_8rem_9rem] items-center gap-3";
 
-function OrderRow({ order, expanded, onToggle, onStatusChange }) {
+const HIGHLIGHT_MS = 3000; // 3 seconds of blue ring after deep-linking to an order
+
+function OrderRow({ order, expanded, highlighted, onToggle, onStatusChange }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -59,7 +62,14 @@ function OrderRow({ order, expanded, onToggle, onStatusChange }) {
   };
 
   return (
-    <li className="border-b border-white/5 last:border-b-0">
+    <li
+      id={`order-${order.id}`}
+      className={`scroll-mt-24 border-b border-white/5 transition-shadow duration-500 last:border-b-0 ${
+        highlighted
+          ? "rounded-lg ring-2 ring-inset ring-sky-300/70"
+          : "ring-0 ring-transparent"
+      }`}
+    >
       <div
         className={`${GRID} px-3 py-3 transition-colors hover:bg-white/[0.03]`}
       >
@@ -205,6 +215,9 @@ export default function AdminOrders() {
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(() => new Set());
+  const [highlighted, setHighlighted] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focused = useRef(null);
 
   useEffect(() => {
     let ignore = false;
@@ -224,6 +237,30 @@ export default function AdminOrders() {
       ignore = true;
     };
   }, []);
+
+  useEffect(() => {
+    const wanted = Number(searchParams.get("order")); //get order id from url
+    if (!wanted || focused.current === wanted) return; //already focused on this order, do nothing
+    if (!orders.some((o) => o.id === wanted)) return; //order not found, do nothing
+
+    focused.current = wanted; //mark this order as focused so we don't focus it again on rerender
+    setExpanded((prev) => new Set(prev).add(wanted)); // expand the order row
+    setHighlighted(wanted);
+    setSearchParams({}, { replace: true }); //keep the deep link out of the history
+
+    const frame = requestAnimationFrame(() => //scrolling animation
+      document
+        .getElementById(`order-${wanted}`)// get the order row
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }), //scroll to the order row
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [orders, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (highlighted === null) return;
+    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS); //start timer when highlight change and set it null when it ends
+    return () => clearTimeout(timer);
+  }, [highlighted]);
 
   const toggle = (id) =>
     setExpanded((prev) => {
@@ -380,6 +417,7 @@ export default function AdminOrders() {
                     key={order.id}
                     order={order}
                     expanded={expanded.has(order.id)}
+              highlighted={highlighted === order.id}
                     onToggle={() => toggle(order.id)}
                     onStatusChange={applyStatus}
                   />

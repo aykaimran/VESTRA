@@ -4,6 +4,7 @@
  * sellers.
  */
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import AdminLayout from "../../layouts/AdminLayout";
 import { fetchStats } from "../../api/admin";
@@ -15,16 +16,12 @@ const RANGES = [
   { value: "today", label: "Today" },
   { value: "7d", label: "7 days" },
   { value: "30d", label: "30 days" },
-  { value: "90d", label: "90 days" },
-  { value: "1y", label: "1 year" },
 ];
 
 const RANGE_HINT = {
   today: "Today",
   "7d": "Last 7 days",
   "30d": "Last 30 days",
-  "90d": "Last 90 days",
-  "1y": "Last 12 months",
 };
 
 const ACCENT = {
@@ -159,24 +156,27 @@ function RecentOrders({ orders }) {
       ) : (
         <ul className="flex-1">
           {orders.map((order) => (
-            <li
-              key={order.id}
-              className="flex items-center justify-between gap-3 border-b border-white/5 px-5 py-3 last:border-b-0"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-light text-cream">
-                  {order.orderNo}
-                </p>
-                <p className="truncate text-xs font-light text-mist/60">
-                  {order.customerName}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <StatusBadge status={order.status} />
-                <span className="w-28 text-right text-sm font-light tabular-nums text-cream">
-                  {formatPrice(order.total)}
-                </span>
-              </div>
+            <li key={order.id} className="border-b border-white/5 last:border-b-0">
+              <Link
+                to={`/admin/orders?order=${order.id}`}
+                aria-label={`Open ${order.orderNo} in the order book`}
+                className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-light text-cream">
+                    {order.orderNo}
+                  </p>
+                  <p className="truncate text-xs font-light text-mist/60">
+                    {order.customerName}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <StatusBadge status={order.status} />
+                  <span className="w-28 text-right text-sm font-light tabular-nums text-cream">
+                    {formatPrice(order.total)}
+                  </span>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>

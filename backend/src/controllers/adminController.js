@@ -437,14 +437,11 @@ const RANGES = {
   today: { unit: "hour" },
   "7d": { unit: "day", days: 7 },
   "30d": { unit: "day", days: 30 },
-  "90d": { unit: "day", days: 90 },
-  "1y": { unit: "month", months: 12 },
 };
 
 const BUCKET_FORMAT = {
   hour: "%Y-%m-%d %H:00",
   day: "%Y-%m-%d",
-  month: "%Y-%m",
 };
 
 const TOTALS_SQL = `
@@ -502,14 +499,12 @@ const pad = (value) => String(value).padStart(2, "0");
 
 const bucketKey = (date, unit) => {
   const stamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
-  if (unit === "month") return stamp;
   if (unit === "day") return `${stamp}-${pad(date.getDate())}`;
   return `${stamp}-${pad(date.getDate())} ${pad(date.getHours())}:00`;
 };
 
 const advance = (date, unit) => {
-  if (unit === "month") date.setMonth(date.getMonth() + 1);
-  else if (unit === "day") date.setDate(date.getDate() + 1);
+  if (unit === "day") date.setDate(date.getDate() + 1);
   else date.setHours(date.getHours() + 1);
 };
 
@@ -518,11 +513,6 @@ const startOf = (range, now) => {
   start.setHours(0, 0, 0, 0);
 
   if (range === "today") return start;
-  if (RANGES[range].months) {
-    start.setDate(1);
-    start.setMonth(start.getMonth() - (RANGES[range].months - 1));
-    return start;
-  }
   start.setDate(start.getDate() - (RANGES[range].days - 1));
   return start;
 };
