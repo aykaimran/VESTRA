@@ -11,6 +11,7 @@ import { useCart } from "../context/CartContext";
 import { toast } from "react-toastify";
 import { BRAND_NAME } from "../config";
 import CartIcon from "./CartIcon";
+import AccountMenu from "./shared/AccountMenu";
 
 function CartLink({ count, onNavigate, className = "" }) {
   return (
@@ -111,7 +112,7 @@ function LogoutConfirm({ onConfirm, onDismiss }) {
 }
 export default function Navbar() {
   const navigate = useNavigate();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { count } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -160,23 +161,12 @@ export default function Navbar() {
                 Orders
               </NavLink>
             )}
-            {isAdmin && (
-              <NavLink
-                to="/admin/products"
-                className="px-3 py-2 text-sm font-light tracking-wide text-sand/90 transition-colors duration-200 hover:text-cream cursor-pointer"
-              >
-                Admin
-              </NavLink>
-            )}
             <CartLink count={count} />
             {user ? (
-              <button
-                type="button"
-                onClick={() => setConfirmingLogout(true)}
-                className="rounded-full border border-cream/80 px-5 py-2 text-sm font-medium tracking-wide text-cream transition-colors duration-200 hover:bg-cream hover:text-ink cursor-pointer"
-              >
-                Logout
-              </button>
+              <AccountMenu
+                user={user}
+                onLogout={() => setConfirmingLogout(true)}
+              />
             ) : (
               <>
                 <Link
@@ -197,6 +187,15 @@ export default function Navbar() {
 
           <div className="flex items-center gap-1 md:hidden">
             <CartLink count={count} onNavigate={() => setMenuOpen(false)} />
+            {user && (
+              <AccountMenu
+                user={user}
+                onLogout={() => {
+                  setMenuOpen(false);
+                  setConfirmingLogout(true);
+                }}
+              />
+            )}
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
@@ -243,45 +242,24 @@ export default function Navbar() {
                 </NavLink>
               </li>
             )}
-            {isAdmin && (
-              <li>
-                <NavLink
-                  to="/admin/products"
+            {!user && (
+              <li className="mt-3 flex gap-3 border-t border-white/10 pt-4">
+                <Link
+                  to="/login"
                   onClick={() => setMenuOpen(false)}
-                  className="block py-2 text-sm font-light tracking-wide text-sand/90 transition-colors hover:text-cream"
+                  className="flex-1 rounded-full border border-cream/40 py-2 text-center text-sm text-cream transition-colors hover:border-cream cursor-pointer"
                 >
-                  Admin
-                </NavLink>
-              </li>
-            )}
-            <li className="mt-3 flex gap-3 border-t border-white/10 pt-4">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmingLogout(true)}
+                  Login
+                </Link>
+                <Link
+                  to="/signup"
+                  onClick={() => setMenuOpen(false)}
                   className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand cursor-pointer"
                 >
-                  Logout
-                </button>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex-1 rounded-full border border-cream/40 py-2 text-center text-sm text-cream transition-colors hover:border-cream cursor-pointer"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/signup"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex-1 rounded-full bg-cream py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-sand cursor-pointer"
-                  >
-                    Sign Up
-                  </Link>
-                </>
-              )}
-            </li>
+                  Sign Up
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
       </header>

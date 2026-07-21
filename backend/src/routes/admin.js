@@ -21,6 +21,7 @@ import {
   deleteProduct,
   getOrders,
   updateOrderStatus,
+  getStats,
 } from "../controllers/adminController.js";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -34,6 +35,7 @@ import {
   stockSchema,
   imageSchema,
   orderStatusSchema,
+  statsRangeSchema,
 } from "../schema/admin.js";
 import config from "../config/config.js";
 
@@ -530,6 +532,61 @@ router.delete(
  *         description: Internal server error
  */
 router.get("/orders", getOrders);
+
+/**
+ * @swagger
+ * /api/admin/stats:
+ *   get:
+ *     summary: Dashboard figures for a date range
+ *     description: >
+ *       Everything the admin dashboard plots, in one round trip: the four
+ *       headline KPIs, a zero-filled revenue trend, a fixed seven-day summary,
+ *       the five newest orders and the five best-selling products.
+ *
+ *
+ *       Cancelled and refunded orders are excluded from every revenue and unit
+ *       figure — they carry a TotalAmount that was never kept. `recentOrders` is
+ *       the exception and shows all statuses, since it is an activity feed and
+ *       hiding a cancellation would defeat its purpose.
+ *
+ *
+ *       `range` scopes the KPIs, the trend, the recent orders and the best
+ *       sellers. Two figures deliberately ignore it: `lastSevenDays` is a fixed
+ *       window so the panel means the same thing at every filter setting, and
+ *       `kpis.customers` is an all-time count, since a customer total is a
+ *       standing figure rather than something that accrues over a period.
+ *
+ *
+ *       The trend is bucketed to suit the span — hourly for today, daily up to
+ *       90 days, monthly for a year — and every bucket in the window is present
+ *       even when nothing sold, so a quiet day plots as zero instead of being
+ *       skipped.
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: range
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [today, 7d, 30d, 90d, 1y]
+ *           default: 30d
+ *         description: The window every scoped figure is measured over
+ *     responses:
+ *       200:
+ *         description: The dashboard figures
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         description: No or invalid token
+ *       403:
+ *         $ref: '#/components/responses/AdminOnly'
+ *       500:
+ *         description: Internal server error
+ */
+router.get("/stats", validate(statsRangeSchema, "query"), getStats);
 
 /**
  * @swagger

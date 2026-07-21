@@ -63,7 +63,9 @@ export default function Login() {
       toast.success(
         firstName ? `Welcome back, ${firstName}.` : "You are signed in.",
       );
-      navigate(from, { replace: true });
+      // Admins have no shop side to return to — send them straight to the
+      // back office, whatever page bounced them here.
+      navigate(data.user?.Role === "admin" ? "/admin" : from, { replace: true });
     } catch (err) {
       setStatus({ loading: false, error: err.message });
     }

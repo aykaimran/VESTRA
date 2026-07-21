@@ -105,6 +105,17 @@ export const ORDER_STATUSES = [
   "refunded",
 ];
 
+export const STATS_RANGES = ["today", "7d", "30d", "90d", "1y"];
+
+export const statsRangeSchema = Joi.object({
+  range: Joi.string()
+    .valid(...STATS_RANGES)
+    .default("30d")
+    .messages({
+      "any.only": `Range must be one of: ${STATS_RANGES.join(", ")}`,
+    }),
+});
+
 export const orderStatusSchema = Joi.object({
   status: Joi.string()
     .valid(...ORDER_STATUSES)

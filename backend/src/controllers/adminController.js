@@ -255,16 +255,6 @@ export const createProduct = async (req, res) => {
   }
 };
 
-/**
- * Adds one variant to a product that already exists — the counterpart to the
- * variants createProduct writes, for a colourway or size that only appears
- * later.
- *
- * There is no unique key on (ProductId, size, colour), but the storefront's
- * selector treats that pair as the identity of a choice: two variants sharing
- * it would render as one button that can only ever resolve to the first. The
- * duplicate is refused here rather than left for the shop to trip over.
- */
 export const addProductVariant = async (req, res) => {
   try {
     const { id } = req.params;
@@ -282,9 +272,6 @@ export const addProductVariant = async (req, res) => {
 
     if (!product) return res.status(404).json({ message: "Product not found" });
 
-    // `<=>` rather than `=`: size and colour are nullable, and a plain
-    // comparison against NULL is never true, so the single-variant case would
-    // duplicate itself freely.
     const [clash] = await sequelize.query(
       `SELECT Id AS id FROM ProductVariants
        WHERE ProductId = :id AND size <=> :size AND colour <=> :colour`,
@@ -442,6 +429,198 @@ export const getOrders = async (req, res) => {
     });
   } catch (error) {
     console.error("Fetch admin orders error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+const VOIDED = ["cancelled", "refunded"]; //their revenue not counted in stats
+const RANGES = {
+  today: { unit: "hour" },
+  "7d": { unit: "day", days: 7 },
+  "30d": { unit: "day", days: 30 },
+  "90d": { unit: "day", days: 90 },
+  "1y": { unit: "month", months: 12 },
+};
+
+const BUCKET_FORMAT = {
+  hour: "%Y-%m-%d %H:00",
+  day: "%Y-%m-%d",
+  month: "%Y-%m",
+};
+
+const TOTALS_SQL = `
+  SELECT COALESCE(SUM(o.TotalAmount), 0) AS revenue, COUNT(*) AS orders
+  FROM Orders o
+  WHERE o.createdAt >= :start AND o.Status NOT IN (:voided)
+`;
+
+const UNITS_SQL = `
+  SELECT COALESCE(SUM(oi.Quantity), 0) AS units
+  FROM OrderItems oi
+  JOIN Orders o ON o.Id = oi.OrderId
+  WHERE o.createdAt >= :start AND o.Status NOT IN (:voided)
+`;
+
+const TREND_SQL = `
+  SELECT DATE_FORMAT(o.createdAt, :format) AS bucket,
+         COALESCE(SUM(o.TotalAmount), 0) AS revenue,
+         COUNT(*) AS orders
+  FROM Orders o
+  WHERE o.createdAt >= :start AND o.Status NOT IN (:voided)
+  GROUP BY bucket
+  ORDER BY bucket
+`;
+
+const CUSTOMERS_SQL = `
+  SELECT COUNT(*) AS customers FROM \`User\` WHERE Role = 'customer'
+`;
+
+const RECENT_SQL = `
+  SELECT o.Id AS id, o.OrderNo AS orderNo, o.TotalAmount AS total,
+         o.Status AS status, o.createdAt AS placedAt, o.details AS details,
+         u.Email AS customerEmail
+  FROM Orders o
+  LEFT JOIN \`User\` u ON u.Id = o.UserId
+  WHERE o.createdAt >= :start
+  ORDER BY o.createdAt DESC, o.Id DESC
+  LIMIT 5
+`;
+
+const BEST_SELLERS_SQL = `
+  SELECT p.Id AS id, p.Name AS name, p.Price AS price,
+         COALESCE(SUM(oi.Quantity), 0) AS unitsSold,
+         COALESCE(SUM(oi.Quantity * oi.Price), 0) AS revenue
+  FROM OrderItems oi
+  JOIN Orders o ON o.Id = oi.OrderId
+  JOIN Products p ON p.Id = oi.ProductId
+  WHERE o.createdAt >= :start AND o.Status NOT IN (:voided)
+  GROUP BY p.Id, p.Name, p.Price
+  ORDER BY unitsSold DESC, revenue DESC
+  LIMIT 5
+`;
+
+const pad = (value) => String(value).padStart(2, "0");
+
+const bucketKey = (date, unit) => {
+  const stamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+  if (unit === "month") return stamp;
+  if (unit === "day") return `${stamp}-${pad(date.getDate())}`;
+  return `${stamp}-${pad(date.getDate())} ${pad(date.getHours())}:00`;
+};
+
+const advance = (date, unit) => {
+  if (unit === "month") date.setMonth(date.getMonth() + 1);
+  else if (unit === "day") date.setDate(date.getDate() + 1);
+  else date.setHours(date.getHours() + 1);
+};
+
+const startOf = (range, now) => {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+
+  if (range === "today") return start;
+  if (RANGES[range].months) {
+    start.setDate(1);
+    start.setMonth(start.getMonth() - (RANGES[range].months - 1));
+    return start;
+  }
+  start.setDate(start.getDate() - (RANGES[range].days - 1));
+  return start;
+};
+
+const fillBuckets = (rows, start, end, unit) => {
+  const found = new Map(rows.map((row) => [row.bucket, row]));
+  const series = [];
+  const cursor = new Date(start);
+
+  while (cursor <= end) {
+    const key = bucketKey(cursor, unit);
+    const row = found.get(key);
+    series.push({
+      bucket: key,
+      revenue: Number(row?.revenue ?? 0),
+      orders: Number(row?.orders ?? 0),
+    });
+    advance(cursor, unit);
+  }
+
+  return series;
+};
+
+const windowTotals = async (start) => {
+  const replacements = { start, voided: VOIDED };
+  const [[totals], [units]] = await Promise.all([
+    sequelize.query(TOTALS_SQL, { replacements, type: QueryTypes.SELECT }),
+    sequelize.query(UNITS_SQL, { replacements, type: QueryTypes.SELECT }),
+  ]);
+
+  return {
+    revenue: Number(totals.revenue),
+    orders: Number(totals.orders),
+    units: Number(units.units),
+  };
+};
+
+export const getStats = async (req, res) => {
+  try {
+    const range = req.query.range ?? "30d";
+    const { unit } = RANGES[range];
+    const now = new Date();
+    const start = startOf(range, now);
+    const weekStart = startOf("7d", now);
+
+    const [totals, week, trendRows, [customers], recent, bestSellers] =
+      await Promise.all([
+        windowTotals(start), //total revenue and orders
+        windowTotals(weekStart), //last 7 days revenue, orders, and units sold
+        sequelize.query(TREND_SQL, { // dailyrevenue and orders for the trend chart
+          replacements: { start, voided: VOIDED, format: BUCKET_FORMAT[unit] },
+          type: QueryTypes.SELECT,
+        }),
+        sequelize.query(CUSTOMERS_SQL, { type: QueryTypes.SELECT }), //total customers
+        sequelize.query(RECENT_SQL, { //last 5 orders
+          replacements: { start },
+          type: QueryTypes.SELECT,
+        }),
+        sequelize.query(BEST_SELLERS_SQL, { //top 5 products by units sold and revenue
+          replacements: { start, voided: VOIDED },
+          type: QueryTypes.SELECT,
+        }),
+      ]);
+
+    res.json({
+      range, //range eg. 30d
+      bucket: unit, //bucket unit eg. day
+      kpis: {
+        revenue: totals.revenue,
+        orders: totals.orders,
+        avgOrderValue: totals.orders ? totals.revenue / totals.orders : 0,
+        customers: Number(customers.customers),
+      },
+      trend: fillBuckets(trendRows, start, now, unit),
+      lastSevenDays: {
+        revenue: week.revenue,
+        orders: week.orders,
+        itemsSold: week.units,
+      },
+      recentOrders: recent.map((order) => ({
+        id: order.id,
+        orderNo: order.orderNo,
+        total: Number(order.total),
+        status: order.status,
+        placedAt: order.placedAt,
+        customerName: order.details?.name || "—",
+        customerEmail: order.customerEmail ?? "(account deleted)",
+      })),
+      bestSellers: bestSellers.map((product) => ({
+        id: product.id,
+        name: product.name,
+        price: Number(product.price),
+        unitsSold: Number(product.unitsSold),
+        revenue: Number(product.revenue),
+      })),
+    });
+  } catch (error) {
+    console.error("Fetch dashboard stats error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };

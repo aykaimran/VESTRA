@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   cart: `${STORAGE_PREFIX}cart`,
   checkoutDraft: `${STORAGE_PREFIX}checkout_draft`,
   scroll: `${STORAGE_PREFIX}scroll:`,
+  adminSidebar: `${STORAGE_PREFIX}admin_sidebar`,
 };
 
 export const LOCALE = "en-PK";

@@ -24,6 +24,9 @@ export const createVariant = (productId, variant) =>
 export const fetchOrders = () =>
   api.get("/api/admin/orders").then((data) => data.orders ?? []);
 
+export const fetchStats = (range) =>
+  api.get("/api/admin/stats", { params: { range } });
+
 export const updateOrderStatus = (id, status) =>
   api
     .patch(`/api/admin/orders/${id}/status`, { status })

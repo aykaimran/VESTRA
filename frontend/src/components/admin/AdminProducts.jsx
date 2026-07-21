@@ -2,7 +2,7 @@
  * The admin product screen, at /admin/products: add, edit, delete, and adjust
  * stock.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchStockOverview,
   createProduct,
@@ -17,32 +17,185 @@ import ConfirmDialog from "./ConfirmDialog";
 
 const LOW_STOCK = 5;
 const GRID =
-  "grid grid-cols-[3.5rem_minmax(0,2fr)_minmax(0,1fr)_7rem_5rem_6rem_9rem] items-center gap-3";
+  "grid grid-cols-[3.5rem_minmax(0,2fr)_minmax(0,1fr)_7rem_5rem_6rem_6.5rem_5rem] items-center gap-3";
+
+const SORTS = [
+  { value: "name-asc", label: "Name A–Z" },
+  { value: "name-desc", label: "Name Z–A" },
+  { value: "price-desc", label: "Price, high to low" },
+  { value: "price-asc", label: "Price, low to high" },
+  { value: "stock-asc", label: "Stock, low to high" },
+  { value: "stock-desc", label: "Stock, high to low" },
+];
+
+const COMPARATORS = {
+  "name-asc": (a, b) => a.name.localeCompare(b.name),
+  "name-desc": (a, b) => b.name.localeCompare(a.name),
+  "price-desc": (a, b) => b.price - a.price,
+  "price-asc": (a, b) => a.price - b.price,
+  "stock-asc": (a, b) => a.stock - b.stock,
+  "stock-desc": (a, b) => b.stock - a.stock,
+};
+
+
+const stockLevel = (stock) =>
+  stock === 0 ? "out" : stock <= LOW_STOCK ? "low" : "ok";
 
 const BADGE_TONES = {
-  out: "border-red-400/40 text-red-400",
-  low: "border-amber-400/40 text-amber-300",
-  ok: "border-white/15 text-mist",
+  out: "border-red-400/40 bg-red-400/10 text-red-400",
+  low: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+  ok: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
 };
 
 function StockBadge({ stock }) {
-  const tone = stock === 0 ? "out" : stock <= LOW_STOCK ? "low" : "ok";
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-center text-[0.6rem] uppercase tracking-[0.12em] tabular-nums ${BADGE_TONES[tone]}`}
+      className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-center text-[0.6rem] uppercase tracking-[0.12em] tabular-nums ${
+        BADGE_TONES[stockLevel(stock)]
+      }`}
     >
       {stock === 0 ? "Out" : `${stock} left`}
     </span>
   );
 }
 
-function Stat({ label, value, tone = "text-cream" }) {
+function SortIcon() {
   return (
-    <div>
-      <p className={`text-2xl font-light tabular-nums ${tone}`}>{value}</p>
-      <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
-        {label}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      className="h-4 w-4 shrink-0"
+    >
+      <line x1="4" y1="7" x2="20" y2="7" />
+      <line x1="4" y1="12" x2="15" y2="12" />
+      <line x1="4" y1="17" x2="10" y2="17" />
+    </svg>
+  );
+}
+
+const STAT_TONES = {
+  all: {
+    value: "text-cream",
+    active: "border-cream/60 bg-cream/[0.07]",
+    dot: "bg-cream/70",
+  },
+  low: {
+    value: "text-amber-300",
+    active: "border-amber-400/60 bg-amber-400/[0.07]",
+    dot: "bg-amber-300",
+  },
+  out: {
+    value: "text-red-400",
+    active: "border-red-400/60 bg-red-400/[0.07]",
+    dot: "bg-red-400",
+  },
+};
+
+function StatTile({ label, value, tone, active, onClick }) {
+  const tones = STAT_TONES[tone];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`rounded-2xl border px-5 py-4 text-left transition-all focus:outline-none focus-visible:border-cream/60 ${
+        active
+          ? tones.active
+          : "border-white/10 bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.05]"
+      }`}
+    >
+      <p
+        className={`text-2xl font-light tabular-nums ${
+          value ? tones.value : "text-cream"
+        }`}
+      >
+        {value}
       </p>
+      <span className="mt-1 flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className={`h-1.5 w-1.5 shrink-0 rounded-full ${tones.dot}`}
+        />
+        <span className="text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
+          {label}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function SortMenu({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const active = SORTS.find((sort) => sort.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onPointerDown = (event) => {
+      if (!wrapRef.current?.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ${
+          open
+            ? "border-cream/50 bg-white/5 text-cream"
+            : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
+        }`}
+      >
+        <SortIcon />
+        {active.label}
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label="Sort products"
+          className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-black/40"
+        >
+          {SORTS.map((sort) => (
+            <li key={sort.value}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={sort.value === value}
+                onClick={() => {
+                  onChange(sort.value);
+                  setOpen(false);
+                }}
+                className={`w-full px-4 py-2.5 text-left text-sm font-light transition-colors ${
+                  sort.value === value
+                    ? "bg-white/10 text-cream"
+                    : "text-mist hover:bg-white/5 hover:text-cream"
+                }`}
+              >
+                {sort.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -121,8 +274,11 @@ function ProductRow({ product, onEdit, onDelete }) {
             : `${photos} photo${photos === 1 ? "" : "s"}`}
         </p>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex justify-center">
           <StockBadge stock={product.stock} />
+        </div>
+
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={(event) => {
@@ -144,7 +300,8 @@ export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useState("");
-  const [lowOnly, setLowOnly] = useState(false);
+  const [level, setLevel] = useState("all"); // 'all' | 'low' | 'out'
+  const [sort, setSort] = useState("name-asc");
   const [editing, setEditing] = useState(null); // null | 'new' | product id
   const [editorTab, setEditorTab] = useState("details");
   const [deleting, setDeleting] = useState(null);
@@ -228,28 +385,29 @@ export default function AdminProducts() {
     }
   };
 
-  const totals = useMemo(() => {
-    const variants = products.flatMap((p) => p.variants);
-    return {
+  const totals = useMemo(
+    () => ({
       products: products.length,
-      low: variants.filter((v) => v.stock > 0 && v.stock <= LOW_STOCK).length,
-      out: variants.filter((v) => v.stock === 0).length,
-    };
-  }, [products]);
+      low: products.filter((p) => stockLevel(p.stock) === "low").length,
+      out: products.filter((p) => stockLevel(p.stock) === "out").length,
+    }),
+    [products],
+  );
 
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return products.filter((p) => {
-      const matchesSearch =
-        !needle ||
-        p.name.toLowerCase().includes(needle) ||
-        p.category.toLowerCase().includes(needle);
-      return (
-        matchesSearch &&
-        (!lowOnly || p.variants.some((v) => v.stock <= LOW_STOCK))
-      );
-    });
-  }, [products, search, lowOnly]);
+    return products
+      .filter((p) => {
+        const matchesSearch =
+          !needle ||
+          p.name.toLowerCase().includes(needle) ||
+          p.category.toLowerCase().includes(needle);
+        return (
+          matchesSearch && (level === "all" || stockLevel(p.stock) === level)
+        );
+      })
+      .sort(COMPARATORS[sort]);
+  }, [products, search, level, sort]);
   const editingProduct =
     editing && editing !== "new"
       ? products.find((p) => p.id === editing)
@@ -295,17 +453,33 @@ export default function AdminProducts() {
       {!status.loading && !status.error && (
         <>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-            <div className="flex gap-10">
-              <Stat label="Products" value={totals.products} />
-              <Stat
+            {/* Each tile doubles as its own filter; clicking the active one
+                clears back to the full catalogue. */}
+            <div className="grid grid-cols-3 gap-3">
+              <StatTile
+                label="Products"
+                value={totals.products}
+                tone="all"
+                active={level === "all"}
+                onClick={() => setLevel("all")}
+              />
+              <StatTile
                 label="Running low"
                 value={totals.low}
-                tone={totals.low ? "text-amber-300" : "text-cream"}
+                tone="low"
+                active={level === "low"}
+                onClick={() =>
+                  setLevel((prev) => (prev === "low" ? "all" : "low"))
+                }
               />
-              <Stat
+              <StatTile
                 label="Out of stock"
                 value={totals.out}
-                tone={totals.out ? "text-red-400" : "text-cream"}
+                tone="out"
+                active={level === "out"}
+                onClick={() =>
+                  setLevel((prev) => (prev === "out" ? "all" : "out"))
+                }
               />
             </div>
 
@@ -321,18 +495,7 @@ export default function AdminProducts() {
                 placeholder="Search by name or category"
                 className="w-64 rounded-xl border border-white/10 bg-ink/60 px-4 py-2.5 text-sm text-cream placeholder-mist/60 transition-colors focus:border-sand/60 focus:outline-none"
               />
-              <button
-                type="button"
-                onClick={() => setLowOnly((prev) => !prev)}
-                aria-pressed={lowOnly}
-                className={`rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ${
-                  lowOnly
-                    ? "border-cream bg-cream text-ink"
-                    : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
-                }`}
-              >
-                Running low
-              </button>
+              <SortMenu value={sort} onChange={setSort} />
             </div>
           </div>
 
@@ -346,14 +509,19 @@ export default function AdminProducts() {
               <span className="text-right">Price</span>
               <span className="text-center">Variants</span>
               <span className="text-center">Photos</span>
-              <span className="text-right">Stock</span>
+              <span className="text-center">Stock</span>
+              <span />
             </div>
 
             {shown.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm font-light text-mist/70">
                 {products.length === 0
                   ? "No products yet. Use “New product” to add the first one."
-                  : "No products match that search."}
+                  : search.trim() || level === "all"
+                    ? "No products match that search."
+                    : level === "low"
+                      ? "Nothing is running low."
+                      : "Nothing is out of stock."}
               </p>
             ) : (
               <ul>
