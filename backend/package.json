@@ -9,6 +9,7 @@
     "dev": "node --watch src/server.js",
     "db:setup": "node src/scripts/setup-database.js",
     "db:seed": "node src/scripts/seed-products.js",
+    "db:seed:images": "node src/scripts/seed-product-images.js",
     "db:make-admin": "node src/scripts/make-admin.js"
   },
   "dependencies": {
