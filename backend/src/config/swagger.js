@@ -1,7 +1,7 @@
 /**
  * Builds the OpenAPI spec at boot: the metadata and shared schemas below, plus
- * every `@swagger` block swagger-jsdoc finds in the files listed in options.apis.
- * server.js serves the result at /api-docs.
+ * the per-route path documents in ../docs/paths, which swagger-jsdoc reads
+ * straight from YAML. server.js serves the result at /api-docs.
  */
 
 import swaggerJSDoc from "swagger-jsdoc";
@@ -460,7 +460,7 @@ const swaggerDefinition = {
 
 const options = {
   swaggerDefinition,
-  apis: ["./src/routes/*.js", "./src/controllers/*.js", "./src/server.js"],
+  apis: ["./src/docs/paths/*.yml"],
 };
 
 const swaggerSpec = swaggerJSDoc(options);

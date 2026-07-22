@@ -8,7 +8,11 @@ import { Link } from "react-router-dom";
 
 import AdminLayout from "../../layouts/AdminLayout";
 import { fetchStats } from "../../api/admin";
-import { formatCompactPrice, formatCount, formatPrice } from "../../utils/format";
+import {
+  formatCompactPrice,
+  formatCount,
+  formatPrice,
+} from "../../utils/format";
 import StatusBadge from "../OrderStatus";
 import RevenueChart from "./RevenueChart";
 
@@ -158,7 +162,10 @@ function RecentOrders({ orders }) {
       ) : (
         <ul className="flex-1">
           {orders.map((order) => (
-            <li key={order.id} className="border-b border-white/5 last:border-b-0">
+            <li
+              key={order.id}
+              className="border-b border-white/5 last:border-b-0"
+            >
               <Link
                 to={`/admin/orders?order=${order.id}`}
                 aria-label={`Open ${order.orderNo} in the order book`}
@@ -368,58 +375,100 @@ export default function AdminDashboard() {
             </section>
 
             <section className="bg-stone/40 rounded-xl border border-white/10 p-6 hover:border-white/20 transition-all duration-300">
-  <div className="flex items-center justify-between mb-6">
-    <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60">
-      Last 7 Days
-    </h2>
-    <span className="text-[0.6rem] uppercase tracking-[0.15em] text-mist/40 bg-white/5 px-3 py-1 rounded-full border border-white/5">
-      Fixed
-    </span>
-  </div>
-  
-  <div className="space-y-4">
-    {/* Trading pace. The KPI row above deals only in totals and per-order
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60">
+                  Last 7 Days
+                </h2>
+                <span className="text-[0.6rem] uppercase tracking-[0.15em] text-mist/40 bg-white/5 px-3 py-1 rounded-full border border-white/5">
+                  Fixed
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {/* Trading pace. The KPI row above deals only in totals and per-order
         averages, so a per-day rate is the one reading it never gives. */}
-    <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
-      <div>
-        <p className="text-xs font-light text-mist/60">Orders per day</p>
-        <p className="text-xl font-light text-cream mt-0.5 tabular-nums">{ordersPerDay}</p>
-      </div>
-      <div className="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
-        <svg className="w-4 h-4 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-        </svg>
-      </div>
-    </div>
+                <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
+                  <div>
+                    <p className="text-xs font-light text-mist/60">
+                      Orders per day
+                    </p>
+                    <p className="text-xl font-light text-cream mt-0.5 tabular-nums">
+                      {ordersPerDay}
+                    </p>
+                  </div>
+                  <div className="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                    <svg
+                      className="w-4 h-4 text-purple-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"
+                      />
+                    </svg>
+                  </div>
+                </div>
 
-    {/* Items Sold */}
-    <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
-      <div>
-        <p className="text-xs font-light text-mist/60">Items Sold</p>
-        <p className="text-xl font-light text-cream mt-0.5">{formatCount(week.itemsSold)}</p>
-      </div>
-      <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
-        <svg className="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-        </svg>
-      </div>
-    </div>
+                {/* Items Sold */}
+                <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
+                  <div>
+                    <p className="text-xs font-light text-mist/60">
+                      Items Sold
+                    </p>
+                    <p className="text-xl font-light text-cream mt-0.5">
+                      {formatCount(week.itemsSold)}
+                    </p>
+                  </div>
+                  <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                    <svg
+                      className="w-4 h-4 text-blue-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+                      />
+                    </svg>
+                  </div>
+                </div>
 
-    {/* Basket size: the one figure here the KPI row above cannot show, since
+                {/* Basket size: the one figure here the KPI row above cannot show, since
         it reads items against orders rather than either on its own. */}
-    <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
-      <div>
-        <p className="text-xs font-light text-mist/60">Items per order</p>
-        <p className="text-xl font-light text-cream mt-0.5 tabular-nums">{basketSize}</p>
-      </div>
-      <div className="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
-        <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v18M3.75 7.5h16.5M6.75 7.5l-3 7.5a3 3 0 006 0l-3-7.5zm10.5 0l-3 7.5a3 3 0 006 0l-3-7.5z" />
-        </svg>
-      </div>
-    </div>
-  </div>
-</section>
+                <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
+                  <div>
+                    <p className="text-xs font-light text-mist/60">
+                      Items per order
+                    </p>
+                    <p className="text-xl font-light text-cream mt-0.5 tabular-nums">
+                      {basketSize}
+                    </p>
+                  </div>
+                  <div className="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                    <svg
+                      className="w-4 h-4 text-emerald-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 3v18M3.75 7.5h16.5M6.75 7.5l-3 7.5a3 3 0 006 0l-3-7.5zm10.5 0l-3 7.5a3 3 0 006 0l-3-7.5z"
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">

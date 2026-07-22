@@ -1,13 +1,7 @@
 /**
  * The printable form of an order invoice, rendered by @react-pdf/renderer.
  */
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-} from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { BRAND_NAME } from "../../config";
 import { formatPrice, formatDate } from "../../utils/format";
 
@@ -76,7 +70,13 @@ const styles = StyleSheet.create({
 //page is 1 page of the pdf
 //view is a container for text and other views
 
-export default function InvoicePDF({ order, invoiceNo, subtotal, tax, discount }) {
+export default function InvoicePDF({
+  order,
+  invoiceNo,
+  subtotal,
+  tax,
+  discount,
+}) {
   return (
     <Document title={invoiceNo} author={BRAND_NAME}>
       <Page size="A4" style={styles.page}>

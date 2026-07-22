@@ -499,7 +499,7 @@ const BEST_SELLERS_SQL = `
   LIMIT 5
 `;
 
-const pad = (value) => String(value).padStart(2, "0");
+const pad = (value) => String(value).padStart(2, "0"); //adds 0 to single digit numbers for formatting
 
 const bucketKey = (date, unit) => {
   const stamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;

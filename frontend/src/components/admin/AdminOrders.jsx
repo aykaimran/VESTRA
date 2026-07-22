@@ -44,12 +44,10 @@ const TABS = [
   },
 ];
 
-// Matches the dashboard KPI accents so the two admin screens read as one set.
 const STAT_ICON = {
   orders:
     "M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12A1.125 1.125 0 0119.75 21.75H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z",
-  progress:
-    "M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z",
+  progress: "M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z",
   revenue:
     "M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33",
 };
@@ -276,7 +274,9 @@ function OrderRow({
                   )}
                 </dd>
               </div>
-              <div className={`${PANEL_ROW} mt-1 border-t border-white/10 pt-3`}>
+              <div
+                className={`${PANEL_ROW} mt-1 border-t border-white/10 pt-3`}
+              >
                 <dt className="text-mist/60">Order total</dt>
                 <dd className="text-right tabular-nums text-cream">
                   {formatPrice(order.total)}
@@ -348,10 +348,12 @@ export default function AdminOrders() {
     setHighlighted(wanted);
     setSearchParams({}, { replace: true }); //keep the deep link out of the history
 
-    const frame = requestAnimationFrame(() => //scrolling animation
-      document
-        .getElementById(`order-${wanted}`)// get the order row
-        ?.scrollIntoView({ behavior: "smooth", block: "center" }), //scroll to the order row
+    const frame = requestAnimationFrame(
+      () =>
+        //scrolling animation
+        document
+          .getElementById(`order-${wanted}`) // get the order row
+          ?.scrollIntoView({ behavior: "smooth", block: "center" }), //scroll to the order row
     );
     return () => cancelAnimationFrame(frame);
   }, [orders, searchParams, setSearchParams]);
@@ -538,7 +540,7 @@ export default function AdminOrders() {
                     key={order.id}
                     order={order}
                     expanded={expanded.has(order.id)}
-              highlighted={highlighted === order.id}
+                    highlighted={highlighted === order.id}
                     onToggle={() => toggle(order.id)}
                     onStatusChange={applyStatus}
                     onViewInvoice={() => setInvoiceId(order.id)}

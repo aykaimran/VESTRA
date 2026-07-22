@@ -56,7 +56,8 @@ const CATEGORY_TONES = [
 
 const categoryTone = (name = "") => {
   let hash = 0;
-  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < name.length; i += 1)
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
   return CATEGORY_TONES[hash % CATEGORY_TONES.length];
 };
 
@@ -220,7 +221,6 @@ function ProductRow({ product, onEdit, onDelete }) {
         <div className="flex justify-center">
           <StockBadge stock={product.stock} />
         </div>
-
       </div>
     </li>
   );
@@ -284,13 +284,6 @@ export default function AdminProducts() {
       }),
     );
 
-  /**
-   * `variantFiles[i]` holds the photos staged against `payload.variants[i]`.
-   * They upload only once the product is saved, since an image is attached to
-   * a variant id that does not exist before then. The backend returns the
-   * variants ordered by id, which is the order they were inserted in, so the
-   * two line up positionally.
-   */
   const handleCreate = async (payload, variantFiles = []) => {
     const created = await createProduct(payload);
 
@@ -298,8 +291,6 @@ export default function AdminProducts() {
     const variants = await Promise.all(
       created.variants.map(async (variant, index) => {
         const images = [];
-        // Sequential per variant so displayOrder matches the order they were
-        // picked in — the first is the cover.
         for (const [order, file] of (variantFiles[index] ?? []).entries()) {
           try {
             images.push(
@@ -321,8 +312,6 @@ export default function AdminProducts() {
     setEditorTab("photos");
     setEditing(created.id);
 
-    // The product is saved either way, so a failed upload is a warning to
-    // finish the job rather than an error that loses the work.
     if (failed) {
       toast.warning(
         `${created.name} created, but ${failed} photo${
@@ -475,7 +464,6 @@ export default function AdminProducts() {
                       style={{ backgroundColor: entry.dot }}
                     />
                     {entry.label}
-                    
                   </button>
                 );
               })}
