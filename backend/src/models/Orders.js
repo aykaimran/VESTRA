@@ -19,6 +19,10 @@ const Orders = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: true,
     },
+    DiscountId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
     OrderNo: {
       type: DataTypes.STRING(100),
       allowNull: false,
@@ -27,6 +31,11 @@ const Orders = sequelize.define(
     TotalAmount: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
+    },
+    DiscountAmount: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+      defaultValue: 0,
     },
     Status: {
       type: DataTypes.ENUM(

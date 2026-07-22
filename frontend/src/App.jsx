@@ -20,6 +20,7 @@ import AdminRoute from "./components/AdminRoute";
 import AdminDashboard from "./components/admin/AdminDashboard";
 import AdminProducts from "./components/admin/AdminProducts";
 import AdminOrders from "./components/admin/AdminOrders";
+import AdminDiscounts from "./components/admin/AdminDiscounts";
 
 function NotFoundFallback() {
   return (
@@ -54,6 +55,7 @@ function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="products" element={<AdminProducts />} />
         <Route path="orders" element={<AdminOrders />} />
+        <Route path="discounts" element={<AdminDiscounts />} />
       </Route>
     </Routes>
   );

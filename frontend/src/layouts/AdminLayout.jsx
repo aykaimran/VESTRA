@@ -50,7 +50,7 @@ const NAV = [
   { to: "/admin", label: "Dashboard", icon: Icon.dashboard, end: true },
   { to: "/admin/products", label: "Products", icon: Icon.products },
   { to: "/admin/orders", label: "Orders", icon: Icon.orders },
-    { label: "Discounts", icon: Icon.discount, disabled: true },
+  { to: "/admin/discounts", label: "Discounts", icon: Icon.discount },
   { label: "Category", icon: Icon.category, disabled: true },
   { label: "Users", icon: Icon.users, disabled: true },
   { label: "Support", icon: Icon.support, disabled: true },

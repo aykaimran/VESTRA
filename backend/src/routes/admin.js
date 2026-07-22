@@ -23,6 +23,12 @@ import {
   updateOrderStatus,
   getStats,
 } from "../controllers/adminController.js";
+import {
+  getDiscounts,
+  createDiscount,
+  updateDiscount,
+  deleteDiscount,
+} from "../controllers/discountController.js";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import {
@@ -37,6 +43,11 @@ import {
   orderStatusSchema,
   statsRangeSchema,
 } from "../schema/admin.js";
+import {
+  discountIdSchema,
+  createDiscountSchema,
+  updateDiscountSchema,
+} from "../schema/discount.js";
 import config from "../config/config.js";
 
 const router = Router();
@@ -153,6 +164,23 @@ router.patch(
   validate(orderIdSchema, "params"),
   validate(orderStatusSchema),
   updateOrderStatus,
+);
+
+router.get("/discounts", getDiscounts);
+
+router.post("/discounts", validate(createDiscountSchema), createDiscount);
+
+router.patch(
+  "/discounts/:id",
+  validate(discountIdSchema, "params"),
+  validate(updateDiscountSchema),
+  updateDiscount,
+);
+
+router.delete(
+  "/discounts/:id",
+  validate(discountIdSchema, "params"),
+  deleteDiscount,
 );
 
 export default router;

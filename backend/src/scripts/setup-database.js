@@ -96,12 +96,41 @@ CREATE TABLE IF NOT EXISTS \`ProductImage\` (
     CONSTRAINT chk_display_order CHECK (\`display_order\` IN (0, 1, 2, 3, 4))
 );
 
+-- Create Discounts table
+CREATE TABLE IF NOT EXISTS \`Discounts\` (
+    \`Id\` INT AUTO_INCREMENT PRIMARY KEY,
+    \`name\` VARCHAR(255) NOT NULL,
+    \`description\` TEXT DEFAULT NULL,
+    \`type\` ENUM('coupon', 'automatic') NOT NULL,
+    \`code\` VARCHAR(50) DEFAULT NULL UNIQUE,
+    \`value_type\` ENUM('percentage', 'fixed') NOT NULL,
+    \`value\` DECIMAL(10, 2) NOT NULL,
+    \`min_order_amount\` DECIMAL(10, 2) DEFAULT NULL,
+    \`usage_limit\` INT DEFAULT NULL,
+    \`usage_count\` INT NOT NULL DEFAULT 0,
+    \`start_at\` DATETIME DEFAULT NULL,
+    \`end_at\` DATETIME DEFAULT NULL,
+    \`is_active\` BOOLEAN NOT NULL DEFAULT TRUE,
+    \`createdAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    \`updatedAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT chk_discount_value CHECK (\`value\` > 0),
+    CONSTRAINT chk_discount_percentage CHECK (
+        \`value_type\` <> 'percentage' OR \`value\` <= 100
+    ),
+    CONSTRAINT chk_discount_code CHECK (
+        \`type\` <> 'coupon' OR \`code\` IS NOT NULL
+    ),
+    INDEX idx_discount_window (\`is_active\`, \`start_at\`, \`end_at\`)
+);
+
 -- Create Orders table
 CREATE TABLE IF NOT EXISTS \`Orders\` (
     \`Id\` INT AUTO_INCREMENT PRIMARY KEY,
     \`UserId\` INT,
+    \`DiscountId\` INT DEFAULT NULL,
     \`OrderNo\` VARCHAR(100) NOT NULL UNIQUE,
     \`TotalAmount\` DECIMAL(10, 2) NOT NULL,
+    \`DiscountAmount\` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
     \`Status\` ENUM('pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded') NOT NULL,
     \`Address\` VARCHAR(255) NOT NULL,
     \`City\` VARCHAR(100) NOT NULL,
@@ -110,7 +139,9 @@ CREATE TABLE IF NOT EXISTS \`Orders\` (
     \`details\` JSON DEFAULT NULL,
     \`createdAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     \`updatedAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (\`UserId\`) REFERENCES \`User\`(\`Id\`) ON DELETE SET NULL
+    FOREIGN KEY (\`UserId\`) REFERENCES \`User\`(\`Id\`) ON DELETE SET NULL,
+    CONSTRAINT fk_orders_discount FOREIGN KEY (\`DiscountId\`)
+        REFERENCES \`Discounts\`(\`Id\`) ON DELETE SET NULL
 );
 
 -- Create OrderItems table
@@ -199,6 +230,18 @@ async function setupDatabase() {
       "User",
       "Role",
       "ENUM('customer', 'admin') NOT NULL DEFAULT 'customer' AFTER `GoogleId`",
+    );
+    // Only the column, not its foreign key — run `npm run db:add-discounts` to
+    // catch an older database up properly, it adds the constraint too.
+    await addColumnIfMissing(
+      "Orders",
+      "DiscountId",
+      "INT DEFAULT NULL AFTER `UserId`",
+    );
+    await addColumnIfMissing(
+      "Orders",
+      "DiscountAmount",
+      "DECIMAL(10, 2) NOT NULL DEFAULT 0.00 AFTER `TotalAmount`",
     );
     console.log("Columns up to date.");
 

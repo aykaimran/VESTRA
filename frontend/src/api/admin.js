@@ -37,6 +37,22 @@ export const updateStock = (variantId, change) =>
     .patch(`/api/admin/variants/${variantId}/stock`, change)
     .then((data) => data.variant);
 
+export const fetchDiscounts = () =>
+  api.get("/api/admin/discounts").then((data) => ({
+    discounts: data.discounts ?? [],
+    summary: data.summary ?? { redemptions: 0, impact: 0 },
+  }));
+
+export const createDiscount = (discount) =>
+  api.post("/api/admin/discounts", discount).then((data) => data.discount);
+
+export const updateDiscount = (id, changes) =>
+  api
+    .patch(`/api/admin/discounts/${id}`, changes)
+    .then((data) => data.discount);
+
+export const deleteDiscount = (id) => api.delete(`/api/admin/discounts/${id}`);
+
 export const uploadVariantImage = ({ variantId, displayOrder, file }) => {
   const formData = new FormData();
   formData.append("image", file);

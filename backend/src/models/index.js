@@ -11,6 +11,7 @@ import Products from "./Products.js";
 import ProductVariants from "./ProductVariants.js";
 import ProductImage from "./ProductImage.js";
 import OrderItems from "./OrderItems.js";
+import Discounts from "./Discounts.js";
 
 // User (1) --- (N) Orders   [Orders.UserId ON DELETE SET NULL]
 User.hasMany(Orders, { foreignKey: "UserId", onDelete: "SET NULL" });
@@ -45,6 +46,10 @@ ProductVariants.hasMany(OrderItems, {
 });
 OrderItems.belongsTo(ProductVariants, { foreignKey: "VariantId" });
 
+// Discounts (1) --- (N) Orders   [Orders.DiscountId ON DELETE SET NULL]
+Discounts.hasMany(Orders, { foreignKey: "DiscountId", onDelete: "SET NULL" });
+Orders.belongsTo(Discounts, { foreignKey: "DiscountId" });
+
 export {
   sequelize,
   User,
@@ -53,4 +58,5 @@ export {
   ProductVariants,
   ProductImage,
   OrderItems,
+  Discounts,
 };
