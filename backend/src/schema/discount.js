@@ -105,3 +105,12 @@ export const updateDiscountSchema = Joi.object({
 })
   .min(1)
   .messages({ "object.min": "Send at least one field to change" });
+
+export const validateDiscountSchema = Joi.object({
+  couponCode: Joi.string().trim().uppercase().allow(null, "").default(null),
+  cartTotal: Joi.number().greater(0).required().messages({
+    "number.base": "Cart total must be a number",
+    "number.greater": "Cart total must be greater than zero",
+    "any.required": "Cart total is required",
+  }),
+});

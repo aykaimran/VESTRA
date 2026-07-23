@@ -1,5 +1,6 @@
 /**
  * Admin discount controllers: coupon codes and automatic sales.
+ * Also exports `validateDiscount` for the public /api/discounts/validate route.
  */
 
 import { QueryTypes } from "sequelize";
@@ -184,6 +185,135 @@ export const deleteDiscount = async (req, res) => {
     res.json({ message: "Discount deleted" });
   } catch (error) {
     console.error("Delete discount error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+const ACTIVE_WINDOW = `
+  is_active = 1
+  AND (start_at IS NULL OR start_at <= NOW())
+  AND (end_at   IS NULL OR end_at   >= NOW())
+  AND (usage_limit IS NULL OR usage_count < usage_limit)
+`;
+
+const ELIGIBLE_COND = `${ACTIVE_WINDOW}
+  AND (min_order_amount IS NULL OR min_order_amount <= :cartTotal)
+`;
+
+const saving = (discount, cartTotal) => {
+  if (discount.valueType === "percentage") {
+    return Math.round((cartTotal * Number(discount.value)) / 100 * 100) / 100;
+  }
+  return Math.min(Number(discount.value), cartTotal);
+};
+
+
+export const validateDiscount = async (req, res) => {
+  const { couponCode, cartTotal } = req.body;
+
+  try {
+    const automaticQuery = sequelize.query(
+      `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
+       WHERE type = 'automatic' AND ${ELIGIBLE_COND}
+       ORDER BY value DESC`,
+      { replacements: { cartTotal }, type: QueryTypes.SELECT },
+    );
+
+    const couponQuery = couponCode
+      ? sequelize.query(
+          `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
+           WHERE type = 'coupon' AND UPPER(code) = UPPER(:code)
+             AND ${ELIGIBLE_COND}`,
+          { replacements: { code: couponCode, cartTotal }, type: QueryTypes.SELECT },
+        )
+      : Promise.resolve([]);
+
+    const [automaticRows, couponRows] = await Promise.all([
+      automaticQuery,
+      couponQuery,
+    ]);
+
+    const bestAutomatic = automaticRows
+      .map((d) => ({ discount: shape(d), amount: saving(shape(d), cartTotal) }))
+      .sort((a, b) => b.amount - a.amount)[0] ?? null;
+
+    const couponRow = couponRows[0] ? shape(couponRows[0]) : null;
+    const couponAmount = couponRow ? saving(couponRow, cartTotal) : 0;
+    let winner = null;
+    let winnerAmount = 0;
+
+    if (couponRow && couponAmount >= (bestAutomatic?.amount ?? 0)) {
+      winner = couponRow;
+      winnerAmount = couponAmount;
+    } else if (bestAutomatic && bestAutomatic.amount > 0) {
+      winner = bestAutomatic.discount;
+      winnerAmount = bestAutomatic.amount;
+    }
+
+    if (!winner) {
+      if (couponCode && couponRows.length === 0) {
+        return res
+          .status(404)
+          .json({ message: "Coupon is invalid, expired, or does not meet the minimum order amount", discount: null });
+      }
+      return res.json({ discount: null });
+    }
+
+    const discountedTotal =
+      Math.round((cartTotal - winnerAmount) * 100) / 100;
+
+    res.json({
+      discount: {
+        ...winner,
+        discountAmount: winnerAmount,
+        discountedTotal,
+      },
+    });
+  } catch (error) {
+    console.error("Validate discount error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+
+export const getAutomaticDiscount = async (req, res) => {
+  const cartTotal = Number(req.query.cartTotal) || 0;
+
+  try {
+    const [rows] = await sequelize.query(
+      `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
+       WHERE type = 'automatic' 
+         AND is_active = 1
+         AND (start_at IS NULL OR start_at <= NOW())
+         AND (end_at IS NULL OR end_at >= NOW())
+         AND (usage_limit IS NULL OR usage_count < usage_limit)
+         AND (min_order_amount IS NULL OR min_order_amount <= :cartTotal)
+       ORDER BY value DESC`,
+      { replacements: { cartTotal }, type: QueryTypes.SELECT }
+    );
+
+    if (!rows || rows.length === 0) {
+      return res.json({ discount: null });
+    }
+
+    const discounts = rows.map((d) => {
+      const discount = shape(d);
+      const amount = saving(discount, cartTotal);
+      return { discount, amount };
+    });
+
+    discounts.sort((a, b) => b.amount - a.amount);
+    const best = discounts[0];
+
+    res.json({
+      discount: {
+        ...best.discount,
+        discountAmount: best.amount,
+        discountedTotal: Math.round((cartTotal - best.amount) * 100) / 100,
+      },
+    });
+  } catch (error) {
+    console.error("Get automatic discount error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };

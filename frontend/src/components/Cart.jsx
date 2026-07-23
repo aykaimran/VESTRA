@@ -4,16 +4,18 @@
  * server recomputes prices and stock at checkout.
  */
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { formatPrice } from "../utils/format";
+import { validateDiscount } from "../api/discounts";
 import CartIcon from "./CartIcon";
+import { STORAGE_KEYS } from "../config";
 
 const ESTIMATED_TAX = 0;
-const DISCOUNT = 0;
 const PAYMENT_METHOD = "Cash on delivery";
+const COUPON_STORAGE_KEY = STORAGE_KEYS.coupon;
 
 function QuantityStepper({ line, onChange }) {
   const atMax = line.quantity >= line.stock;
@@ -26,8 +28,18 @@ function QuantityStepper({ line, onChange }) {
         aria-label={`Decrease quantity of ${line.name}`}
         className="flex h-8 w-8 items-center justify-center rounded-full text-sand transition-all hover:text-cream hover:bg-white/10 active:scale-95 cursor-pointer"
       >
-        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+        <svg
+          className="h-3.5 w-3.5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M20 12H4"
+          />
         </svg>
       </button>
       <span
@@ -46,8 +58,18 @@ function QuantityStepper({ line, onChange }) {
           atMax ? "cursor-default opacity-40" : "cursor-pointer"
         }`}
       >
-        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+        <svg
+          className="h-3.5 w-3.5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M12 4v16m8-8H4"
+          />
         </svg>
       </button>
     </div>
@@ -100,8 +122,18 @@ function CartLine({ line, onChange, onRemove }) {
         aria-label={`Remove ${line.name} from cart`}
         className="shrink-0 rounded-full p-1 text-mist/50 transition-all hover:text-red-400 hover:scale-110 cursor-pointer"
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+        <svg
+          className="h-4 w-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M6 18L18 6M6 6l12 12"
+          />
         </svg>
       </button>
     </li>
@@ -157,13 +189,28 @@ function ClearCartModal({ count, onDismiss, onConfirm }) {
           aria-label="Close modal"
           className="absolute right-4 top-4 rounded-full p-1.5 text-mist/60 transition-all hover:bg-white/10 hover:text-cream hover:scale-110 cursor-pointer"
         >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         </button>
 
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 mb-6">
-          <svg className="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg
+            className="h-8 w-8 text-red-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -173,11 +220,15 @@ function ClearCartModal({ count, onDismiss, onConfirm }) {
           </svg>
         </div>
 
-        <h2 id="clear-cart-title" className="text-center text-xl font-light text-cream">
+        <h2
+          id="clear-cart-title"
+          className="text-center text-xl font-light text-cream"
+        >
           Clear your cart?
         </h2>
         <p className="mt-2 text-center text-sm font-light text-mist/70 leading-relaxed">
-          This will remove all {count} items from your cart. This action cannot be undone.
+          This will remove all {count} items from your cart. This action cannot
+          be undone.
         </p>
 
         <div className="mt-8 flex flex-col-reverse sm:flex-row gap-3">
@@ -231,13 +282,28 @@ function LoginModal({ onDismiss, onLogin, onSignup }) {
           aria-label="Close modal"
           className="absolute right-4 top-4 rounded-full p-1.5 text-mist/60 transition-all hover:bg-white/10 hover:text-cream hover:scale-110 cursor-pointer"
         >
-          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          <svg
+            className="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         </button>
 
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cream/10 mb-6">
-          <svg className="h-8 w-8 text-cream" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg
+            className="h-8 w-8 text-cream"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -247,11 +313,15 @@ function LoginModal({ onDismiss, onLogin, onSignup }) {
           </svg>
         </div>
 
-        <h2 id="login-modal-title" className="text-center text-xl font-light text-cream">
+        <h2
+          id="login-modal-title"
+          className="text-center text-xl font-light text-cream"
+        >
           Sign in to checkout
         </h2>
         <p className="mt-2 text-center text-sm font-light text-mist/70 leading-relaxed">
-          You need to be signed in to complete your order. Your cart items will be saved.
+          You need to be signed in to complete your order. Your cart items will
+          be saved.
         </p>
 
         <div className="mt-8 flex flex-col gap-3">
@@ -289,9 +359,86 @@ export default function Cart() {
   const navigate = useNavigate();
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
-  const [couponCode, setCouponCode] = useState("");
 
-  const total = subtotal + ESTIMATED_TAX - DISCOUNT;
+  const [couponInput, setCouponInput] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
+
+  const saveCouponToStorage = (discount) => {
+    if (discount) {
+      localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(discount));
+    } else {
+      localStorage.removeItem(COUPON_STORAGE_KEY);
+    }
+  };
+
+  const loadCouponFromStorage = () => {
+    try {
+      const saved = localStorage.getItem(COUPON_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const [appliedDiscount, setAppliedDiscount] = useState(() => {
+    return loadCouponFromStorage();
+  });
+  const discountAmount = appliedDiscount?.discountAmount ?? 0;
+  const total = subtotal + ESTIMATED_TAX - discountAmount;
+
+  useEffect(() => {
+    if (appliedDiscount) {
+      saveCouponToStorage(appliedDiscount);
+    } else {
+      localStorage.removeItem(COUPON_STORAGE_KEY);
+    }
+  }, [appliedDiscount]);
+
+  useEffect(() => {
+    if (items.length === 0) {
+      setAppliedDiscount(null);
+      setCouponError("");
+      localStorage.removeItem(COUPON_STORAGE_KEY);
+    }
+  }, [items.length]);
+
+  const handleApplyCoupon = useCallback(async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+
+    setCouponLoading(true);
+    setCouponError("");
+    setAppliedDiscount(null);
+
+    try {
+      const discount = await validateDiscount({
+        couponCode: code,
+        cartTotal: subtotal,
+      });
+      if (discount) {
+        setAppliedDiscount(discount);
+        setCouponInput("");
+      } else {
+        setCouponError("This coupon doesn't apply to your current cart.");
+      }
+    } catch (err) {
+      setCouponError(err.message || "Invalid or expired coupon code.");
+    } finally {
+      setCouponLoading(false);
+    }
+  }, [couponInput, subtotal]);
+
+  const handleRemoveCoupon = () => {
+    setAppliedDiscount(null);
+    setCouponInput("");
+    setCouponError("");
+    localStorage.removeItem(COUPON_STORAGE_KEY);
+  };
+
+  const handleCouponKeyDown = (e) => {
+    if (e.key === "Enter") handleApplyCoupon();
+  };
 
   const handleCheckout = () => {
     if (!user) {
@@ -318,11 +465,6 @@ export default function Cart() {
     navigate("/signup", { state: { from: "/cart" } });
   };
 
-  const handleApplyCoupon = () => {
-    // Coupon functionality coming soon
-    alert("Coupon codes will be available soon!");
-  };
-
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-14 sm:pt-16 lg:pt-20 pb-8">
@@ -334,7 +476,8 @@ export default function Cart() {
             </h1>
             {count > 0 && (
               <p className="mt-0.5 text-sm font-light text-mist/70">
-                {count} {count === 1 ? "item" : "items"} · {formatPrice(subtotal)}
+                {count} {count === 1 ? "item" : "items"} ·{" "}
+                {formatPrice(subtotal)}
               </p>
             )}
           </div>
@@ -342,8 +485,18 @@ export default function Cart() {
             to="/"
             className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-mist/60 transition-all hover:text-cream cursor-pointer"
           >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
             </svg>
             Continue shopping
           </Link>
@@ -371,8 +524,18 @@ export default function Cart() {
                   </div>
                   <span className="flex items-center gap-1 text-[0.65rem] font-medium uppercase tracking-wider text-mist/40">
                     Scroll
-                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                    <svg
+                      className="h-3 w-3"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 14l-7 7m0 0l-7-7m7 7V3"
+                      />
                     </svg>
                   </span>
                 </div>
@@ -381,7 +544,9 @@ export default function Cart() {
                     <CartLine
                       key={line.variantId}
                       line={line}
-                      onChange={(quantity) => setQuantity(line.variantId, quantity)}
+                      onChange={(quantity) =>
+                        setQuantity(line.variantId, quantity)
+                      }
                       onRemove={() => removeItem(line.variantId)}
                     />
                   ))}
@@ -396,60 +561,195 @@ export default function Cart() {
                   Order Summary
                 </h2>
 
-                {/* Add Coupon Box - Disabled for now */}
+                {/* Coupon input */}
                 <div className="mb-4">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value)}
-                      placeholder="Enter coupon code"
-                      disabled
-                      className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-light text-mist/60 placeholder-mist/40 transition-all cursor-not-allowed opacity-60"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleApplyCoupon}
-                      disabled
-                      className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-mist/40 transition-all cursor-not-allowed opacity-60"
-                    >
-                      Apply
-                    </button>
-                  </div>
-                  <p className="mt-1 text-xs font-light text-mist/40 text-center">
-                    Coupon codes will be available soon
-                  </p>
+                  {appliedDiscount ? (
+                    /* ── Applied badge ── */
+                    <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <svg
+                          className="h-4 w-4 shrink-0 text-emerald-400"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-emerald-300 truncate">
+                            {appliedDiscount.name}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        aria-label="Remove coupon"
+                        className="ml-2 shrink-0 rounded-full p-1 text-emerald-400/60 transition-all hover:text-red-400 hover:bg-red-400/10 cursor-pointer"
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M6 18L18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : (
+                    /* ── Input row ── */
+                    <>
+                      <div className="flex gap-2">
+                        <input
+                          id="coupon-input"
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => {
+                            setCouponInput(e.target.value.toUpperCase());
+                            setCouponError("");
+                          }}
+                          onKeyDown={handleCouponKeyDown}
+                          placeholder="Coupon code"
+                          disabled={couponLoading}
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-label="Coupon code"
+                          aria-describedby={
+                            couponError ? "coupon-error" : undefined
+                          }
+                          className={`flex-1 rounded-xl border px-3 py-2 text-sm font-light tracking-wider placeholder-mist/40 bg-white/5 text-cream transition-all focus:outline-none ${
+                            couponError
+                              ? "border-red-500/50 focus:border-red-400"
+                              : "border-white/15 focus:border-sand/40"
+                          } ${couponLoading ? "opacity-60 cursor-not-allowed" : ""}`}
+                        />
+                        <button
+                          type="button"
+                          id="coupon-apply-btn"
+                          onClick={handleApplyCoupon}
+                          disabled={couponLoading || !couponInput.trim()}
+                          className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-sand transition-all hover:border-sand/40 hover:bg-white/10 hover:text-cream active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          {couponLoading ? (
+                            <svg
+                              className="h-4 w-4 animate-spin text-mist"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                            >
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              />
+                              <path
+                                className="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                              />
+                            </svg>
+                          ) : (
+                            "Apply"
+                          )}
+                        </button>
+                      </div>
+                      {couponError && (
+                        <p
+                          id="coupon-error"
+                          role="alert"
+                          className="mt-1.5 flex items-center gap-1 text-xs font-light text-red-400"
+                        >
+                          <svg
+                            className="h-3.5 w-3.5 shrink-0"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                          </svg>
+                          {couponError}
+                        </p>
+                      )}
+                    </>
+                  )}
                 </div>
 
                 <div className="space-y-2.5">
                   <div className="flex justify-between text-sm">
                     <span className="text-mist/70">Payment</span>
-                    <span className="font-light text-cream">{PAYMENT_METHOD}</span>
+                    <span className="font-light text-cream">
+                      {PAYMENT_METHOD}
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-mist/70">Subtotal</span>
-                    <span className="font-light text-cream">{formatPrice(subtotal)}</span>
+                    <span className="font-light text-cream">
+                      {formatPrice(subtotal)}
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-mist/70">Estimated tax</span>
-                    <span className="font-light text-cream">{formatPrice(ESTIMATED_TAX)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-mist/70">Discount</span>
                     <span className="font-light text-cream">
-                      {DISCOUNT > 0 ? `− ${formatPrice(DISCOUNT)}` : formatPrice(0)}
+                      {formatPrice(ESTIMATED_TAX)}
                     </span>
                   </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="flex items-center gap-1.5 text-emerald-400">
+                        <svg
+                          className="h-3.5 w-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                          />
+                        </svg>
+                        Discount
+                      </span>
+                      <span className="font-medium text-emerald-400">
+                        −{formatPrice(discountAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="my-4 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-sm font-medium text-cream">Total</span>
-                    <p className="text-xs font-light text-mist/50">Incl. estimated tax</p>
+                    <span className="text-sm font-medium text-cream">
+                      Total
+                    </span>
+                    <p className="text-xs font-light text-mist/50">
+                      Incl. estimated tax
+                    </p>
                   </div>
-                  <span className="text-xl font-light text-cream">{formatPrice(total)}</span>
+                  <span className="text-xl font-light text-cream">
+                    {formatPrice(total)}
+                  </span>
                 </div>
 
                 <button
@@ -458,14 +758,29 @@ export default function Cart() {
                   className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-cream px-6 py-3 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand hover:shadow-lg hover:shadow-cream/20 active:scale-[0.98] cursor-pointer"
                 >
                   Proceed to Checkout
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M17 8l4 4m0 0l-4 4m4-4H3"
+                    />
                   </svg>
                 </button>
 
                 <div className="mt-4 space-y-1.5 border-t border-white/10 pt-3">
                   <div className="flex items-center gap-2 text-xs text-mist/50">
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -476,7 +791,12 @@ export default function Cart() {
                     <span>Secure, encrypted checkout</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-mist/50">
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -487,14 +807,24 @@ export default function Cart() {
                     <span>7-day easy returns</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-mist/50">
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={2}
                         d="M3 16a1 1 0 001 1h1a2 2 0 002-2v-1h6v1a2 2 0 002 2h1a1 1 0 001-1v-3a1 1 0 00-.293-.707L15 8H5.5L3 12v4z"
                       />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12h13" />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M3 12h13"
+                      />
                     </svg>
                     <span>Delivery in 2–3 working days</span>
                   </div>

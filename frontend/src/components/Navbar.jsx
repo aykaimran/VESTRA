@@ -8,10 +8,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
-import { toast } from "react-toastify";
 import { BRAND_NAME } from "../config";
 import CartIcon from "./CartIcon";
 import AccountMenu from "./shared/AccountMenu";
+import DiscountBanner from "./DiscountBanner";
 
 function CartLink({ count, onNavigate, className = "" }) {
   return (
@@ -117,13 +117,19 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+const [bannerHeight, setBannerHeight] = useState(0);
+
+useEffect(() => {
+  const banner = document.querySelector('[data-discount-banner]');
+  if (banner) {
+    setBannerHeight(banner.offsetHeight);
+  }
+}, []);
 
   const handleLogout = () => {
     setConfirmingLogout(false);
     logout();
     setMenuOpen(false);
-
-    toast.info("You are logged out. Your cart is still here.");
     navigate("/");
   };
 
@@ -136,12 +142,15 @@ export default function Navbar() {
 
   return (
     <>
+      <DiscountBanner onHeightChange={setBannerHeight} />
+
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
           scrolled
             ? "border-b border-white/10 bg-ink/80 backdrop-blur-md"
             : "border-b border-transparent bg-transparent"
         }`}
+        style={{ top: `${bannerHeight}px` }}
       >
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 lg:px-10">
           <Link

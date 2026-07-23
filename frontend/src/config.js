@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   checkoutDraft: `${STORAGE_PREFIX}checkout_draft`,
   scroll: `${STORAGE_PREFIX}scroll:`,
   adminSidebar: `${STORAGE_PREFIX}admin_sidebar`,
+  coupon: `${STORAGE_PREFIX}applied_coupon`,
 };
 
 export const LOCALE = "en-PK";

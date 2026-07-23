@@ -10,7 +10,6 @@ import TextField from "./shared/TextField";
 import GoogleButton from "./GoogleButton";
 import { login } from "../api/auth";
 import { useAuth } from "../context/AuthContext";
-import { toast } from "react-toastify";
 import { BRAND_NAME } from "../config";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,12 +58,6 @@ export default function Login() {
       });
       setAuthUser(data.user, data.token);
       setStatus({ loading: false, error: "" });
-      const firstName = data.user?.Name?.trim().split(" ")[0];
-      toast.success(
-        firstName ? `Welcome back, ${firstName}.` : "You are signed in.",
-      );
-      // Admins have no shop side to return to — send them straight to the
-      // back office, whatever page bounced them here.
       navigate(data.user?.Role === "admin" ? "/admin" : from, { replace: true });
     } catch (err) {
       setStatus({ loading: false, error: err.message });
