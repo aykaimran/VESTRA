@@ -1,0 +1,4251 @@
+[
+  {
+    "name": "Botanical-Motif Embroidered Silk Suit",
+    "description": "Botanical-Motif Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 8500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/2003c14f-7555-4638-b0a3-9109c53f93ee.jpeg"
+          },
+          {
+            "key": "/clothes/82f5e01a-db96-4786-9e46-ad3d8a07e970.jpeg"
+          },
+          {
+            "key": "/clothes/beb22358-6631-448a-a485-b2b2f2164125.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/82f5e01a-db96-4786-9e46-ad3d8a07e970.jpeg"
+          },
+          {
+            "key": "/clothes/beb22358-6631-448a-a485-b2b2f2164125.jpeg"
+          },
+          {
+            "key": "/clothes/2003c14f-7555-4638-b0a3-9109c53f93ee.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral-Dupatta Embroidered Silk Suit",
+    "description": "Floral-Dupatta Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 7500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
+          },
+          {
+            "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
+          },
+          {
+            "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
+          },
+          {
+            "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
+          },
+          {
+            "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral-Hem Embroidered Silk Suit",
+    "description": "Floral-Hem Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 8500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
+          },
+          {
+            "key": "/clothes/4c8a099f-53c6-4f22-b1cc-39b02fc9ccde.jpeg"
+          },
+          {
+            "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/4c8a099f-53c6-4f22-b1cc-39b02fc9ccde.jpeg"
+          },
+          {
+            "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
+          },
+          {
+            "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
+          },
+          {
+            "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
+          },
+          {
+            "key": "/clothes/4c8a099f-53c6-4f22-b1cc-39b02fc9ccde.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Longline Thread-Embroidered Silk Suit",
+    "description": "Longline Thread-Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 8500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/367291d5-b135-49b1-8956-ac8012b910e2.jpeg"
+          },
+          {
+            "key": "/clothes/3f90959a-b7dc-4685-a713-985812acbc64.jpeg"
+          },
+          {
+            "key": "/clothes/367291d5-b135-49b1-8956-ac8012b910e2.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/3f90959a-b7dc-4685-a713-985812acbc64.jpeg"
+          },
+          {
+            "key": "/clothes/367291d5-b135-49b1-8956-ac8012b910e2.jpeg"
+          },
+          {
+            "key": "/clothes/367291d5-b135-49b1-8956-ac8012b910e2.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley-Border Embroidered Silk Suit",
+    "description": "Paisley-Border Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 7000,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/05ee3a3b-c1bb-4325-b803-abe184cb8098.jpeg"
+          },
+          {
+            "key": "/clothes/148e684f-ce44-412e-8a5f-4372ed399f2e.jpeg"
+          },
+          {
+            "key": "/clothes/95c12bde-27b9-409f-822b-4229ea655607.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/148e684f-ce44-412e-8a5f-4372ed399f2e.jpeg"
+          },
+          {
+            "key": "/clothes/95c12bde-27b9-409f-822b-4229ea655607.jpeg"
+          },
+          {
+            "key": "/clothes/e63f6181-204f-473c-b640-f71c6a0f765e.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/95c12bde-27b9-409f-822b-4229ea655607.jpeg"
+          },
+          {
+            "key": "/clothes/e63f6181-204f-473c-b640-f71c6a0f765e.jpeg"
+          },
+          {
+            "key": "/clothes/05ee3a3b-c1bb-4325-b803-abe184cb8098.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Self-Tone Embroidered Silk Suit",
+    "description": "Self-Tone Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 9000,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/45dfdef3-7c89-42ce-81a0-4635fad40193.jpeg"
+          },
+          {
+            "key": "/clothes/517eb899-e45f-4db0-a613-185f675704c4.jpeg"
+          },
+          {
+            "key": "/clothes/45dfdef3-7c89-42ce-81a0-4635fad40193.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/517eb899-e45f-4db0-a613-185f675704c4.jpeg"
+          },
+          {
+            "key": "/clothes/45dfdef3-7c89-42ce-81a0-4635fad40193.jpeg"
+          },
+          {
+            "key": "/clothes/45dfdef3-7c89-42ce-81a0-4635fad40193.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Short Daisy-Embroidered Silk Suit",
+    "description": "Short Daisy-Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 7500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/82583a4d-6a43-4dda-9530-a70230413582.jpeg"
+          },
+          {
+            "key": "/clothes/a904dbf0-c30d-48c5-b41a-881da4c94d29.jpeg"
+          },
+          {
+            "key": "/clothes/82583a4d-6a43-4dda-9530-a70230413582.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/a904dbf0-c30d-48c5-b41a-881da4c94d29.jpeg"
+          },
+          {
+            "key": "/clothes/82583a4d-6a43-4dda-9530-a70230413582.jpeg"
+          },
+          {
+            "key": "/clothes/82583a4d-6a43-4dda-9530-a70230413582.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Sleeveless V-Neck Embroidered Silk Suit",
+    "description": "Sleeveless V-Neck Embroidered Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 9500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "/clothes/0326dde0-5f49-4eae-9d4d-92233ad7dabf.jpeg"
+          },
+          {
+            "key": "/clothes/90c25d64-cf7f-48da-86f4-9989c360f82f.jpeg"
+          },
+          {
+            "key": "/clothes/0326dde0-5f49-4eae-9d4d-92233ad7dabf.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/90c25d64-cf7f-48da-86f4-9989c360f82f.jpeg"
+          },
+          {
+            "key": "/clothes/0326dde0-5f49-4eae-9d4d-92233ad7dabf.jpeg"
+          },
+          {
+            "key": "/clothes/0326dde0-5f49-4eae-9d4d-92233ad7dabf.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Thread-Embroidered Raw Silk Suit",
+    "description": "Thread-Embroidered Raw Silk — a silk suit. Crafted in luxe silk with fine embroidered detailing for occasion-ready elegance.",
+    "category": "silk",
+    "price": 7500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/8ad33349-bd34-452f-a579-563983844e33.jpeg"
+          },
+          {
+            "key": "/clothes/a6e1db02-e0a0-4316-8209-27abcbcf895b.jpeg"
+          },
+          {
+            "key": "/clothes/c380218b-0781-4bfd-aba0-d078ae7fa34c.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/a6e1db02-e0a0-4316-8209-27abcbcf895b.jpeg"
+          },
+          {
+            "key": "/clothes/c380218b-0781-4bfd-aba0-d078ae7fa34c.jpeg"
+          },
+          {
+            "key": "/clothes/8ad33349-bd34-452f-a579-563983844e33.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/c380218b-0781-4bfd-aba0-d078ae7fa34c.jpeg"
+          },
+          {
+            "key": "/clothes/8ad33349-bd34-452f-a579-563983844e33.jpeg"
+          },
+          {
+            "key": "/clothes/a6e1db02-e0a0-4316-8209-27abcbcf895b.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+    {
+    "name": "Bandhani Printed Lawn 2-Piece Suit",
+    "description": "Bandhani Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/28e21dde-7f09-4fe7-a8e1-851b032440ed.jpeg"
+          },
+          {
+            "key": "/clothes/8888162d-0508-41cf-8e4c-43b024833c2d.jpeg"
+          },
+          {
+            "key": "/clothes/28e21dde-7f09-4fe7-a8e1-851b032440ed.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/8888162d-0508-41cf-8e4c-43b024833c2d.jpeg"
+          },
+          {
+            "key": "/clothes/28e21dde-7f09-4fe7-a8e1-851b032440ed.jpeg"
+          },
+          {
+            "key": "/clothes/28e21dde-7f09-4fe7-a8e1-851b032440ed.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Blossom Border Printed Lawn 3-Piece Suit",
+    "description": "Blossom Border Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/64f57f14-7716-4663-89dc-0a27847d8123.jpeg"
+          },
+          {
+            "key": "/clothes/7f4bf289-9d46-430f-b593-98f75945c627.jpeg"
+          },
+          {
+            "key": "/clothes/64f57f14-7716-4663-89dc-0a27847d8123.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/7f4bf289-9d46-430f-b593-98f75945c627.jpeg"
+          },
+          {
+            "key": "/clothes/64f57f14-7716-4663-89dc-0a27847d8123.jpeg"
+          },
+          {
+            "key": "/clothes/64f57f14-7716-4663-89dc-0a27847d8123.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Blossom Floral Border Lawn 2-Piece Suit",
+    "description": "Blossom Floral Border Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/3b7d222e-a061-465f-a526-5a0dedb04e69.jpeg"
+          },
+          {
+            "key": "/clothes/b523dadb-1feb-4192-9221-6c79eea9a5c4.jpeg"
+          },
+          {
+            "key": "/clothes/3b7d222e-a061-465f-a526-5a0dedb04e69.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/b523dadb-1feb-4192-9221-6c79eea9a5c4.jpeg"
+          },
+          {
+            "key": "/clothes/3b7d222e-a061-465f-a526-5a0dedb04e69.jpeg"
+          },
+          {
+            "key": "/clothes/3b7d222e-a061-465f-a526-5a0dedb04e69.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/3b7d222e-a061-465f-a526-5a0dedb04e69.jpeg"
+          },
+          {
+            "key": "/clothes/3b7d222e-a061-465f-a526-5a0dedb04e69.jpeg"
+          },
+          {
+            "key": "/clothes/b523dadb-1feb-4192-9221-6c79eea9a5c4.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Blossom Floral Embroidered Muzlin Suit",
+    "description": "Blossom Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/1fd4c5c6-1fa7-463f-9c40-4819e9f66fbf.jpeg"
+          },
+          {
+            "key": "/clothes/8a69499c-e4fb-4003-8745-6ed8c110a91c.jpeg"
+          },
+          {
+            "key": "/clothes/1fd4c5c6-1fa7-463f-9c40-4819e9f66fbf.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/8a69499c-e4fb-4003-8745-6ed8c110a91c.jpeg"
+          },
+          {
+            "key": "/clothes/1fd4c5c6-1fa7-463f-9c40-4819e9f66fbf.jpeg"
+          },
+          {
+            "key": "/clothes/1fd4c5c6-1fa7-463f-9c40-4819e9f66fbf.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Blossom Floral Scalloped Lawn 2-Piece Suit",
+    "description": "Blossom Floral Scalloped Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 1990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/171ceadf-00f7-4dc5-bb7d-fe70500340b0.jpeg"
+          },
+          {
+            "key": "/clothes/31f2da46-52e0-43d3-83fd-279c5df1e31c.jpeg"
+          },
+          {
+            "key": "/clothes/171ceadf-00f7-4dc5-bb7d-fe70500340b0.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/31f2da46-52e0-43d3-83fd-279c5df1e31c.jpeg"
+          },
+          {
+            "key": "/clothes/171ceadf-00f7-4dc5-bb7d-fe70500340b0.jpeg"
+          },
+          {
+            "key": "/clothes/171ceadf-00f7-4dc5-bb7d-fe70500340b0.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/171ceadf-00f7-4dc5-bb7d-fe70500340b0.jpeg"
+          },
+          {
+            "key": "/clothes/171ceadf-00f7-4dc5-bb7d-fe70500340b0.jpeg"
+          },
+          {
+            "key": "/clothes/31f2da46-52e0-43d3-83fd-279c5df1e31c.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Butta & Chevron Printed Lawn 3-Piece Suit",
+    "description": "Butta & Chevron Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/0d7e093c-cc89-40bb-95b2-1ac669d0b932.jpeg"
+          },
+          {
+            "key": "/clothes/bab01c34-7367-4ff9-a99b-bc5e8a4f2e9c.jpeg"
+          },
+          {
+            "key": "/clothes/0d7e093c-cc89-40bb-95b2-1ac669d0b932.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/bab01c34-7367-4ff9-a99b-bc5e8a4f2e9c.jpeg"
+          },
+          {
+            "key": "/clothes/0d7e093c-cc89-40bb-95b2-1ac669d0b932.jpeg"
+          },
+          {
+            "key": "/clothes/0d7e093c-cc89-40bb-95b2-1ac669d0b932.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Butterfly Motif Embroidered Muzlin Suit",
+    "description": "Butterfly Motif Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/f6506eec-891e-42a0-8797-f2a09093318d.jpeg"
+          },
+          {
+            "key": "/clothes/feeb2f44-4c19-4c37-af1f-35f571fbefc3.jpeg"
+          },
+          {
+            "key": "/clothes/f6506eec-891e-42a0-8797-f2a09093318d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/feeb2f44-4c19-4c37-af1f-35f571fbefc3.jpeg"
+          },
+          {
+            "key": "/clothes/f6506eec-891e-42a0-8797-f2a09093318d.jpeg"
+          },
+          {
+            "key": "/clothes/f6506eec-891e-42a0-8797-f2a09093318d.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Chikankari Embroidered Muzlin Suit",
+    "description": "Chikankari Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "/clothes/351813e2-6e78-490f-83f7-9393b1d7860a.jpeg"
+          },
+          {
+            "key": "/clothes/ba03325b-6df3-413b-9405-68f415f9d878.jpeg"
+          },
+          {
+            "key": "/clothes/351813e2-6e78-490f-83f7-9393b1d7860a.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/ba03325b-6df3-413b-9405-68f415f9d878.jpeg"
+          },
+          {
+            "key": "/clothes/351813e2-6e78-490f-83f7-9393b1d7860a.jpeg"
+          },
+          {
+            "key": "/clothes/351813e2-6e78-490f-83f7-9393b1d7860a.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Chinoiserie Embroidered Muzlin Suit",
+    "description": "Chinoiserie Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/0d4a4175-79c5-4ffd-9a40-ce0eb3d000ad.jpeg"
+          },
+          {
+            "key": "/clothes/4f7643bd-2ff3-4f53-ae06-389a33ec16d8.jpeg"
+          },
+          {
+            "key": "/clothes/0d4a4175-79c5-4ffd-9a40-ce0eb3d000ad.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/4f7643bd-2ff3-4f53-ae06-389a33ec16d8.jpeg"
+          },
+          {
+            "key": "/clothes/0d4a4175-79c5-4ffd-9a40-ce0eb3d000ad.jpeg"
+          },
+          {
+            "key": "/clothes/0d4a4175-79c5-4ffd-9a40-ce0eb3d000ad.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/0d4a4175-79c5-4ffd-9a40-ce0eb3d000ad.jpeg"
+          },
+          {
+            "key": "/clothes/0d4a4175-79c5-4ffd-9a40-ce0eb3d000ad.jpeg"
+          },
+          {
+            "key": "/clothes/4f7643bd-2ff3-4f53-ae06-389a33ec16d8.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Coral Floral Collared Muzlin Suit",
+    "description": "Coral Floral Collared Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Coral",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/bd2a760c-fbd1-45b7-8b5c-c1022b3df2ae.jpeg"
+          },
+          {
+            "key": "/clothes/c88d65cc-a719-4083-a56c-ffdd31a22a3a.jpeg"
+          },
+          {
+            "key": "/clothes/bd2a760c-fbd1-45b7-8b5c-c1022b3df2ae.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 13,
+        "images": [
+          {
+            "key": "/clothes/c88d65cc-a719-4083-a56c-ffdd31a22a3a.jpeg"
+          },
+          {
+            "key": "/clothes/bd2a760c-fbd1-45b7-8b5c-c1022b3df2ae.jpeg"
+          },
+          {
+            "key": "/clothes/bd2a760c-fbd1-45b7-8b5c-c1022b3df2ae.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "/clothes/bd2a760c-fbd1-45b7-8b5c-c1022b3df2ae.jpeg"
+          },
+          {
+            "key": "/clothes/bd2a760c-fbd1-45b7-8b5c-c1022b3df2ae.jpeg"
+          },
+          {
+            "key": "/clothes/c88d65cc-a719-4083-a56c-ffdd31a22a3a.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Coral Floral Fringe-Hem Muzlin Suit",
+    "description": "Coral Floral Fringe-Hem Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Coral",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/d0e7a846-6e4c-49d6-b660-b1917920a20f.jpeg"
+          },
+          {
+            "key": "/clothes/fa8d8abf-6f6f-4e6e-939b-7d5e901c2706.jpeg"
+          },
+          {
+            "key": "/clothes/d0e7a846-6e4c-49d6-b660-b1917920a20f.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/fa8d8abf-6f6f-4e6e-939b-7d5e901c2706.jpeg"
+          },
+          {
+            "key": "/clothes/d0e7a846-6e4c-49d6-b660-b1917920a20f.jpeg"
+          },
+          {
+            "key": "/clothes/d0e7a846-6e4c-49d6-b660-b1917920a20f.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Crane-Hem Floral Muzlin Suit",
+    "description": "Crane-Hem Floral Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/46f9fb9f-262b-48a6-ac8d-9871cc24b710.jpeg"
+          },
+          {
+            "key": "/clothes/798934f3-5a1a-44a9-9e7b-2d3dbc686dea.jpeg"
+          },
+          {
+            "key": "/clothes/46f9fb9f-262b-48a6-ac8d-9871cc24b710.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/798934f3-5a1a-44a9-9e7b-2d3dbc686dea.jpeg"
+          },
+          {
+            "key": "/clothes/46f9fb9f-262b-48a6-ac8d-9871cc24b710.jpeg"
+          },
+          {
+            "key": "/clothes/46f9fb9f-262b-48a6-ac8d-9871cc24b710.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Cross-Stitch Floral Muzlin Suit",
+    "description": "Cross-Stitch Floral Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/cab7ec99-5db7-4a21-9992-cf38474aa84d.jpeg"
+          },
+          {
+            "key": "/clothes/e3ff6bac-318d-4136-a9a3-6bf5ee1b1233.jpeg"
+          },
+          {
+            "key": "/clothes/cab7ec99-5db7-4a21-9992-cf38474aa84d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "/clothes/e3ff6bac-318d-4136-a9a3-6bf5ee1b1233.jpeg"
+          },
+          {
+            "key": "/clothes/cab7ec99-5db7-4a21-9992-cf38474aa84d.jpeg"
+          },
+          {
+            "key": "/clothes/cab7ec99-5db7-4a21-9992-cf38474aa84d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "/clothes/cab7ec99-5db7-4a21-9992-cf38474aa84d.jpeg"
+          },
+          {
+            "key": "/clothes/cab7ec99-5db7-4a21-9992-cf38474aa84d.jpeg"
+          },
+          {
+            "key": "/clothes/e3ff6bac-318d-4136-a9a3-6bf5ee1b1233.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Cutwork Chinoiserie Muzlin Suit",
+    "description": "Cutwork Chinoiserie Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2450,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/38fa50a2-d19d-4e39-be0c-5e8392e7fb69.jpeg"
+          },
+          {
+            "key": "/clothes/5d656709-484f-4494-a39c-280b5fcdb19b.jpeg"
+          },
+          {
+            "key": "/clothes/38fa50a2-d19d-4e39-be0c-5e8392e7fb69.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/5d656709-484f-4494-a39c-280b5fcdb19b.jpeg"
+          },
+          {
+            "key": "/clothes/38fa50a2-d19d-4e39-be0c-5e8392e7fb69.jpeg"
+          },
+          {
+            "key": "/clothes/38fa50a2-d19d-4e39-be0c-5e8392e7fb69.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/38fa50a2-d19d-4e39-be0c-5e8392e7fb69.jpeg"
+          },
+          {
+            "key": "/clothes/38fa50a2-d19d-4e39-be0c-5e8392e7fb69.jpeg"
+          },
+          {
+            "key": "/clothes/5d656709-484f-4494-a39c-280b5fcdb19b.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Daisy Lace-Border Muzlin Suit",
+    "description": "Daisy Lace-Border Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "/clothes/b0a41333-056e-457a-8389-42af5e6acff8.jpeg"
+          },
+          {
+            "key": "/clothes/e4e70857-4c19-4e33-928c-da4af42122d5.jpeg"
+          },
+          {
+            "key": "/clothes/b0a41333-056e-457a-8389-42af5e6acff8.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/e4e70857-4c19-4e33-928c-da4af42122d5.jpeg"
+          },
+          {
+            "key": "/clothes/b0a41333-056e-457a-8389-42af5e6acff8.jpeg"
+          },
+          {
+            "key": "/clothes/b0a41333-056e-457a-8389-42af5e6acff8.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral Fringe-Trim Muzlin Suit",
+    "description": "Floral Fringe-Trim Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/3550c702-0808-4cc0-b063-e895f3b90741.jpeg"
+          },
+          {
+            "key": "/clothes/912730e1-9dd8-4123-ba71-b1074c9a1528.jpeg"
+          },
+          {
+            "key": "/clothes/3550c702-0808-4cc0-b063-e895f3b90741.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/912730e1-9dd8-4123-ba71-b1074c9a1528.jpeg"
+          },
+          {
+            "key": "/clothes/3550c702-0808-4cc0-b063-e895f3b90741.jpeg"
+          },
+          {
+            "key": "/clothes/3550c702-0808-4cc0-b063-e895f3b90741.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/3550c702-0808-4cc0-b063-e895f3b90741.jpeg"
+          },
+          {
+            "key": "/clothes/3550c702-0808-4cc0-b063-e895f3b90741.jpeg"
+          },
+          {
+            "key": "/clothes/912730e1-9dd8-4123-ba71-b1074c9a1528.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral Lace-Dupatta Printed Lawn 3-Piece Suit",
+    "description": "Floral Lace-Dupatta Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/2465ecf1-0311-454e-aaed-be6b434e62cf.jpeg"
+          },
+          {
+            "key": "/clothes/aa766fcc-e690-4236-aa6f-98e4f549943a.jpeg"
+          },
+          {
+            "key": "/clothes/2465ecf1-0311-454e-aaed-be6b434e62cf.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "/clothes/aa766fcc-e690-4236-aa6f-98e4f549943a.jpeg"
+          },
+          {
+            "key": "/clothes/2465ecf1-0311-454e-aaed-be6b434e62cf.jpeg"
+          },
+          {
+            "key": "/clothes/2465ecf1-0311-454e-aaed-be6b434e62cf.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral Ric-Rac Printed Lawn 3-Piece Suit",
+    "description": "Floral Ric-Rac Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/792864eb-31be-4df5-8e2b-519807a221a8.jpeg"
+          },
+          {
+            "key": "/clothes/e1b037ef-992e-47bd-9af3-af6cd10a2529.jpeg"
+          },
+          {
+            "key": "/clothes/792864eb-31be-4df5-8e2b-519807a221a8.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/e1b037ef-992e-47bd-9af3-af6cd10a2529.jpeg"
+          },
+          {
+            "key": "/clothes/792864eb-31be-4df5-8e2b-519807a221a8.jpeg"
+          },
+          {
+            "key": "/clothes/792864eb-31be-4df5-8e2b-519807a221a8.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral Ric-Rac Trim Printed Lawn 3-Piece Suit",
+    "description": "Floral Ric-Rac Trim Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "/clothes/583cc096-a27d-4920-9a99-5d81115621e7.jpeg"
+          },
+          {
+            "key": "/clothes/843ad173-771f-4de0-9c23-0358b17555bd.jpeg"
+          },
+          {
+            "key": "/clothes/583cc096-a27d-4920-9a99-5d81115621e7.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/843ad173-771f-4de0-9c23-0358b17555bd.jpeg"
+          },
+          {
+            "key": "/clothes/583cc096-a27d-4920-9a99-5d81115621e7.jpeg"
+          },
+          {
+            "key": "/clothes/583cc096-a27d-4920-9a99-5d81115621e7.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/583cc096-a27d-4920-9a99-5d81115621e7.jpeg"
+          },
+          {
+            "key": "/clothes/583cc096-a27d-4920-9a99-5d81115621e7.jpeg"
+          },
+          {
+            "key": "/clothes/843ad173-771f-4de0-9c23-0358b17555bd.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral Silk Dupatta Suit",
+    "description": "Floral Silk Dupatta — a silk suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/d7aef70c-3834-49bc-b97f-a828b2187ba8.jpeg"
+          },
+          {
+            "key": "/clothes/d7aef70c-3834-49bc-b97f-a828b2187ba8.jpeg"
+          },
+          {
+            "key": "/clothes/d7aef70c-3834-49bc-b97f-a828b2187ba8.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/d7aef70c-3834-49bc-b97f-a828b2187ba8.jpeg"
+          },
+          {
+            "key": "/clothes/d7aef70c-3834-49bc-b97f-a828b2187ba8.jpeg"
+          },
+          {
+            "key": "/clothes/d7aef70c-3834-49bc-b97f-a828b2187ba8.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral-Border Printed Lawn 3-Piece Suit",
+    "description": "Floral-Border Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "/clothes/90e6158a-c55c-4b5e-a04f-2c3d3d42e55f.jpeg"
+          },
+          {
+            "key": "/clothes/aaa0b602-f4e6-4c41-a780-720d97fe8a7f.jpeg"
+          },
+          {
+            "key": "/clothes/90e6158a-c55c-4b5e-a04f-2c3d3d42e55f.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/aaa0b602-f4e6-4c41-a780-720d97fe8a7f.jpeg"
+          },
+          {
+            "key": "/clothes/90e6158a-c55c-4b5e-a04f-2c3d3d42e55f.jpeg"
+          },
+          {
+            "key": "/clothes/90e6158a-c55c-4b5e-a04f-2c3d3d42e55f.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/90e6158a-c55c-4b5e-a04f-2c3d3d42e55f.jpeg"
+          },
+          {
+            "key": "/clothes/90e6158a-c55c-4b5e-a04f-2c3d3d42e55f.jpeg"
+          },
+          {
+            "key": "/clothes/aaa0b602-f4e6-4c41-a780-720d97fe8a7f.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Folk Embroidered Muzlin Suit",
+    "description": "Folk Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2450,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/471c1711-bdac-41a8-b963-b12537331092.jpeg"
+          },
+          {
+            "key": "/clothes/8fa6108e-c42f-4b09-a89b-12924cc4f57b.jpeg"
+          },
+          {
+            "key": "/clothes/471c1711-bdac-41a8-b963-b12537331092.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/8fa6108e-c42f-4b09-a89b-12924cc4f57b.jpeg"
+          },
+          {
+            "key": "/clothes/471c1711-bdac-41a8-b963-b12537331092.jpeg"
+          },
+          {
+            "key": "/clothes/471c1711-bdac-41a8-b963-b12537331092.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Garden Floral Embroidered Muzlin Suit",
+    "description": "Garden Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/00eec2f9-b23e-4814-94ba-cd817c475dc0.jpeg"
+          },
+          {
+            "key": "/clothes/60c43f6c-3931-4b1c-9d35-8a4a39a1dd1e.jpeg"
+          },
+          {
+            "key": "/clothes/00eec2f9-b23e-4814-94ba-cd817c475dc0.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/60c43f6c-3931-4b1c-9d35-8a4a39a1dd1e.jpeg"
+          },
+          {
+            "key": "/clothes/00eec2f9-b23e-4814-94ba-cd817c475dc0.jpeg"
+          },
+          {
+            "key": "/clothes/00eec2f9-b23e-4814-94ba-cd817c475dc0.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Geometric Floral Printed Lawn 3-Piece Suit",
+    "description": "Geometric Floral Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 1990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/79ba5ba4-665a-44a6-be26-441092158044.jpeg"
+          },
+          {
+            "key": "/clothes/d9952832-56c8-488f-91c3-6d4b7b65d215.jpeg"
+          },
+          {
+            "key": "/clothes/79ba5ba4-665a-44a6-be26-441092158044.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/d9952832-56c8-488f-91c3-6d4b7b65d215.jpeg"
+          },
+          {
+            "key": "/clothes/79ba5ba4-665a-44a6-be26-441092158044.jpeg"
+          },
+          {
+            "key": "/clothes/79ba5ba4-665a-44a6-be26-441092158044.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/79ba5ba4-665a-44a6-be26-441092158044.jpeg"
+          },
+          {
+            "key": "/clothes/79ba5ba4-665a-44a6-be26-441092158044.jpeg"
+          },
+          {
+            "key": "/clothes/d9952832-56c8-488f-91c3-6d4b7b65d215.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Geometric-Border Floral Printed Lawn 3-Piece Suit",
+    "description": "Geometric-Border Floral Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/062821d3-3645-41bc-8254-3488de4eb0d7.jpeg"
+          },
+          {
+            "key": "/clothes/33fb00e5-38e4-44c2-8880-8ce4b437d64d.jpeg"
+          },
+          {
+            "key": "/clothes/062821d3-3645-41bc-8254-3488de4eb0d7.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/33fb00e5-38e4-44c2-8880-8ce4b437d64d.jpeg"
+          },
+          {
+            "key": "/clothes/062821d3-3645-41bc-8254-3488de4eb0d7.jpeg"
+          },
+          {
+            "key": "/clothes/062821d3-3645-41bc-8254-3488de4eb0d7.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Jacobean Floral Embroidered Muzlin Suit",
+    "description": "Jacobean Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 1990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/3b093efb-3e87-4990-a6cd-c643f557e33a.jpeg"
+          },
+          {
+            "key": "/clothes/4ad53786-52ba-47d3-9b0a-9d24f271d3cb.jpeg"
+          },
+          {
+            "key": "/clothes/3b093efb-3e87-4990-a6cd-c643f557e33a.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "/clothes/4ad53786-52ba-47d3-9b0a-9d24f271d3cb.jpeg"
+          },
+          {
+            "key": "/clothes/3b093efb-3e87-4990-a6cd-c643f557e33a.jpeg"
+          },
+          {
+            "key": "/clothes/3b093efb-3e87-4990-a6cd-c643f557e33a.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/3b093efb-3e87-4990-a6cd-c643f557e33a.jpeg"
+          },
+          {
+            "key": "/clothes/3b093efb-3e87-4990-a6cd-c643f557e33a.jpeg"
+          },
+          {
+            "key": "/clothes/4ad53786-52ba-47d3-9b0a-9d24f271d3cb.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kilim Tribal Embroidered Muzlin Suit",
+    "description": "Kilim Tribal Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/4c784963-2330-4e97-97e4-95cc60284788.jpeg"
+          },
+          {
+            "key": "/clothes/91fd4798-23ec-4763-947d-a0cd0b5d7de4.jpeg"
+          },
+          {
+            "key": "/clothes/4c784963-2330-4e97-97e4-95cc60284788.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "/clothes/91fd4798-23ec-4763-947d-a0cd0b5d7de4.jpeg"
+          },
+          {
+            "key": "/clothes/4c784963-2330-4e97-97e4-95cc60284788.jpeg"
+          },
+          {
+            "key": "/clothes/4c784963-2330-4e97-97e4-95cc60284788.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/4c784963-2330-4e97-97e4-95cc60284788.jpeg"
+          },
+          {
+            "key": "/clothes/4c784963-2330-4e97-97e4-95cc60284788.jpeg"
+          },
+          {
+            "key": "/clothes/91fd4798-23ec-4763-947d-a0cd0b5d7de4.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Lace Floral Embroidered Muzlin Suit",
+    "description": "Lace Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/4df1307c-bc23-455b-bc8f-a033ec63b117.jpeg"
+          },
+          {
+            "key": "/clothes/aba5a863-6961-4911-aceb-2c3ae04791db.jpeg"
+          },
+          {
+            "key": "/clothes/4df1307c-bc23-455b-bc8f-a033ec63b117.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/aba5a863-6961-4911-aceb-2c3ae04791db.jpeg"
+          },
+          {
+            "key": "/clothes/4df1307c-bc23-455b-bc8f-a033ec63b117.jpeg"
+          },
+          {
+            "key": "/clothes/4df1307c-bc23-455b-bc8f-a033ec63b117.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/4df1307c-bc23-455b-bc8f-a033ec63b117.jpeg"
+          },
+          {
+            "key": "/clothes/4df1307c-bc23-455b-bc8f-a033ec63b117.jpeg"
+          },
+          {
+            "key": "/clothes/aba5a863-6961-4911-aceb-2c3ae04791db.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Lace-Hem Floral Muzlin Suit",
+    "description": "Lace-Hem Floral Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/0787f78a-5369-4a9f-bb3a-4556db7d619a.jpeg"
+          },
+          {
+            "key": "/clothes/a23bd8e3-cab5-48d0-af87-de3d37790685.jpeg"
+          },
+          {
+            "key": "/clothes/0787f78a-5369-4a9f-bb3a-4556db7d619a.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/a23bd8e3-cab5-48d0-af87-de3d37790685.jpeg"
+          },
+          {
+            "key": "/clothes/0787f78a-5369-4a9f-bb3a-4556db7d619a.jpeg"
+          },
+          {
+            "key": "/clothes/0787f78a-5369-4a9f-bb3a-4556db7d619a.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Magenta Paisley Embroidered Muzlin Suit",
+    "description": "Magenta Paisley Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Magenta",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/0cc979c0-562e-4980-865b-9e013ff38ca5.jpeg"
+          },
+          {
+            "key": "/clothes/e1f0e365-382a-44dd-ae83-00dd68ab1c41.jpeg"
+          },
+          {
+            "key": "/clothes/0cc979c0-562e-4980-865b-9e013ff38ca5.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/e1f0e365-382a-44dd-ae83-00dd68ab1c41.jpeg"
+          },
+          {
+            "key": "/clothes/0cc979c0-562e-4980-865b-9e013ff38ca5.jpeg"
+          },
+          {
+            "key": "/clothes/0cc979c0-562e-4980-865b-9e013ff38ca5.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "/clothes/0cc979c0-562e-4980-865b-9e013ff38ca5.jpeg"
+          },
+          {
+            "key": "/clothes/0cc979c0-562e-4980-865b-9e013ff38ca5.jpeg"
+          },
+          {
+            "key": "/clothes/e1f0e365-382a-44dd-ae83-00dd68ab1c41.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Mint Thread Embroidered Muzlin Suit",
+    "description": "Mint Thread Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Mint",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/3aa11aef-9d48-430e-8628-34b16829a08b.jpeg"
+          },
+          {
+            "key": "/clothes/5d39b6da-72f1-494c-8c64-d936d6f50136.jpeg"
+          },
+          {
+            "key": "/clothes/3aa11aef-9d48-430e-8628-34b16829a08b.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/5d39b6da-72f1-494c-8c64-d936d6f50136.jpeg"
+          },
+          {
+            "key": "/clothes/3aa11aef-9d48-430e-8628-34b16829a08b.jpeg"
+          },
+          {
+            "key": "/clothes/3aa11aef-9d48-430e-8628-34b16829a08b.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Multicolour Thread Embroidered Muzlin Suit",
+    "description": "Multicolour Thread Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2450,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "/clothes/315a32a7-4c72-4a72-9633-0a20251cb93b.jpeg"
+          },
+          {
+            "key": "/clothes/bb862e46-b35b-41b2-980b-0ba2d3f3d24c.jpeg"
+          },
+          {
+            "key": "/clothes/315a32a7-4c72-4a72-9633-0a20251cb93b.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/bb862e46-b35b-41b2-980b-0ba2d3f3d24c.jpeg"
+          },
+          {
+            "key": "/clothes/315a32a7-4c72-4a72-9633-0a20251cb93b.jpeg"
+          },
+          {
+            "key": "/clothes/315a32a7-4c72-4a72-9633-0a20251cb93b.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley Border Printed Lawn 2-Piece Suit",
+    "description": "Paisley Border Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "/clothes/37c90211-fbba-4d93-9309-771ae53df2b9.jpeg"
+          },
+          {
+            "key": "/clothes/6cfb9546-a76b-4c48-81ce-faba78917b1f.jpeg"
+          },
+          {
+            "key": "/clothes/37c90211-fbba-4d93-9309-771ae53df2b9.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "/clothes/6cfb9546-a76b-4c48-81ce-faba78917b1f.jpeg"
+          },
+          {
+            "key": "/clothes/37c90211-fbba-4d93-9309-771ae53df2b9.jpeg"
+          },
+          {
+            "key": "/clothes/37c90211-fbba-4d93-9309-771ae53df2b9.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley Embroidered Lawn 2-Piece Suit",
+    "description": "Paisley Embroidered Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/3ec9ee2d-f057-494f-b0ba-55e0ae7b3fc4.jpeg"
+          },
+          {
+            "key": "/clothes/926fb808-091e-4187-b19f-a5165a056a69.jpeg"
+          },
+          {
+            "key": "/clothes/3ec9ee2d-f057-494f-b0ba-55e0ae7b3fc4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/926fb808-091e-4187-b19f-a5165a056a69.jpeg"
+          },
+          {
+            "key": "/clothes/3ec9ee2d-f057-494f-b0ba-55e0ae7b3fc4.jpeg"
+          },
+          {
+            "key": "/clothes/3ec9ee2d-f057-494f-b0ba-55e0ae7b3fc4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 13,
+        "images": [
+          {
+            "key": "/clothes/3ec9ee2d-f057-494f-b0ba-55e0ae7b3fc4.jpeg"
+          },
+          {
+            "key": "/clothes/3ec9ee2d-f057-494f-b0ba-55e0ae7b3fc4.jpeg"
+          },
+          {
+            "key": "/clothes/926fb808-091e-4187-b19f-a5165a056a69.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley Embroidered Muzlin Suit",
+    "description": "Paisley Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/7a1b35d6-a103-4574-be2f-63755bdc093c.jpeg"
+          },
+          {
+            "key": "/clothes/e2ab75c4-dc54-4025-b91e-6def7c2cba90.jpeg"
+          },
+          {
+            "key": "/clothes/7a1b35d6-a103-4574-be2f-63755bdc093c.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/e2ab75c4-dc54-4025-b91e-6def7c2cba90.jpeg"
+          },
+          {
+            "key": "/clothes/7a1b35d6-a103-4574-be2f-63755bdc093c.jpeg"
+          },
+          {
+            "key": "/clothes/7a1b35d6-a103-4574-be2f-63755bdc093c.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/7a1b35d6-a103-4574-be2f-63755bdc093c.jpeg"
+          },
+          {
+            "key": "/clothes/7a1b35d6-a103-4574-be2f-63755bdc093c.jpeg"
+          },
+          {
+            "key": "/clothes/e2ab75c4-dc54-4025-b91e-6def7c2cba90.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley Floral Embroidered Muzlin Suit",
+    "description": "Paisley Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/6c15e6ac-a11c-4cfe-9588-b02512a2ffaf.jpeg"
+          },
+          {
+            "key": "/clothes/6c15e6ac-a11c-4cfe-9588-b02512a2ffaf.jpeg"
+          },
+          {
+            "key": "/clothes/6c15e6ac-a11c-4cfe-9588-b02512a2ffaf.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/6c15e6ac-a11c-4cfe-9588-b02512a2ffaf.jpeg"
+          },
+          {
+            "key": "/clothes/6c15e6ac-a11c-4cfe-9588-b02512a2ffaf.jpeg"
+          },
+          {
+            "key": "/clothes/6c15e6ac-a11c-4cfe-9588-b02512a2ffaf.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley Kaftan Printed Lawn 3-Piece Suit",
+    "description": "Paisley Kaftan Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 1990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/897dfc12-ed41-4500-af34-a093387708cc.jpeg"
+          },
+          {
+            "key": "/clothes/cb6d8050-20cf-42da-87db-2228b6cf49c9.jpeg"
+          },
+          {
+            "key": "/clothes/897dfc12-ed41-4500-af34-a093387708cc.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/cb6d8050-20cf-42da-87db-2228b6cf49c9.jpeg"
+          },
+          {
+            "key": "/clothes/897dfc12-ed41-4500-af34-a093387708cc.jpeg"
+          },
+          {
+            "key": "/clothes/897dfc12-ed41-4500-af34-a093387708cc.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley Palm Embroidered Muzlin Suit",
+    "description": "Paisley Palm Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/129d9900-9eef-4991-826f-637d0c401440.jpeg"
+          },
+          {
+            "key": "/clothes/81cdae42-79ac-4b9a-ba08-87eb54e8be16.jpeg"
+          },
+          {
+            "key": "/clothes/129d9900-9eef-4991-826f-637d0c401440.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/81cdae42-79ac-4b9a-ba08-87eb54e8be16.jpeg"
+          },
+          {
+            "key": "/clothes/129d9900-9eef-4991-826f-637d0c401440.jpeg"
+          },
+          {
+            "key": "/clothes/129d9900-9eef-4991-826f-637d0c401440.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Paisley Tassel-Hem Muzlin Suit",
+    "description": "Paisley Tassel-Hem Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/53943cd6-7ec3-49c0-acfe-b18981c2bdee.jpeg"
+          },
+          {
+            "key": "/clothes/aeed2ede-73f0-4d0a-9aa1-55b1d3a4e063.jpeg"
+          },
+          {
+            "key": "/clothes/d7d19b42-0fb1-432d-8ad1-acebd612e7f0.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/aeed2ede-73f0-4d0a-9aa1-55b1d3a4e063.jpeg"
+          },
+          {
+            "key": "/clothes/d7d19b42-0fb1-432d-8ad1-acebd612e7f0.jpeg"
+          },
+          {
+            "key": "/clothes/53943cd6-7ec3-49c0-acfe-b18981c2bdee.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Palm Motif Embroidered Muzlin Suit",
+    "description": "Palm Motif Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "/clothes/097d9f67-3132-47de-8780-05006a73fa99.jpeg"
+          },
+          {
+            "key": "/clothes/cd1bdc1e-f8d9-44f9-ba41-7ce7a3b309c3.jpeg"
+          },
+          {
+            "key": "/clothes/097d9f67-3132-47de-8780-05006a73fa99.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/cd1bdc1e-f8d9-44f9-ba41-7ce7a3b309c3.jpeg"
+          },
+          {
+            "key": "/clothes/097d9f67-3132-47de-8780-05006a73fa99.jpeg"
+          },
+          {
+            "key": "/clothes/097d9f67-3132-47de-8780-05006a73fa99.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/097d9f67-3132-47de-8780-05006a73fa99.jpeg"
+          },
+          {
+            "key": "/clothes/097d9f67-3132-47de-8780-05006a73fa99.jpeg"
+          },
+          {
+            "key": "/clothes/cd1bdc1e-f8d9-44f9-ba41-7ce7a3b309c3.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Palm-Print Dupatta Muzlin Suit",
+    "description": "Palm-Print Dupatta Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "/clothes/89761934-bad1-4c5c-af65-1e8b8f40ff6b.jpeg"
+          },
+          {
+            "key": "/clothes/abea4a22-b6ef-47ba-bca8-e3b93d6c63f9.jpeg"
+          },
+          {
+            "key": "/clothes/89761934-bad1-4c5c-af65-1e8b8f40ff6b.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/abea4a22-b6ef-47ba-bca8-e3b93d6c63f9.jpeg"
+          },
+          {
+            "key": "/clothes/89761934-bad1-4c5c-af65-1e8b8f40ff6b.jpeg"
+          },
+          {
+            "key": "/clothes/89761934-bad1-4c5c-af65-1e8b8f40ff6b.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Pastel Floral Embroidered Muzlin Suit",
+    "description": "Pastel Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/6adcae92-13bc-48a3-be90-cb92a937a0ea.jpeg"
+          },
+          {
+            "key": "/clothes/aff2794f-10c9-4306-98e1-12a905b22562.jpeg"
+          },
+          {
+            "key": "/clothes/6adcae92-13bc-48a3-be90-cb92a937a0ea.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/aff2794f-10c9-4306-98e1-12a905b22562.jpeg"
+          },
+          {
+            "key": "/clothes/6adcae92-13bc-48a3-be90-cb92a937a0ea.jpeg"
+          },
+          {
+            "key": "/clothes/6adcae92-13bc-48a3-be90-cb92a937a0ea.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Peacock Floral Embroidered Muzlin Suit",
+    "description": "Peacock Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/0d9b704e-6ab5-40fa-b34e-4d48a5aee9c1.jpeg"
+          },
+          {
+            "key": "/clothes/a94bbb35-86df-450f-a9c1-05dbdec4f66d.jpeg"
+          },
+          {
+            "key": "/clothes/0d9b704e-6ab5-40fa-b34e-4d48a5aee9c1.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/a94bbb35-86df-450f-a9c1-05dbdec4f66d.jpeg"
+          },
+          {
+            "key": "/clothes/0d9b704e-6ab5-40fa-b34e-4d48a5aee9c1.jpeg"
+          },
+          {
+            "key": "/clothes/0d9b704e-6ab5-40fa-b34e-4d48a5aee9c1.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/0d9b704e-6ab5-40fa-b34e-4d48a5aee9c1.jpeg"
+          },
+          {
+            "key": "/clothes/0d9b704e-6ab5-40fa-b34e-4d48a5aee9c1.jpeg"
+          },
+          {
+            "key": "/clothes/a94bbb35-86df-450f-a9c1-05dbdec4f66d.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Peacock Floral Printed Lawn 3-Piece Suit",
+    "description": "Peacock Floral Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "/clothes/884a24f8-4890-4f5c-9fc6-b8e416897f5a.jpeg"
+          },
+          {
+            "key": "/clothes/b5f9e59e-902c-4599-8eb3-f7f38560664b.jpeg"
+          },
+          {
+            "key": "/clothes/884a24f8-4890-4f5c-9fc6-b8e416897f5a.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "/clothes/b5f9e59e-902c-4599-8eb3-f7f38560664b.jpeg"
+          },
+          {
+            "key": "/clothes/884a24f8-4890-4f5c-9fc6-b8e416897f5a.jpeg"
+          },
+          {
+            "key": "/clothes/884a24f8-4890-4f5c-9fc6-b8e416897f5a.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Porcelain Floral Embroidered Muzlin Suit",
+    "description": "Porcelain Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/e5106dd6-c72c-435d-91f2-6f5df1760b70.jpeg"
+          },
+          {
+            "key": "/clothes/ee2853ae-7b7c-4db5-90db-23d18f3d1b41.jpeg"
+          },
+          {
+            "key": "/clothes/e5106dd6-c72c-435d-91f2-6f5df1760b70.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/ee2853ae-7b7c-4db5-90db-23d18f3d1b41.jpeg"
+          },
+          {
+            "key": "/clothes/e5106dd6-c72c-435d-91f2-6f5df1760b70.jpeg"
+          },
+          {
+            "key": "/clothes/e5106dd6-c72c-435d-91f2-6f5df1760b70.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Quatrefoil-Border Floral Printed Lawn 3-Piece Suit",
+    "description": "Quatrefoil-Border Floral Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/131a2027-f4b1-4777-ade0-f29480c203f6.jpeg"
+          },
+          {
+            "key": "/clothes/50ffe66f-0a85-4548-9e9e-ea079d592fe6.jpeg"
+          },
+          {
+            "key": "/clothes/131a2027-f4b1-4777-ade0-f29480c203f6.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "/clothes/50ffe66f-0a85-4548-9e9e-ea079d592fe6.jpeg"
+          },
+          {
+            "key": "/clothes/131a2027-f4b1-4777-ade0-f29480c203f6.jpeg"
+          },
+          {
+            "key": "/clothes/131a2027-f4b1-4777-ade0-f29480c203f6.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rose Floral Chiffon 3-Piece Set",
+    "description": "Rose Floral Chiffon 3-Piece — a chiffon set. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Rose",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          },
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          },
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          },
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          },
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          },
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          },
+          {
+            "key": "/clothes/31597cbf-37d5-4a73-9dc8-8f467182016d.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rose-Print Textured Cotton Kurta",
+    "description": "Rose-Print Textured Cotton — a cotton kurta. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/946efc4f-dd11-43f8-a9d2-29aa3e5eeedb.jpeg"
+          },
+          {
+            "key": "/clothes/946efc4f-dd11-43f8-a9d2-29aa3e5eeedb.jpeg"
+          },
+          {
+            "key": "/clothes/946efc4f-dd11-43f8-a9d2-29aa3e5eeedb.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/946efc4f-dd11-43f8-a9d2-29aa3e5eeedb.jpeg"
+          },
+          {
+            "key": "/clothes/946efc4f-dd11-43f8-a9d2-29aa3e5eeedb.jpeg"
+          },
+          {
+            "key": "/clothes/946efc4f-dd11-43f8-a9d2-29aa3e5eeedb.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rosebud Stripe Printed Lawn 3-Piece Suit",
+    "description": "Rosebud Stripe Printed Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/0b2a30d3-02c9-442d-bf85-56d736f7181e.jpeg"
+          },
+          {
+            "key": "/clothes/662cb150-1caf-4d64-bac1-5067e772d328.jpeg"
+          },
+          {
+            "key": "/clothes/0b2a30d3-02c9-442d-bf85-56d736f7181e.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "/clothes/662cb150-1caf-4d64-bac1-5067e772d328.jpeg"
+          },
+          {
+            "key": "/clothes/0b2a30d3-02c9-442d-bf85-56d736f7181e.jpeg"
+          },
+          {
+            "key": "/clothes/0b2a30d3-02c9-442d-bf85-56d736f7181e.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Scalloped Tonal Embroidered Muzlin Suit",
+    "description": "Scalloped Tonal Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2450,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "/clothes/0b8f86fb-8cd8-4506-9395-ec5dce4fda13.jpeg"
+          },
+          {
+            "key": "/clothes/f23e79db-f4cb-49c4-9164-228e7db5fbc9.jpeg"
+          },
+          {
+            "key": "/clothes/0b8f86fb-8cd8-4506-9395-ec5dce4fda13.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/f23e79db-f4cb-49c4-9164-228e7db5fbc9.jpeg"
+          },
+          {
+            "key": "/clothes/0b8f86fb-8cd8-4506-9395-ec5dce4fda13.jpeg"
+          },
+          {
+            "key": "/clothes/0b8f86fb-8cd8-4506-9395-ec5dce4fda13.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Scenic-Border Tassel Muzlin Suit",
+    "description": "Scenic-Border Tassel Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/f5602298-e62f-4515-979e-5a275358e25e.jpeg"
+          },
+          {
+            "key": "/clothes/f699c1ef-75cc-4d1c-a07a-3aa08b91b7df.jpeg"
+          },
+          {
+            "key": "/clothes/f5602298-e62f-4515-979e-5a275358e25e.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "/clothes/f699c1ef-75cc-4d1c-a07a-3aa08b91b7df.jpeg"
+          },
+          {
+            "key": "/clothes/f5602298-e62f-4515-979e-5a275358e25e.jpeg"
+          },
+          {
+            "key": "/clothes/f5602298-e62f-4515-979e-5a275358e25e.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/f5602298-e62f-4515-979e-5a275358e25e.jpeg"
+          },
+          {
+            "key": "/clothes/f5602298-e62f-4515-979e-5a275358e25e.jpeg"
+          },
+          {
+            "key": "/clothes/f699c1ef-75cc-4d1c-a07a-3aa08b91b7df.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Shell-Embroidered Paisley Lawn 2-Piece Suit",
+    "description": "Shell-Embroidered Paisley Lawn — a lawn suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "/clothes/485fba71-3cb7-47c1-b3a0-4c0ac293427b.jpeg"
+          },
+          {
+            "key": "/clothes/95a87830-50ba-4126-ba88-1fa8efec95a6.jpeg"
+          },
+          {
+            "key": "/clothes/485fba71-3cb7-47c1-b3a0-4c0ac293427b.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "/clothes/95a87830-50ba-4126-ba88-1fa8efec95a6.jpeg"
+          },
+          {
+            "key": "/clothes/485fba71-3cb7-47c1-b3a0-4c0ac293427b.jpeg"
+          },
+          {
+            "key": "/clothes/485fba71-3cb7-47c1-b3a0-4c0ac293427b.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/485fba71-3cb7-47c1-b3a0-4c0ac293427b.jpeg"
+          },
+          {
+            "key": "/clothes/485fba71-3cb7-47c1-b3a0-4c0ac293427b.jpeg"
+          },
+          {
+            "key": "/clothes/95a87830-50ba-4126-ba88-1fa8efec95a6.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Thread-Work Embroidered Muzlin Suit",
+    "description": "Thread-Work Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "/clothes/6de36dfd-5740-4feb-9109-edc809885075.jpeg"
+          },
+          {
+            "key": "/clothes/f4f7902a-c30c-43bc-bc76-fc64c022e2eb.jpeg"
+          },
+          {
+            "key": "/clothes/6de36dfd-5740-4feb-9109-edc809885075.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/f4f7902a-c30c-43bc-bc76-fc64c022e2eb.jpeg"
+          },
+          {
+            "key": "/clothes/6de36dfd-5740-4feb-9109-edc809885075.jpeg"
+          },
+          {
+            "key": "/clothes/6de36dfd-5740-4feb-9109-edc809885075.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/6de36dfd-5740-4feb-9109-edc809885075.jpeg"
+          },
+          {
+            "key": "/clothes/6de36dfd-5740-4feb-9109-edc809885075.jpeg"
+          },
+          {
+            "key": "/clothes/f4f7902a-c30c-43bc-bc76-fc64c022e2eb.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Tonal Thread Embroidered Muzlin Suit",
+    "description": "Tonal Thread Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2450,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/2d9904ff-ca17-4b1e-b523-fecde6804ec1.jpeg"
+          },
+          {
+            "key": "/clothes/4e8c4a3b-1917-440c-bbd1-cafd5c3fd265.jpeg"
+          },
+          {
+            "key": "/clothes/2d9904ff-ca17-4b1e-b523-fecde6804ec1.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "/clothes/4e8c4a3b-1917-440c-bbd1-cafd5c3fd265.jpeg"
+          },
+          {
+            "key": "/clothes/2d9904ff-ca17-4b1e-b523-fecde6804ec1.jpeg"
+          },
+          {
+            "key": "/clothes/2d9904ff-ca17-4b1e-b523-fecde6804ec1.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Urn Floral Embroidered Muzlin Suit",
+    "description": "Urn Floral Embroidered Muzlin — a muzlin suit. Unstitched fabric, ready to be tailored to your perfect fit.",
+    "category": "unstitched",
+    "price": 2450,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/c9f2869b-4f7a-44a5-9966-db721976d020.jpeg"
+          },
+          {
+            "key": "/clothes/f468848e-887b-46a4-bcc7-bf09dde5b0e5.jpeg"
+          },
+          {
+            "key": "/clothes/c9f2869b-4f7a-44a5-9966-db721976d020.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/f468848e-887b-46a4-bcc7-bf09dde5b0e5.jpeg"
+          },
+          {
+            "key": "/clothes/c9f2869b-4f7a-44a5-9966-db721976d020.jpeg"
+          },
+          {
+            "key": "/clothes/c9f2869b-4f7a-44a5-9966-db721976d020.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+    {
+    "name": "Black & Red Floral Printed Lawn Shirt & Bottom",
+    "description": "Crisp lawn shirt in a bold black-and-red floral print, finished with a coordinating printed bottom. Lightweight and easy for warm days.",
+    "category": "2pc",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Black",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "1cc597f9-e0d0-446e-8624-9e58f30e592b.jpeg"
+          },
+          {
+            "key": "817915e2-5efb-49c3-a8bc-d983647b29de.jpeg"
+          },
+          {
+            "key": "1cc597f9-e0d0-446e-8624-9e58f30e592b.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Red",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "817915e2-5efb-49c3-a8bc-d983647b29de.jpeg"
+          },
+          {
+            "key": "1cc597f9-e0d0-446e-8624-9e58f30e592b.jpeg"
+          },
+          {
+            "key": "1cc597f9-e0d0-446e-8624-9e58f30e592b.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Black Baroque Floral Viscose Shirt & Culotte",
+    "description": "A soft viscose two-piece with an all-over baroque floral print in moody black. Pairs a straight shirt with a tapered culotte for an effortless day-to-evening look.",
+    "category": "2pc",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "788faa41-cfee-44ca-a30f-25c3544faf6c.jpeg"
+          },
+          {
+            "key": "b95ba427-e0ae-41be-b42f-0be94653fbfd.jpeg"
+          },
+          {
+            "key": "788faa41-cfee-44ca-a30f-25c3544faf6c.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "White",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "b95ba427-e0ae-41be-b42f-0be94653fbfd.jpeg"
+          },
+          {
+            "key": "788faa41-cfee-44ca-a30f-25c3544faf6c.jpeg"
+          },
+          {
+            "key": "788faa41-cfee-44ca-a30f-25c3544faf6c.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Black Floral Dobby Shirt & Culotte",
+    "description": "Textured dobby weave scattered with colourful floral butta and a smart mandarin collar. Comes with a matching culotte for a put-together silhouette.",
+    "category": "2pc",
+    "price": 5500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Black",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "2a03dda1-8bb5-4eb3-a29c-6f6bdae5cb4d.jpeg"
+          },
+          {
+            "key": "cf9f1589-52d4-46bc-a5f4-2560e0ff7394.jpeg"
+          },
+          {
+            "key": "2a03dda1-8bb5-4eb3-a29c-6f6bdae5cb4d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "White",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "cf9f1589-52d4-46bc-a5f4-2560e0ff7394.jpeg"
+          },
+          {
+            "key": "2a03dda1-8bb5-4eb3-a29c-6f6bdae5cb4d.jpeg"
+          },
+          {
+            "key": "2a03dda1-8bb5-4eb3-a29c-6f6bdae5cb4d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "Blue",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "2a03dda1-8bb5-4eb3-a29c-6f6bdae5cb4d.jpeg"
+          },
+          {
+            "key": "2a03dda1-8bb5-4eb3-a29c-6f6bdae5cb4d.jpeg"
+          },
+          {
+            "key": "cf9f1589-52d4-46bc-a5f4-2560e0ff7394.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Black Floral-Embroidered Muzlin Suit",
+    "description": "Breathable muzlin fabric brought to life with vivid multicolour floral embroidery on a black ground. A festive-leaning everyday two-piece.",
+    "category": "2pc",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Black",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "dfe54522-3e1a-4cd6-8d20-a9f8fd7adabe.jpeg"
+          },
+          {
+            "key": "f1817874-c26d-4b6c-b7a1-e2f5aade26f3.jpeg"
+          },
+          {
+            "key": "dfe54522-3e1a-4cd6-8d20-a9f8fd7adabe.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "White",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "f1817874-c26d-4b6c-b7a1-e2f5aade26f3.jpeg"
+          },
+          {
+            "key": "dfe54522-3e1a-4cd6-8d20-a9f8fd7adabe.jpeg"
+          },
+          {
+            "key": "dfe54522-3e1a-4cd6-8d20-a9f8fd7adabe.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Black White-Embroidered Slub Shirt & Culotte",
+    "description": "Slub-textured shirt with contrast white thread embroidery over deep black, paired with a clean culotte. Understated and elegant.",
+    "category": "2pc",
+    "price": 4990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Black",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "563823f8-d651-4019-a19a-382c016a64e3.jpeg"
+          },
+          {
+            "key": "88ce6ed4-ad8c-47ab-bb91-7f4616701531.jpeg"
+          },
+          {
+            "key": "563823f8-d651-4019-a19a-382c016a64e3.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "White",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "88ce6ed4-ad8c-47ab-bb91-7f4616701531.jpeg"
+          },
+          {
+            "key": "563823f8-d651-4019-a19a-382c016a64e3.jpeg"
+          },
+          {
+            "key": "563823f8-d651-4019-a19a-382c016a64e3.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Blue & White Porcelain Printed Lawn Suit",
+    "description": "Inspired by blue-and-white porcelain, this lawn suit carries an intricate ceramic-style print. A timeless, artful two-piece.",
+    "category": "2pc",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Blue",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "8f51b8a0-ccba-4145-8aa4-fe89e387f952.jpeg"
+          },
+          {
+            "key": "d12e3240-4ae3-448c-b2dc-63201c9a537f.jpeg"
+          },
+          {
+            "key": "8f51b8a0-ccba-4145-8aa4-fe89e387f952.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "White",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "d12e3240-4ae3-448c-b2dc-63201c9a537f.jpeg"
+          },
+          {
+            "key": "8f51b8a0-ccba-4145-8aa4-fe89e387f952.jpeg"
+          },
+          {
+            "key": "8f51b8a0-ccba-4145-8aa4-fe89e387f952.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "Black",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "8f51b8a0-ccba-4145-8aa4-fe89e387f952.jpeg"
+          },
+          {
+            "key": "8f51b8a0-ccba-4145-8aa4-fe89e387f952.jpeg"
+          },
+          {
+            "key": "d12e3240-4ae3-448c-b2dc-63201c9a537f.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Blue Embroidered Lawn Suit",
+    "description": "A serene blue lawn suit with delicate tonal embroidery across the front. Comfortable, breezy, and endlessly wearable.",
+    "category": "2pc",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Blue",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "77bab2af-66c2-482f-9e79-03252d248aab.jpeg"
+          },
+          {
+            "key": "f060960a-1975-4d3d-a5b5-d9b2cbb1064e.jpeg"
+          },
+          {
+            "key": "77bab2af-66c2-482f-9e79-03252d248aab.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "f060960a-1975-4d3d-a5b5-d9b2cbb1064e.jpeg"
+          },
+          {
+            "key": "77bab2af-66c2-482f-9e79-03252d248aab.jpeg"
+          },
+          {
+            "key": "77bab2af-66c2-482f-9e79-03252d248aab.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 14,
+        "images": [
+          {
+            "key": "77bab2af-66c2-482f-9e79-03252d248aab.jpeg"
+          },
+          {
+            "key": "77bab2af-66c2-482f-9e79-03252d248aab.jpeg"
+          },
+          {
+            "key": "f060960a-1975-4d3d-a5b5-d9b2cbb1064e.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Green Jungle-Print Dobby Shirt & Shalwar",
+    "description": "Playful jungle-inspired print on structured dobby, teamed with a matching shalwar. Fresh greens with pops of warm colour.",
+    "category": "2pc",
+    "price": 2200,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Green",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "ae1410f1-2dd9-4ea4-a126-a15083a73b78.jpeg"
+          },
+          {
+            "key": "c4dbcb09-1b61-4cb1-83de-1a6e653ea6c1.jpeg"
+          },
+          {
+            "key": "ae1410f1-2dd9-4ea4-a126-a15083a73b78.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "c4dbcb09-1b61-4cb1-83de-1a6e653ea6c1.jpeg"
+          },
+          {
+            "key": "ae1410f1-2dd9-4ea4-a126-a15083a73b78.jpeg"
+          },
+          {
+            "key": "ae1410f1-2dd9-4ea4-a126-a15083a73b78.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Green Textured Dyed Shirt & Culotte",
+    "description": "Richly dyed shirt in a textured green weave with a modern culotte. Solid-toned simplicity with subtle depth.",
+    "category": "2pc",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Green",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "3d5ff2f5-4155-48b7-a1c4-49ceda4deaf4.jpeg"
+          },
+          {
+            "key": "4b8e5412-ab2d-4256-9b06-935182002f2d.jpeg"
+          },
+          {
+            "key": "3d5ff2f5-4155-48b7-a1c4-49ceda4deaf4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "4b8e5412-ab2d-4256-9b06-935182002f2d.jpeg"
+          },
+          {
+            "key": "3d5ff2f5-4155-48b7-a1c4-49ceda4deaf4.jpeg"
+          },
+          {
+            "key": "3d5ff2f5-4155-48b7-a1c4-49ceda4deaf4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "3d5ff2f5-4155-48b7-a1c4-49ceda4deaf4.jpeg"
+          },
+          {
+            "key": "3d5ff2f5-4155-48b7-a1c4-49ceda4deaf4.jpeg"
+          },
+          {
+            "key": "4b8e5412-ab2d-4256-9b06-935182002f2d.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Grey Blue Paisley Lawn Shirt & Culotte",
+    "description": "Soft grey lawn washed with a classic blue paisley motif, styled with a culotte. Cool-toned and versatile.",
+    "category": "2pc",
+    "price": 4990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Grey",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "b10427e1-4d91-4024-a2eb-b484b9cc14b9.jpeg"
+          },
+          {
+            "key": "b866bf98-19f7-4643-8333-49b93637fb4b.jpeg"
+          },
+          {
+            "key": "b10427e1-4d91-4024-a2eb-b484b9cc14b9.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Blue",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "b866bf98-19f7-4643-8333-49b93637fb4b.jpeg"
+          },
+          {
+            "key": "b10427e1-4d91-4024-a2eb-b484b9cc14b9.jpeg"
+          },
+          {
+            "key": "b10427e1-4d91-4024-a2eb-b484b9cc14b9.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Grey Blue Paisley Printed Lawn Shirt & Culotte",
+    "description": "A refined grey-and-blue paisley print on lightweight lawn, completed with a coordinating culotte. Understated everyday charm.",
+    "category": "2pc",
+    "price": 4990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Grey",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "67bb7eb2-a0c3-4a1f-9b26-89116fd1ce42.jpeg"
+          },
+          {
+            "key": "b2979a71-9b95-41a3-97ed-96b58d53e5a6.jpeg"
+          },
+          {
+            "key": "67bb7eb2-a0c3-4a1f-9b26-89116fd1ce42.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Blue",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "b2979a71-9b95-41a3-97ed-96b58d53e5a6.jpeg"
+          },
+          {
+            "key": "67bb7eb2-a0c3-4a1f-9b26-89116fd1ce42.jpeg"
+          },
+          {
+            "key": "67bb7eb2-a0c3-4a1f-9b26-89116fd1ce42.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "67bb7eb2-a0c3-4a1f-9b26-89116fd1ce42.jpeg"
+          },
+          {
+            "key": "67bb7eb2-a0c3-4a1f-9b26-89116fd1ce42.jpeg"
+          },
+          {
+            "key": "b2979a71-9b95-41a3-97ed-96b58d53e5a6.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Maroon Polka-Dot Satin Shirt & Culotte",
+    "description": "Lustrous satin in deep maroon dotted with a retro polka pattern, paired with a sleek culotte. A little shine for special days.",
+    "category": "2pc",
+    "price": 1990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Maroon",
+        "stockQuantity": 13,
+        "images": [
+          {
+            "key": "3e2ea732-78b7-4b27-9485-509add9436fa.jpeg"
+          },
+          {
+            "key": "50417091-2ae1-44b3-b6d1-64cad43214f8.jpeg"
+          },
+          {
+            "key": "3e2ea732-78b7-4b27-9485-509add9436fa.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "50417091-2ae1-44b3-b6d1-64cad43214f8.jpeg"
+          },
+          {
+            "key": "3e2ea732-78b7-4b27-9485-509add9436fa.jpeg"
+          },
+          {
+            "key": "3e2ea732-78b7-4b27-9485-509add9436fa.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Mint Chinoiserie Printed Raw Silk Shirt",
+    "description": "Raw silk shirt in cool mint with a delicate chinoiserie print. Luxe texture meets a fresh, airy palette.",
+    "category": "2pc",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Mint",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "414d5102-8c19-4ce3-b5eb-edb7fb3b4176.jpeg"
+          },
+          {
+            "key": "970085d5-adb4-47ff-bb8e-b2e4a7aee2d4.jpeg"
+          },
+          {
+            "key": "414d5102-8c19-4ce3-b5eb-edb7fb3b4176.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "970085d5-adb4-47ff-bb8e-b2e4a7aee2d4.jpeg"
+          },
+          {
+            "key": "414d5102-8c19-4ce3-b5eb-edb7fb3b4176.jpeg"
+          },
+          {
+            "key": "414d5102-8c19-4ce3-b5eb-edb7fb3b4176.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Orange Blue-Embroidered Slub Lawn Shirt & Shalwar",
+    "description": "Sunny orange slub lawn accented with blue thread embroidery, paired with a matching shalwar. Warm, vibrant, and lively.",
+    "category": "2pc",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Orange",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "61998cb7-87e6-4554-9aed-eca0bae47cf0.jpeg"
+          },
+          {
+            "key": "cadc4d8f-07d9-4a23-9a0d-343a209cafb8.jpeg"
+          },
+          {
+            "key": "61998cb7-87e6-4554-9aed-eca0bae47cf0.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "cadc4d8f-07d9-4a23-9a0d-343a209cafb8.jpeg"
+          },
+          {
+            "key": "61998cb7-87e6-4554-9aed-eca0bae47cf0.jpeg"
+          },
+          {
+            "key": "61998cb7-87e6-4554-9aed-eca0bae47cf0.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "61998cb7-87e6-4554-9aed-eca0bae47cf0.jpeg"
+          },
+          {
+            "key": "61998cb7-87e6-4554-9aed-eca0bae47cf0.jpeg"
+          },
+          {
+            "key": "cadc4d8f-07d9-4a23-9a0d-343a209cafb8.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Peach Lilac Embroidered Raw Silk Suit",
+    "description": "Soft peach raw silk with lilac embroidered detailing for a gentle, feminine finish. A graceful occasion-ready two-piece.",
+    "category": "2pc",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Peach",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "6974986a-a9da-492e-adb4-0b6c9a289d78.jpeg"
+          },
+          {
+            "key": "cab95c65-b45f-4d81-a93d-16307a2f96f6.jpeg"
+          },
+          {
+            "key": "6974986a-a9da-492e-adb4-0b6c9a289d78.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Lilac",
+        "stockQuantity": 9,
+        "images": [
+          {
+            "key": "cab95c65-b45f-4d81-a93d-16307a2f96f6.jpeg"
+          },
+          {
+            "key": "6974986a-a9da-492e-adb4-0b6c9a289d78.jpeg"
+          },
+          {
+            "key": "6974986a-a9da-492e-adb4-0b6c9a289d78.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "Black",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "6974986a-a9da-492e-adb4-0b6c9a289d78.jpeg"
+          },
+          {
+            "key": "6974986a-a9da-492e-adb4-0b6c9a289d78.jpeg"
+          },
+          {
+            "key": "cab95c65-b45f-4d81-a93d-16307a2f96f6.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Pink & Yellow Scalloped Linen Shirt & Culotte",
+    "description": "Solid linen shirt with a pretty scalloped ric-rac hem, offered with a coordinating culotte. Clean lines in cheerful pastels.",
+    "category": "2pc",
+    "price": 2450,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Pink",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "3f72b3d1-34a4-46d7-8eb3-5f7671c2c665.jpeg"
+          },
+          {
+            "key": "4020ddd2-644a-47c6-a81c-f59234df277c.jpeg"
+          },
+          {
+            "key": "3f72b3d1-34a4-46d7-8eb3-5f7671c2c665.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Yellow",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "4020ddd2-644a-47c6-a81c-f59234df277c.jpeg"
+          },
+          {
+            "key": "3f72b3d1-34a4-46d7-8eb3-5f7671c2c665.jpeg"
+          },
+          {
+            "key": "3f72b3d1-34a4-46d7-8eb3-5f7671c2c665.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "Black",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "3f72b3d1-34a4-46d7-8eb3-5f7671c2c665.jpeg"
+          },
+          {
+            "key": "3f72b3d1-34a4-46d7-8eb3-5f7671c2c665.jpeg"
+          },
+          {
+            "key": "4020ddd2-644a-47c6-a81c-f59234df277c.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Red Paisley Unstitched 3-Piece Lawn Suit",
+    "description": "A festive red lawn ensemble covered in traditional paisley, ready to be tailored to your fit. Rich colour with heritage motifs.",
+    "category": "2pc",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Red",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "93d6e62d-eee8-436e-98a3-3e3b73ea0fa7.jpeg"
+          },
+          {
+            "key": "e7a6cc09-0a55-4114-81a5-e37448cfc4e8.jpeg"
+          },
+          {
+            "key": "93d6e62d-eee8-436e-98a3-3e3b73ea0fa7.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "e7a6cc09-0a55-4114-81a5-e37448cfc4e8.jpeg"
+          },
+          {
+            "key": "93d6e62d-eee8-436e-98a3-3e3b73ea0fa7.jpeg"
+          },
+          {
+            "key": "93d6e62d-eee8-436e-98a3-3e3b73ea0fa7.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Red Palm-Print Crepe Shirt & Shalwar",
+    "description": "Flowing crepe shirt in warm red with a striking palm print, paired with a matching shalwar. Movement and drama in one.",
+    "category": "2pc",
+    "price": 3500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Red",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "89ba1fae-6695-4418-bc7c-ad7ac4af317e.jpeg"
+          },
+          {
+            "key": "c78d46ff-9461-4209-91a4-fb0c15c7a6e9.jpeg"
+          },
+          {
+            "key": "89ba1fae-6695-4418-bc7c-ad7ac4af317e.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "c78d46ff-9461-4209-91a4-fb0c15c7a6e9.jpeg"
+          },
+          {
+            "key": "89ba1fae-6695-4418-bc7c-ad7ac4af317e.jpeg"
+          },
+          {
+            "key": "89ba1fae-6695-4418-bc7c-ad7ac4af317e.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "89ba1fae-6695-4418-bc7c-ad7ac4af317e.jpeg"
+          },
+          {
+            "key": "89ba1fae-6695-4418-bc7c-ad7ac4af317e.jpeg"
+          },
+          {
+            "key": "c78d46ff-9461-4209-91a4-fb0c15c7a6e9.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "White Black-Embroidered Lawn Shirt & Culotte",
+    "description": "Clean white lawn shirt with bold black thread embroidery and a matching culotte. Monochrome minimalism at its best.",
+    "category": "2pc",
+    "price": 5500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "White",
+        "stockQuantity": 10,
+        "images": [
+          {
+            "key": "737cf858-ea58-43ca-b8ae-5a1f6d0c1137.jpeg"
+          },
+          {
+            "key": "d67c39a7-161e-411b-95be-da37cef65788.jpeg"
+          },
+          {
+            "key": "737cf858-ea58-43ca-b8ae-5a1f6d0c1137.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "d67c39a7-161e-411b-95be-da37cef65788.jpeg"
+          },
+          {
+            "key": "737cf858-ea58-43ca-b8ae-5a1f6d0c1137.jpeg"
+          },
+          {
+            "key": "737cf858-ea58-43ca-b8ae-5a1f6d0c1137.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "Blue",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "737cf858-ea58-43ca-b8ae-5a1f6d0c1137.jpeg"
+          },
+          {
+            "key": "737cf858-ea58-43ca-b8ae-5a1f6d0c1137.jpeg"
+          },
+          {
+            "key": "d67c39a7-161e-411b-95be-da37cef65788.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "White Black-Embroidered Lawn Shirt & Shalwar",
+    "description": "White lawn shirt detailed with graphic black embroidery, styled with a shalwar. Timeless contrast for any wardrobe.",
+    "category": "2pc",
+    "price": 4500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "White",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "58882c7b-a2ff-46f4-8eb4-58bc12779f13.jpeg"
+          },
+          {
+            "key": "aa1e7a76-4438-46ef-abce-1cb80b26e173.jpeg"
+          },
+          {
+            "key": "58882c7b-a2ff-46f4-8eb4-58bc12779f13.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "aa1e7a76-4438-46ef-abce-1cb80b26e173.jpeg"
+          },
+          {
+            "key": "58882c7b-a2ff-46f4-8eb4-58bc12779f13.jpeg"
+          },
+          {
+            "key": "58882c7b-a2ff-46f4-8eb4-58bc12779f13.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "White Floral-Embroidered Lawn Shirt & Shalwar",
+    "description": "Fresh white lawn brightened with colourful floral embroidery and a coordinating shalwar. Light, cheerful, and easy to wear.",
+    "category": "2pc",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "White",
+        "stockQuantity": 17,
+        "images": [
+          {
+            "key": "093e4df0-9806-425f-8a73-ea2dda17deba.jpeg"
+          },
+          {
+            "key": "7fddf27c-5727-4a3a-a5d7-0752a360cd50.jpeg"
+          },
+          {
+            "key": "093e4df0-9806-425f-8a73-ea2dda17deba.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 16,
+        "images": [
+          {
+            "key": "7fddf27c-5727-4a3a-a5d7-0752a360cd50.jpeg"
+          },
+          {
+            "key": "093e4df0-9806-425f-8a73-ea2dda17deba.jpeg"
+          },
+          {
+            "key": "093e4df0-9806-425f-8a73-ea2dda17deba.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "Blue",
+        "stockQuantity": 15,
+        "images": [
+          {
+            "key": "093e4df0-9806-425f-8a73-ea2dda17deba.jpeg"
+          },
+          {
+            "key": "093e4df0-9806-425f-8a73-ea2dda17deba.jpeg"
+          },
+          {
+            "key": "7fddf27c-5727-4a3a-a5d7-0752a360cd50.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "White Floral-Vine Printed Lawn Shirt & Dupatta",
+    "description": "Delicate floral-vine print winds across a white lawn shirt, finished with a matching dupatta. Soft, romantic everyday style.",
+    "category": "2pc",
+    "price": 2990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "White",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "2490a35f-0e82-4186-9909-dd6ae6d29510.jpeg"
+          },
+          {
+            "key": "2490a35f-0e82-4186-9909-dd6ae6d29510.jpeg"
+          },
+          {
+            "key": "2490a35f-0e82-4186-9909-dd6ae6d29510.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 19,
+        "images": [
+          {
+            "key": "2490a35f-0e82-4186-9909-dd6ae6d29510.jpeg"
+          },
+          {
+            "key": "2490a35f-0e82-4186-9909-dd6ae6d29510.jpeg"
+          },
+          {
+            "key": "2490a35f-0e82-4186-9909-dd6ae6d29510.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+   {
+    "name": "Baroque Floral Printed Lawn 3-Piece Suit",
+    "description": "Baroque Floral Printed Lawn — a lawn three-piece suit. Thoughtfully finished for an effortless, put-together look.",
+    "category": "3pc",
+    "price": 7000,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/110e1503-df77-490a-9830-4a58ef622af7.jpeg"
+          },
+          {
+            "key": "/clothes/4bb93b32-832c-403e-9ba1-db20f4baa344.jpeg"
+          },
+          {
+            "key": "/clothes/6e3f34bd-87d0-40e9-b329-7b04c4e2d1a4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/4bb93b32-832c-403e-9ba1-db20f4baa344.jpeg"
+          },
+          {
+            "key": "/clothes/6e3f34bd-87d0-40e9-b329-7b04c4e2d1a4.jpeg"
+          },
+          {
+            "key": "/clothes/e3db37f8-a240-4e4e-9ccb-f9c9cd86cca0.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Floral-Embroidered Muzlin 3-Piece Suit",
+    "description": "Floral-Embroidered Muzlin — a muzlin three-piece suit. Thoughtfully finished for an effortless, put-together look.",
+    "category": "3pc",
+    "price": 5500,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 8,
+        "images": [
+          {
+            "key": "/clothes/1c0122ac-265a-4f23-91f4-df6bdb0baa90.jpeg"
+          },
+          {
+            "key": "/clothes/7966a7da-7b76-4acf-8c5b-adbe829ecf27.jpeg"
+          },
+          {
+            "key": "/clothes/1c0122ac-265a-4f23-91f4-df6bdb0baa90.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 7,
+        "images": [
+          {
+            "key": "/clothes/7966a7da-7b76-4acf-8c5b-adbe829ecf27.jpeg"
+          },
+          {
+            "key": "/clothes/1c0122ac-265a-4f23-91f4-df6bdb0baa90.jpeg"
+          },
+          {
+            "key": "/clothes/1c0122ac-265a-4f23-91f4-df6bdb0baa90.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Gold Floral-Embroidered Silk 3-Piece Suit",
+    "description": "Gold Floral-Embroidered Silk — a silk three-piece suit. Thoughtfully finished for an effortless, put-together look.",
+    "category": "3pc",
+    "price": 7000,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Gold",
+        "stockQuantity": 5,
+        "images": [
+          {
+            "key": "/clothes/0fcab9b5-5a6a-4d7d-95bc-60748faab23d.jpeg"
+          },
+          {
+            "key": "/clothes/8f3c121e-8624-4304-955d-b1f42be616b4.jpeg"
+          },
+          {
+            "key": "/clothes/0fcab9b5-5a6a-4d7d-95bc-60748faab23d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/8f3c121e-8624-4304-955d-b1f42be616b4.jpeg"
+          },
+          {
+            "key": "/clothes/0fcab9b5-5a6a-4d7d-95bc-60748faab23d.jpeg"
+          },
+          {
+            "key": "/clothes/0fcab9b5-5a6a-4d7d-95bc-60748faab23d.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 6,
+        "images": [
+          {
+            "key": "/clothes/0fcab9b5-5a6a-4d7d-95bc-60748faab23d.jpeg"
+          },
+          {
+            "key": "/clothes/0fcab9b5-5a6a-4d7d-95bc-60748faab23d.jpeg"
+          },
+          {
+            "key": "/clothes/8f3c121e-8624-4304-955d-b1f42be616b4.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Gold-Embroidered Dobby 3-Piece Suit",
+    "description": "Gold-Embroidered Dobby — a dobby three-piece suit. Thoughtfully finished for an effortless, put-together look.",
+    "category": "3pc",
+    "price": 7000,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 20,
+        "images": [
+          {
+            "key": "/clothes/41d9a435-4f12-433f-a27d-3ba39f1e67bc.jpeg"
+          },
+          {
+            "key": "/clothes/6d1b635e-b320-479e-8718-da71ec436f3e.jpeg"
+          },
+          {
+            "key": "/clothes/7e4c57c6-e718-47cd-a334-a969a72fdee4.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 4,
+        "images": [
+          {
+            "key": "/clothes/6d1b635e-b320-479e-8718-da71ec436f3e.jpeg"
+          },
+          {
+            "key": "/clothes/7e4c57c6-e718-47cd-a334-a969a72fdee4.jpeg"
+          },
+          {
+            "key": "/clothes/936f97b7-b181-4e4d-b6d2-a15d62ee612c.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Mirror-Work Bandhani Textured Lawn 3-Piece Suit",
+    "description": "Mirror-Work Bandhani Textured Lawn — a lawn three-piece suit. Thoughtfully finished for an effortless, put-together look.",
+    "category": "3pc",
+    "price": 4990,
+    "variants": [
+      {
+        "size": "S",
+        "color": "Multicolour",
+        "stockQuantity": 11,
+        "images": [
+          {
+            "key": "/clothes/1658be2e-dccf-46b5-890f-6005a2f6430b.jpeg"
+          },
+          {
+            "key": "/clothes/1d9d8ced-3803-4223-adf0-f5e5c4b3a5ae.jpeg"
+          },
+          {
+            "key": "/clothes/453a097d-bb47-430c-8c3a-8ac831d37726.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "M",
+        "color": "Black",
+        "stockQuantity": 18,
+        "images": [
+          {
+            "key": "/clothes/1d9d8ced-3803-4223-adf0-f5e5c4b3a5ae.jpeg"
+          },
+          {
+            "key": "/clothes/453a097d-bb47-430c-8c3a-8ac831d37726.jpeg"
+          },
+          {
+            "key": "/clothes/aa30ae0e-7f33-49ee-9c87-0b8d97307e71.jpeg"
+          }
+        ]
+      },
+      {
+        "size": "L",
+        "color": "White",
+        "stockQuantity": 12,
+        "images": [
+          {
+            "key": "/clothes/453a097d-bb47-430c-8c3a-8ac831d37726.jpeg"
+          },
+          {
+            "key": "/clothes/aa30ae0e-7f33-49ee-9c87-0b8d97307e71.jpeg"
+          },
+          {
+            "key": "/clothes/d5917a06-526a-4d43-ab08-189cc59c6c8f.jpeg"
+          }
+        ]
+      }
+    ]
+  }
+
+]
