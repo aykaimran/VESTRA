@@ -1,0 +1,394 @@
+/**
+ * The admin categories screen, at /admin/categories: the shoppable groups the
+ * catalogue is filed into. Selecting a row opens it in the same drawer a new
+ * one is written in, the way the discounts screen works.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "react-toastify";
+import {
+  fetchCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+} from "../../api/admin";
+import { formatCount } from "../../utils/format";
+import { useQueryState } from "../../utils/useQueryState";
+import AdminLayout from "../../layouts/AdminLayout";
+import StatCard from "./StatCard";
+import ConfirmDialog from "./ConfirmDialog";
+import CategoryEditor from "./CategoryEditor";
+import Toggle from "./Toggle";
+
+const GRID =
+  "grid grid-cols-[minmax(0,2.5fr)_8rem_7rem_5rem] items-center gap-3";
+
+const STAT_ICON = {
+  categories:
+    "M9.75 3.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM3.75 12.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM15.75 15.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v4.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-4.5z",
+  products:
+    "M3.75 6.75l8.25-4.5 8.25 4.5m-16.5 0v10.5l8.25 4.5 8.25-4.5V6.75m-16.5 0l8.25 4.5m0 0l8.25-4.5m-8.25 4.5v9",
+  empty:
+    "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z",
+};
+
+function StatusPill({ visible }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.65rem] font-light ${
+        visible
+          ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
+          : "border-white/15 bg-white/5 text-mist/60"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+      />
+      {visible ? "Active" : "Hidden"}
+    </span>
+  );
+}
+
+function CategoryRow({ category, onEdit, onToggle, onDelete }) {
+  return (
+    <li className="border-b border-white/5 last:border-b-0">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onEdit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onEdit();
+          }
+        }}
+        aria-label={`Edit ${category.name}`}
+        className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
+      >
+        <div className="min-w-0">
+          <p
+            className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
+            title={category.name}
+          >
+            {category.name}
+          </p>
+          <p
+            className="mt-0.5 truncate text-xs font-light text-mist/50"
+            title={category.description || undefined}
+          >
+            {category.description || "No description"}
+          </p>
+        </div>
+
+        <p className="whitespace-nowrap text-xs font-light text-mist/60">
+          <span className="text-sm text-cream tabular-nums">
+            {formatCount(category.productCount)}
+          </span>{" "}
+          {category.productCount === 1 ? "product" : "products"}
+        </p>
+
+        <div>
+          <StatusPill visible={category.isVisible} />
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete();
+            }}
+            aria-label={`Delete ${category.name}`}
+            className="rounded-md p-1 text-mist/40 opacity-0 transition-all hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              className="h-4 w-4"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
+              />
+            </svg>
+          </button>
+          <Toggle
+            checked={category.isVisible}
+            onChange={onToggle}
+            label={`${category.isVisible ? "Hide" : "Show"} ${category.name}`}
+          />
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export default function AdminCategories() {
+  const [categories, setCategories] = useState([]);
+  const [status, setStatus] = useState({ loading: true, error: "" });
+  const [search, setSearch] = useQueryState("search");
+  const [editing, setEditing] = useState(null); // null | 'new' | category id
+  const [deleting, setDeleting] = useState(null);
+  const [deleteState, setDeleteState] = useState({ busy: false, error: "" });
+
+  useEffect(() => {
+    let ignore = false;
+
+    fetchCategories()
+      .then((data) => {
+        if (ignore) return;
+        setCategories(data);
+        setStatus({ loading: false, error: "" });
+      })
+      .catch((err) => {
+        if (ignore) return;
+        setStatus({ loading: false, error: err.message });
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const totals = useMemo(
+    () => ({
+      visible: categories.filter((c) => c.isVisible).length,
+      hidden: categories.filter((c) => !c.isVisible).length,
+      categorised: categories.reduce((sum, c) => sum + c.productCount, 0),
+      empty: categories.filter((c) => c.productCount === 0).length,
+    }),
+    [categories],
+  );
+
+  const shown = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return categories;
+    return categories.filter(
+      (category) =>
+        category.name.toLowerCase().includes(needle) ||
+        (category.description ?? "").toLowerCase().includes(needle),
+    );
+  }, [categories, search]);
+
+  const editingCategory =
+    editing && editing !== "new"
+      ? categories.find((c) => c.id === editing)
+      : null;
+
+  const takenNames = useMemo(
+    () =>
+      categories.filter((c) => c.id !== editingCategory?.id).map((c) => c.name),
+    [categories, editingCategory],
+  );
+
+  const handleSave = async (payload) => {
+    if (editingCategory) {
+      const updated = await updateCategory(editingCategory.id, payload);
+      setCategories((prev) =>
+        prev.map((c) => (c.id === updated.id ? updated : c)),
+      );
+      toast.success(`${updated.name} updated.`);
+    } else {
+      const created = await createCategory(payload);
+      setCategories((prev) =>
+        [...prev, created].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      toast.success(`${created.name} created.`);
+    }
+    setEditing(null);
+  };
+
+  const handleToggle = async (category, isVisible) => {
+    setCategories((prev) =>
+      prev.map((c) => (c.id === category.id ? { ...c, isVisible } : c)),
+    );
+    try {
+      const updated = await updateCategory(category.id, { isVisible });
+      setCategories((prev) =>
+        prev.map((c) => (c.id === updated.id ? updated : c)),
+      );
+    } catch (err) {
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === category.id ? { ...c, isVisible: category.isVisible } : c,
+        ),
+      );
+      toast.error(err.message);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleteState({ busy: true, error: "" });
+    try {
+      await deleteCategory(deleting.id);
+      setCategories((prev) => prev.filter((c) => c.id !== deleting.id));
+      toast.success(`${deleting.name} deleted.`);
+      setDeleting(null);
+      setDeleteState({ busy: false, error: "" });
+    } catch (err) {
+      setDeleteState({ busy: false, error: err.message });
+    }
+  };
+
+  return (
+    <AdminLayout
+      title="Categories"
+      subtitle="Organise the catalogue into shoppable groups."
+      action={
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="rounded-xl bg-cream px-5 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand"
+        >
+          + New category
+        </button>
+      }
+    >
+      {status.loading && (
+        <div className="mt-6 space-y-2">
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div
+              key={row}
+              className="h-14 animate-pulse rounded-lg border border-white/10 bg-stone/60"
+            />
+          ))}
+        </div>
+      )}
+
+      {status.error && (
+        <p
+          role="alert"
+          className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
+        >
+          {status.error}
+        </p>
+      )}
+
+      {!status.loading && !status.error && (
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <StatCard
+              label="Categories"
+              value={formatCount(categories.length)}
+              hint={`${totals.visible} active · ${totals.hidden} hidden`}
+              accent="#3987e5"
+              icon={STAT_ICON.categories}
+            />
+            <StatCard
+              label="Products categorised"
+              value={formatCount(totals.categorised)}
+              hint="Assigned across categories"
+              accent="#34d399"
+              icon={STAT_ICON.products}
+            />
+            <StatCard
+              label="Empty categories"
+              value={formatCount(totals.empty)}
+              hint="No products assigned"
+              accent="#c98500"
+              icon={STAT_ICON.empty}
+              highlight={totals.empty > 0}
+            />
+          </div>
+
+          <div className="mt-6 flex justify-end">
+            <div className="relative">
+              <label className="sr-only" htmlFor="category-search">
+                Search categories
+              </label>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
+                />
+              </svg>
+              <input
+                id="category-search"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search categories"
+                className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+            <div
+              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
+            >
+              <span>Category</span>
+              <span>Products</span>
+              <span>Status</span>
+              <span className="text-right">Visible</span>
+            </div>
+
+            {shown.length === 0 ? (
+              <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
+                {categories.length === 0
+                  ? "No categories yet. Use “New category” to create the first one."
+                  : "No categories match that search."}
+              </p>
+            ) : (
+              <ul>
+                {shown.map((category) => (
+                  <CategoryRow
+                    key={category.id}
+                    category={category}
+                    onEdit={() => setEditing(category.id)}
+                    onToggle={(next) => handleToggle(category, next)}
+                    onDelete={() => {
+                      setDeleting(category);
+                      setDeleteState({ busy: false, error: "" });
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <p className="mt-3 text-xs font-light text-mist/40">
+            Showing {shown.length}{" "}
+            {shown.length === 1 ? "category" : "categories"}. Turning Visible
+            off hides the category from the storefront without touching the
+            products in it.
+          </p>
+        </>
+      )}
+
+      {editing && (
+        <CategoryEditor
+          key={editing}
+          category={editingCategory}
+          takenNames={takenNames}
+          onSave={handleSave}
+          onDismiss={() => setEditing(null)}
+        />
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title={`Delete ${deleting.name}?`}
+          body="This removes the category from the list. Products are only ever filed under a category by name, so none are deleted with it."
+          confirmLabel="Delete it"
+          busy={deleteState.busy}
+          error={deleteState.error}
+          onConfirm={handleDelete}
+          onDismiss={() => setDeleting(null)}
+        />
+      )}
+    </AdminLayout>
+  );
+}

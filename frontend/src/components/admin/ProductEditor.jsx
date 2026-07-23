@@ -315,6 +315,7 @@ function AddVariant({ productId, onVariantAdded }) {
 
 export default function ProductEditor({
   product,
+  categories = [],
   initialTab = "details",
   onCreate,
   onUpdate,
@@ -328,12 +329,24 @@ export default function ProductEditor({
 
   const [values, setValues] = useState({
     name: product?.name ?? "",
-    category: product?.category ?? "",
+    categoryId: product?.categoryId ? String(product.categoryId) : "",
     price: product?.price ?? "",
     description: product?.description ?? "",
   });
   const [drafts, setDrafts] = useState([{ ...BLANK_DRAFT }]);
   const [status, setStatus] = useState({ saving: false, error: "" });
+
+  const categoryOptions = useMemo(() => {
+    if (
+      !product?.categoryId ||
+      categories.some((c) => c.id === product.categoryId)
+    )
+      return categories;
+    return [
+      ...categories,
+      { id: product.categoryId, name: product.category ?? "Unknown category" },
+    ].sort((a, b) => a.name.localeCompare(b.name));
+  }, [categories, product]);
 
   useEffect(() => {
     firstFieldRef.current?.focus();
@@ -373,7 +386,7 @@ export default function ProductEditor({
     try {
       const payload = {
         name: values.name.trim(),
-        category: values.category.trim(),
+        categoryId: Number(values.categoryId),
         price: Number(values.price),
         description: values.description.trim(),
       };
@@ -503,14 +516,53 @@ export default function ProductEditor({
                   <label className={LABEL} htmlFor="product-category">
                     Category
                   </label>
-                  <input
+                  <select
                     id="product-category"
-                    value={values.category}
-                    onChange={set("category")}
-                    placeholder="Unstitched Suits"
-                    className={FIELD}
+                    value={values.categoryId}
+                    onChange={set("categoryId")}
+                    className={`${FIELD} cursor-pointer appearance-none`}
                     required
-                  />
+                  >
+                    <option value="" disabled className="bg-ink text-mist">
+                      {categoryOptions.length
+                        ? "Choose a category"
+                        : "No categories yet"}
+                    </option>
+                    {categoryOptions.map((category) => (
+                      <option
+                        key={category.id}
+                        value={category.id}
+                        className="bg-ink text-cream"
+                      >
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1.5 text-xs font-light text-mist/50">
+                    {categoryOptions.length ? (
+                      <>
+                        Managed on the{" "}
+                        <Link
+                          to="/admin/categories"
+                          className="text-sand underline-offset-2 hover:underline"
+                        >
+                          categories
+                        </Link>{" "}
+                        screen.
+                      </>
+                    ) : (
+                      <>
+                        Add one on the{" "}
+                        <Link
+                          to="/admin/categories"
+                          className="text-sand underline-offset-2 hover:underline"
+                        >
+                          categories
+                        </Link>{" "}
+                        screen first.
+                      </>
+                    )}
+                  </p>
                 </div>
 
                 <div>

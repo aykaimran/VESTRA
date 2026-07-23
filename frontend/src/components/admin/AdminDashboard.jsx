@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 
 import AdminLayout from "../../layouts/AdminLayout";
 import { fetchStats } from "../../api/admin";
+import { useQueryState } from "../../utils/useQueryState";
 import {
   formatCompactPrice,
   formatCount,
@@ -268,7 +269,7 @@ function DashboardSkeleton() {
 }
 
 export default function AdminDashboard() {
-  const [range, setRange] = useState("30d");
+  const [range, setRange] = useQueryState("range", "30d");
   const [stats, setStats] = useState(null);
   const [status, setStatus] = useState({ loading: true, error: "" });
 
@@ -366,9 +367,6 @@ export default function AdminDashboard() {
                 <h2 className={CARD_TITLE}>Revenue trend</h2>
                 <span className={CARD_NOTE}>{RANGE_HINT[range]}</span>
               </div>
-              {/* min-h as well as flex-1: ResponsiveContainer measures its
-                  parent, and a flex child that resolved to zero would collapse
-                  the chart to nothing. */}
               <div className="min-h-[16rem] flex-1 px-2 pb-3 pt-4">
                 <RevenueChart data={stats.trend} bucket={stats.bucket} />
               </div>
@@ -385,8 +383,6 @@ export default function AdminDashboard() {
               </div>
 
               <div className="space-y-4">
-                {/* Trading pace. The KPI row above deals only in totals and per-order
-        averages, so a per-day rate is the one reading it never gives. */}
                 <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
                   <div>
                     <p className="text-xs font-light text-mist/60">
@@ -439,9 +435,6 @@ export default function AdminDashboard() {
                     </svg>
                   </div>
                 </div>
-
-                {/* Basket size: the one figure here the KPI row above cannot show, since
-        it reads items against orders rather than either on its own. */}
                 <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
                   <div>
                     <p className="text-xs font-light text-mist/60">

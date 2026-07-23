@@ -1,14 +1,6 @@
 /**
  * Global stylesheet — imported once by main.jsx.
  *
- * Tailwind v4 is configured here rather than in a tailwind.config.js: the
- * @theme block below defines the design tokens, and Tailwind generates the
- * matching utilities from them. Adding --color-x here is what makes bg-x,
- * text-x and border-x usable in components.
- *
- * The palette is a dark, muted neutral scale: ink (near-black background),
- * stone (raised surfaces), mist (muted text), sand (secondary text), cream
- * (primary text).
  */
 
 @import "tailwindcss";
@@ -89,28 +81,27 @@ html:root {
 }
 
 @layer utilities {
-
-  /* Staggered entrance — start hidden, animate in via inline animation-delay */
   .hero-rise {
     opacity: 0;
     animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-
-  /* A side panel sliding in from the right edge. Quick, because it carries a
-     form the admin is waiting to type into. */
   .drawer-in {
     animation: drawer-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* Shorter and shallower than hero-rise: a toast interrupts, so it has to be
-     readable almost immediately. */
   .toast-rise {
     animation: toast-rise 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* Land in the final state instead of animating, without leaving text hidden */
-  @media (prefers-reduced-motion: reduce) {
+  .scroll-none {
+    scrollbar-width: none;
+  }
 
+  .scroll-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
     .hero-rise,
     .toast-rise,
     .drawer-in {

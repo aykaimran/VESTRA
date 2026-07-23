@@ -18,17 +18,18 @@ const Icon = {
     "M3.75 6.75l8.25-4.5 8.25 4.5m-16.5 0v10.5l8.25 4.5 8.25-4.5V6.75m-16.5 0l8.25 4.5m0 0l8.25-4.5m-8.25 4.5v9",
   orders:
     "M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12A1.125 1.125 0 0119.75 21.75H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z",
-    discount: "M9 8.25H7.5a2.25 2.25 0 00-2.25 2.25v9a2.25 2.25 0 002.25 2.25h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25H15m0-3v-3m0 3h-3m3 0h3M12 12l-3.5 3.5m0 0L12 19m-3.5-3.5H15",
-  
-  category: "M9.75 3.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM3.75 12.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM15.75 15.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v4.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-4.5z",
-    users:
+  discount:
+    "M9 8.25H7.5a2.25 2.25 0 00-2.25 2.25v9a2.25 2.25 0 002.25 2.25h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25H15m0-3v-3m0 3h-3m3 0h3M12 12l-3.5 3.5m0 0L12 19m-3.5-3.5H15",
+
+  category:
+    "M9.75 3.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM3.75 12.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM15.75 15.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v4.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-4.5z",
+  users:
     "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z",
   support:
     "M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm3.75 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm3.75 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z",
   logout:
     "M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M18.75 15L21.75 12m0 0l-3-3m3 3H9",
   menu: "M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5",
-
 };
 
 function Glyph({ path }) {
@@ -47,17 +48,36 @@ function Glyph({ path }) {
 }
 
 const NAV = [
-  { to: "/admin", label: "Dashboard", icon: Icon.dashboard, end: true },
-  { to: "/admin/products", label: "Products", icon: Icon.products },
-  { to: "/admin/orders", label: "Orders", icon: Icon.orders },
-  { to: "/admin/discounts", label: "Discounts", icon: Icon.discount },
-  { label: "Category", icon: Icon.category, disabled: true },
-  { label: "Users", icon: Icon.users, disabled: true },
-  { label: "Support", icon: Icon.support, disabled: true },
+  {
+    items: [
+      { to: "/admin", label: "Dashboard", icon: Icon.dashboard, end: true },
+    ],
+  },
+  {
+    heading: "Catalogue",
+    items: [
+      { to: "/admin/products", label: "Products", icon: Icon.products },
+      { to: "/admin/categories", label: "Categories", icon: Icon.category },
+    ],
+  },
+  {
+    heading: "Selling",
+    items: [
+      { to: "/admin/orders", label: "Orders", icon: Icon.orders },
+      { to: "/admin/discounts", label: "Discounts", icon: Icon.discount },
+    ],
+  },
+  {
+    heading: "People",
+    items: [
+      { to: "/admin/users", label: "Users", icon: Icon.users },
+      { label: "Support", icon: Icon.support, disabled: true },
+    ],
+  },
 ];
 
 const ROW =
-  "group relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-light tracking-wide transition-colors";
+  "group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-light tracking-wide transition-colors";
 
 function Label({ text, expanded }) {
   if (expanded) return <span className="truncate">{text}</span>;
@@ -71,11 +91,31 @@ function Label({ text, expanded }) {
   );
 }
 
-function SidebarNav({ expanded }) {
-  return NAV.map((item) =>
-    item.disabled ? (
+/**
+ * Collapsed there is no room for the words, so the heading becomes a rule: the
+ * grouping still reads, and the rail stays 4rem wide. The group keeps its
+ * aria-label either way, so the sections are announced in both states.
+ */
+function SectionHeading({ text, expanded }) {
+  if (!expanded)
+    return (
       <span
-        key={item.label}
+        aria-hidden="true"
+        className="mx-2 mb-0.5 mt-2 block border-t border-white/10"
+      />
+    );
+
+  return (
+    <p className="px-3 pb-0.5 pt-2.5 text-[0.55rem] uppercase tracking-[0.2em] text-mist/40">
+      {text}
+    </p>
+  );
+}
+
+function NavItem({ item, expanded }) {
+  if (item.disabled)
+    return (
+      <span
         aria-disabled="true"
         className={`${ROW} cursor-not-allowed text-mist/30`}
       >
@@ -87,25 +127,43 @@ function SidebarNav({ expanded }) {
           </span>
         )}
       </span>
-    ) : (
-      <NavLink
-        key={item.label}
-        to={item.to}
-        end={item.end}
-        aria-label={item.label}
-        className={({ isActive }) =>
-          `${ROW} ${
-            isActive
-              ? "bg-white/10 text-cream"
-              : "text-mist hover:bg-white/5 hover:text-sand"
-          }`
-        }
-      >
-        <Glyph path={item.icon} />
-        <Label text={item.label} expanded={expanded} />
-      </NavLink>
-    ),
+    );
+
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      aria-label={item.label}
+      className={({ isActive }) =>
+        `${ROW} ${
+          isActive
+            ? "bg-white/10 text-cream"
+            : "text-mist hover:bg-white/5 hover:text-sand"
+        }`
+      }
+    >
+      <Glyph path={item.icon} />
+      <Label text={item.label} expanded={expanded} />
+    </NavLink>
   );
+}
+
+function SidebarNav({ expanded }) {
+  return NAV.map((section) => (
+    <div
+      key={section.heading ?? "overview"}
+      role="group"
+      aria-label={section.heading}
+      className="flex flex-col gap-0.5"
+    >
+      {section.heading && (
+        <SectionHeading text={section.heading} expanded={expanded} />
+      )}
+      {section.items.map((item) => (
+        <NavItem key={item.label} item={item} expanded={expanded} />
+      ))}
+    </div>
+  ));
 }
 
 function LogoutButton({ expanded, onLogout }) {
@@ -155,12 +213,12 @@ export default function AdminLayout({ title, subtitle, action, children }) {
       </header>
 
       <aside
-        className={`fixed bottom-0 left-0 top-16 z-40 flex flex-col border-r border-white/10 bg-ink/80 px-3 pb-6 pt-4 backdrop-blur-md transition-[width] duration-200 ${
+        className={`fixed bottom-0 left-0 top-16 z-40 flex flex-col border-r border-white/10 bg-ink/80 px-3 pb-4 pt-3 backdrop-blur-md transition-[width] duration-200 ${
           expanded ? "w-56" : "w-16"
         }`}
       >
         <div
-          className={`flex items-center pb-4 ${expanded ? "gap-2" : "justify-center"}`}
+          className={`flex shrink-0 items-center pb-2 ${expanded ? "gap-2" : "justify-center"}`}
         >
           <button
             type="button"
@@ -173,11 +231,15 @@ export default function AdminLayout({ title, subtitle, action, children }) {
           </button>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1">
+        {/* Spaced to fit without scrolling at any normal window height, so the
+            hidden scrollbar is not hiding anything. min-h-0 keeps the overflow
+            as a last resort on a very short viewport: the nav scrolls rather
+            than growing past the rail and pushing Logout off the screen. */}
+        <nav className="scroll-none flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">
           <SidebarNav expanded={expanded} />
         </nav>
 
-        <div className="border-t border-white/10 pt-3">
+        <div className="mt-2 shrink-0 border-t border-white/10 pt-2">
           <LogoutButton expanded={expanded} onLogout={handleLogout} />
         </div>
       </aside>

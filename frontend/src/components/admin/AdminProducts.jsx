@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchStockOverview,
+  fetchCategories,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -16,6 +17,7 @@ import AdminLayout from "../../layouts/AdminLayout";
 import ProductEditor from "./ProductEditor";
 import ConfirmDialog from "./ConfirmDialog";
 import StatCard from "./StatCard";
+import { useQueryState } from "../../utils/useQueryState";
 
 const LOW_STOCK = 5;
 const GRID =
@@ -228,10 +230,11 @@ function ProductRow({ product, onEdit, onDelete }) {
 
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
-  const [search, setSearch] = useState("");
-  const [level, setLevel] = useState("all"); // 'all' | 'low' | 'out'
-  const [sort, setSort] = useState("name-asc");
+  const [search, setSearch] = useQueryState("search", "");
+  const [level, setLevel] = useQueryState("level", "all");
+  const [sort, setSort] = useQueryState("sort", "name-asc");
   const [editing, setEditing] = useState(null); // null | 'new' | product id
   const [editorTab, setEditorTab] = useState("details");
   const [deleting, setDeleting] = useState(null);
@@ -250,6 +253,21 @@ export default function AdminProducts() {
         if (ignore) return;
         setStatus({ loading: false, error: err.message });
       });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+
+    fetchCategories()
+      .then((data) => {
+        if (ignore) return;
+        setCategories(data.map((c) => ({ id: c.id, name: c.name })));
+      })
+      .catch(() => {});
 
     return () => {
       ignore = true;
@@ -569,6 +587,7 @@ export default function AdminProducts() {
         <ProductEditor
           key={editing}
           product={editingProduct}
+          categories={categories}
           initialTab={editorTab}
           onCreate={handleCreate}
           onUpdate={handleUpdate}

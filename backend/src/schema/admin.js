@@ -25,8 +25,9 @@ const name = Joi.string().trim().min(2).max(255).messages({
   "string.empty": "Name is required",
 });
 
-const category = Joi.string().trim().min(2).max(100).messages({
-  "string.empty": "Category is required",
+const categoryId = Joi.number().integer().positive().messages({
+  "number.base": "Category must be chosen",
+  "any.required": "Category is required",
 });
 
 const price = Joi.number().positive().precision(2).max(99999999).messages({
@@ -42,14 +43,11 @@ const variant = Joi.object({
   }),
 });
 
-// Adding a variant to a product that already exists. The same shape as one
-// entry of createProductSchema's array: every field is optional, since a
-// product sold in one form only has neither a size nor a colour.
 export const createVariantSchema = variant;
 
 export const createProductSchema = Joi.object({
   name: name.required(),
-  category: category.required(),
+  categoryId: categoryId.required(),
   price: price.required(),
   description: Joi.string().trim().max(5000).allow("", null).default(null),
   variants: Joi.array().min(1).items(variant).required().messages({
@@ -60,7 +58,7 @@ export const createProductSchema = Joi.object({
 
 export const updateProductSchema = Joi.object({
   name,
-  category,
+  categoryId,
   price,
   description: Joi.string().trim().max(5000).allow("", null),
 })

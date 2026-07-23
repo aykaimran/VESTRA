@@ -11,6 +11,7 @@ import { IN_PROGRESS, STATUS_STYLES } from "../OrderStatus";
 import AdminLayout from "../../layouts/AdminLayout";
 import OrderInvoice from "./OrderInvoice";
 import StatCard from "./StatCard";
+import { useQueryState } from "../../utils/useQueryState";
 
 const STATUSES = [
   "pending",
@@ -311,8 +312,8 @@ function OrderRow({
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
-  const [tab, setTab] = useState("all");
-  const [search, setSearch] = useState("");
+  const [tab, setTab] = useQueryState("tab", "all");
+  const [search, setSearch] = useQueryState("search", "");
   const [expanded, setExpanded] = useState(() => new Set());
   const [highlighted, setHighlighted] = useState(null);
   const [invoiceId, setInvoiceId] = useState(null);
@@ -337,6 +338,18 @@ export default function AdminOrders() {
       ignore = true;
     };
   }, []);
+
+  // The users screen links here with ?customer=<name> instead of filtering
+  // orders itself. Dropping the name into the search box reuses the filtering
+  // that is already here, and leaves the admin free to edit or clear it.
+  useEffect(() => {
+    const customer = searchParams.get("customer");
+    if (!customer) return;
+
+    setSearch(customer);
+    setTab("all"); 
+    setSearchParams({}, { replace: true }); //keep the deep link out of the history
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     const wanted = Number(searchParams.get("order")); //get order id from url
@@ -401,6 +414,7 @@ export default function AdminOrders() {
         (!needle ||
           o.orderNo.toLowerCase().includes(needle) ||
           o.customerName.toLowerCase().includes(needle) ||
+          (o.accountName ?? "").toLowerCase().includes(needle) ||
           o.customerEmail.toLowerCase().includes(needle)),
     );
   }, [orders, active, search]);

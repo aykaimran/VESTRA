@@ -9,6 +9,9 @@ import { signToken } from "../config/jwt.js";
 
 const SALT_ROUNDS = 10;
 
+const BLOCKED_MESSAGE =
+  "Your account has been blocked. Please contact support.";
+
 /**
  * Creates a new user with the provided details, hashes the password using bcrypt,
  * and returns the created user data without the password field.
@@ -99,6 +102,10 @@ export const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
+    if (user.IsBlocked) {
+      return res.status(403).json({ message: BLOCKED_MESSAGE });
+    }
+
     const { Password, ...userWithoutPassword } = user.toJSON();
 
     res.json({
@@ -132,6 +139,10 @@ export const me = async (req, res) => {
     if (!user) {
       return res.status(401).json({ message: "Account no longer exists" });
     }
+    if (user.IsBlocked) {
+      return res.status(403).json({ message: BLOCKED_MESSAGE });
+    }
+
     res.json({ user });
   } catch (error) {
     console.error("Fetch profile error:", error);

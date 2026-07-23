@@ -54,7 +54,18 @@ CREATE TABLE IF NOT EXISTS \`User\` (
     \`Postal Code\` VARCHAR(20) DEFAULT NULL,
     \`GoogleId\` VARCHAR(255) DEFAULT NULL,
     \`Role\` ENUM('customer', 'admin') NOT NULL DEFAULT 'customer',
+    \`IsBlocked\` BOOLEAN NOT NULL DEFAULT FALSE,
     \`details\` JSON DEFAULT NULL,
+    \`createdAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    \`updatedAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Create Categories table (before Products, which points at it)
+CREATE TABLE IF NOT EXISTS \`Categories\` (
+    \`Id\` INT AUTO_INCREMENT PRIMARY KEY,
+    \`Name\` VARCHAR(100) NOT NULL UNIQUE,
+    \`Description\` TEXT DEFAULT NULL,
+    \`IsVisible\` BOOLEAN NOT NULL DEFAULT TRUE,
     \`createdAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     \`updatedAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -64,12 +75,14 @@ CREATE TABLE IF NOT EXISTS \`Products\` (
     \`Id\` INT AUTO_INCREMENT PRIMARY KEY,
     \`Name\` VARCHAR(255) NOT NULL,
     \`Description\` TEXT DEFAULT NULL,
-    \`Category\` VARCHAR(100) NOT NULL,
+    \`CategoryId\` INT NOT NULL,
     \`Price\` DECIMAL(10, 2) NOT NULL,
     \`count\` INT DEFAULT 0,
     \`details\` JSON DEFAULT NULL,
     \`createdAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    \`updatedAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    \`updatedAt\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT \`fk_products_category\`
+        FOREIGN KEY (\`CategoryId\`) REFERENCES \`Categories\`(\`Id\`) ON DELETE RESTRICT
 );
 
 -- Create ProductVariants table
@@ -242,6 +255,11 @@ async function setupDatabase() {
       "Orders",
       "DiscountAmount",
       "DECIMAL(10, 2) NOT NULL DEFAULT 0.00 AFTER `TotalAmount`",
+    );
+    await addColumnIfMissing(
+      "User",
+      "IsBlocked",
+      "BOOLEAN NOT NULL DEFAULT FALSE AFTER `Role`",
     );
     console.log("Columns up to date.");
 

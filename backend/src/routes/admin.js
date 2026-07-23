@@ -29,6 +29,13 @@ import {
   updateDiscount,
   deleteDiscount,
 } from "../controllers/discountController.js";
+import {
+  getCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+} from "../controllers/categoryController.js";
+import { getUsers, updateUser } from "../controllers/userController.js";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import {
@@ -48,6 +55,12 @@ import {
   createDiscountSchema,
   updateDiscountSchema,
 } from "../schema/discount.js";
+import {
+  categoryIdSchema,
+  createCategorySchema,
+  updateCategorySchema,
+} from "../schema/category.js";
+import { userIdSchema, updateUserSchema } from "../schema/user.js";
 import config from "../config/config.js";
 
 const router = Router();
@@ -181,6 +194,32 @@ router.delete(
   "/discounts/:id",
   validate(discountIdSchema, "params"),
   deleteDiscount,
+);
+
+router.get("/categories", getCategories);
+
+router.post("/categories", validate(createCategorySchema), createCategory);
+
+router.patch(
+  "/categories/:id",
+  validate(categoryIdSchema, "params"),
+  validate(updateCategorySchema),
+  updateCategory,
+);
+
+router.delete(
+  "/categories/:id",
+  validate(categoryIdSchema, "params"),
+  deleteCategory,
+);
+
+router.get("/users", getUsers);
+
+router.patch(
+  "/users/:id",
+  validate(userIdSchema, "params"),
+  validate(updateUserSchema),
+  updateUser,
 );
 
 export default router;

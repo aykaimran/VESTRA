@@ -23,8 +23,8 @@ const Products = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
-    Category: {
-      type: DataTypes.STRING(100),
+    CategoryId: {
+      type: DataTypes.INTEGER,
       allowNull: false,
     },
     Price: {

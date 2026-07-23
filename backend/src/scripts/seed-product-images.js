@@ -77,7 +77,9 @@ async function seedProductImages() {
   try {
     console.log("Connecting to database...");
     await sequelize.authenticate();
-    console.log(`Database connection established. ${pool.length} image(s) available.`);
+    console.log(
+      `Database connection established. ${pool.length} image(s) available.`,
+    );
   } catch (error) {
     console.error("Unable to connect to the database:", error.message);
     process.exit(1);
@@ -88,7 +90,7 @@ async function seedProductImages() {
   try {
     const variants = await ProductVariants.findAll({
       include: [
-        { model: Products, attributes: ["Id", "Name", "Category"] },
+        { model: Products, attributes: ["Id", "Name", "CategoryId"] },
         { model: ProductImage },
       ],
       order: [["Id", "ASC"]],
@@ -102,7 +104,7 @@ async function seedProductImages() {
     }
     const byCategory = new Map();
     for (const variant of variants) {
-      const category = variant.Product?.Category ?? "Uncategorised";
+      const category = variant.Product?.CategoryId ?? 0;
       const urls = byCategory.get(category) ?? new Set();
       for (const image of variant.ProductImages) urls.add(image.Image_url);
       byCategory.set(category, urls);
@@ -125,7 +127,7 @@ async function seedProductImages() {
         continue;
       }
 
-      const category = variant.Product?.Category ?? "Uncategorised";
+      const category = variant.Product?.CategoryId ?? 0;
       const categoryPool = [...(byCategory.get(category) ?? [])];
       const currentUrls = existing.map((image) => image.Image_url);
 
@@ -142,8 +144,10 @@ async function seedProductImages() {
         continue;
       }
       const nextOrder =
-        existing.reduce((max, image) => Math.max(max, image.display_order), -1) +
-        1;
+        existing.reduce(
+          (max, image) => Math.max(max, image.display_order),
+          -1,
+        ) + 1;
 
       await ProductImage.bulkCreate(
         additions.map((url, offset) => ({

@@ -3,10 +3,22 @@
  * Maps the Products/ProductVariants/ProductImage tree onto card and detail shapes.
  */
 
-import { Products, ProductVariants, ProductImage } from "../models/index.js";
+import {
+  Products,
+  ProductVariants,
+  ProductImage,
+  Categories,
+} from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
+const CATEGORY_INCLUDE = {
+  model: Categories,
+  as: "Category",
+  attributes: ["Id", "Name"],
+};
+
 const VARIANT_INCLUDE = [
+  CATEGORY_INCLUDE,
   {
     model: ProductVariants,
     attributes: ["Id", "size", "colour", "StockQuantity"],
@@ -34,7 +46,8 @@ const toCard = (row) => {
     id: product.Id,
     name: product.Name,
     description: product.Description,
-    category: product.Category,
+    categoryId: product.CategoryId,
+    category: product.Category?.Name ?? null,
     price: Number(product.Price),
     image: toAbsoluteImageUrl(primaryImage?.Image_url),
     colour: primaryVariant?.colour ?? null,
@@ -54,7 +67,8 @@ const toDetail = (row) => {
     id: product.Id,
     name: product.Name,
     description: product.Description,
-    category: product.Category,
+    categoryId: product.CategoryId,
+    category: product.Category?.Name ?? null,
     price: Number(product.Price),
     details: product.details ?? null,
     variants: variants.map((variant) => ({
@@ -72,7 +86,7 @@ const toDetail = (row) => {
 export const getProducts = async (req, res) => {
   try {
     const products = await Products.findAll({
-      attributes: ["Id", "Name", "Description", "Category", "Price"],
+      attributes: ["Id", "Name", "Description", "CategoryId", "Price"],
       include: VARIANT_INCLUDE,
       order: [["Id", "ASC"], ...VARIANT_ORDER],
     });
@@ -87,7 +101,14 @@ export const getProducts = async (req, res) => {
 export const getProductById = async (req, res) => {
   try {
     const product = await Products.findByPk(req.params.id, {
-      attributes: ["Id", "Name", "Description", "Category", "Price", "details"],
+      attributes: [
+        "Id",
+        "Name",
+        "Description",
+        "CategoryId",
+        "Price",
+        "details",
+      ],
       include: VARIANT_INCLUDE,
       order: VARIANT_ORDER,
     });

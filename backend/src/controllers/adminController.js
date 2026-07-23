@@ -11,11 +11,13 @@ import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import config from "../config/config.js";
 
 const OVERVIEW_SQL = `
-  SELECT p.Id AS productId, p.Name AS name, p.Category AS category, p.Price AS price,
+  SELECT p.Id AS productId, p.Name AS name, p.Price AS price,
          p.Description AS description,
+         p.CategoryId AS categoryId, c.Name AS category,
          v.Id AS variantId, v.size AS size, v.colour AS colour, v.StockQuantity AS stock,
          i.Id AS imageId, i.Image_url AS imageUrl, i.display_order AS displayOrder
   FROM Products p
+  LEFT JOIN Categories c ON c.Id = p.CategoryId
   LEFT JOIN ProductVariants v ON v.ProductId = p.Id
   LEFT JOIN ProductImage i ON i.variantId = v.Id
   ORDER BY p.Id, v.Id, i.display_order
@@ -25,13 +27,13 @@ const ORDERS_SQL = `
   SELECT o.Id AS id, o.OrderNo AS orderNo, o.TotalAmount AS total, o.Status AS status,
          o.createdAt AS placedAt, o.Address AS address, o.City AS city, o.State AS state,
          o.\`Postal Code\` AS postalCode, o.details AS details,
-         u.Email AS customerEmail,
+         u.Email AS customerEmail, u.Name AS accountName,
          COUNT(oi.Id) AS lineCount,
          COALESCE(SUM(oi.Quantity), 0) AS unitCount
   FROM Orders o
   LEFT JOIN User u ON u.Id = o.UserId
   LEFT JOIN OrderItems oi ON oi.OrderId = o.Id
-  GROUP BY o.Id, u.Email
+  GROUP BY o.Id, u.Email, u.Name
   ORDER BY o.Id DESC
 `;
 
@@ -70,6 +72,7 @@ const groupRows = (rows) => {
       products.set(row.productId, {
         id: row.productId,
         name: row.name,
+        categoryId: row.categoryId,
         category: row.category,
         price: Number(row.price),
         description: row.description,
@@ -202,16 +205,22 @@ export const addVariantImage = async (req, res) => {
 
 export const createProduct = async (req, res) => {
   try {
-    const { name, category, price, description, variants } = req.body;
+    const { name, categoryId, price, description, variants } = req.body;
+    const [category] = await sequelize.query(
+      `SELECT Name AS name FROM Categories WHERE Id = :categoryId`,
+      { replacements: { categoryId }, type: QueryTypes.SELECT },
+    );
+    if (!category)
+      return res.status(400).json({ message: "That category does not exist" });
 
     const [productId] = await sequelize.query(
-      `INSERT INTO Products (Name, Description, Category, Price)
-       VALUES (:name, :description, :category, :price)`,
+      `INSERT INTO Products (Name, Description, CategoryId, Price)
+       VALUES (:name, :description, :categoryId, :price)`,
       {
         replacements: {
           name,
           description: description || null,
-          category,
+          categoryId,
           price,
         },
         type: QueryTypes.INSERT,
@@ -245,7 +254,8 @@ export const createProduct = async (req, res) => {
       product: {
         id: productId,
         name,
-        category,
+        categoryId,
+        category: category.name,
         price: Number(price),
         description: description || null,
         stock: rows.reduce((total, row) => total + row.stock, 0),
@@ -313,13 +323,29 @@ export const addProductVariant = async (req, res) => {
 
 const PRODUCT_COLUMNS = {
   name: "Name",
-  category: "Category",
+  categoryId: "CategoryId",
   price: "Price",
   description: "Description",
 };
 
 export const updateProduct = async (req, res) => {
   try {
+    // Same reason as createProduct: without this the foreign key rejects an
+    // unknown id as an unexplained 500.
+    if (req.body.categoryId !== undefined) {
+      const [category] = await sequelize.query(
+        `SELECT Id FROM Categories WHERE Id = :categoryId`,
+        {
+          replacements: { categoryId: req.body.categoryId },
+          type: QueryTypes.SELECT,
+        },
+      );
+      if (!category)
+        return res
+          .status(400)
+          .json({ message: "That category does not exist" });
+    }
+
     const sent = Object.keys(PRODUCT_COLUMNS).filter(
       (field) => req.body[field] !== undefined,
     );
@@ -339,8 +365,11 @@ export const updateProduct = async (req, res) => {
     });
 
     const [product] = await sequelize.query(
-      `SELECT Id AS id, Name AS name, Category AS category, Price AS price, Description AS description
-       FROM Products WHERE Id = :id`,
+      `SELECT p.Id AS id, p.Name AS name, p.CategoryId AS categoryId,
+              c.Name AS category, p.Price AS price, p.Description AS description
+       FROM Products p
+       LEFT JOIN Categories c ON c.Id = p.CategoryId
+       WHERE p.Id = :id`,
       { replacements: { id: req.params.id }, type: QueryTypes.SELECT },
     );
 
@@ -420,6 +449,10 @@ export const getOrders = async (req, res) => {
         status: order.status,
         placedAt: order.placedAt,
         customerName: order.details?.name || "—",
+        // The name on the account, as opposed to whatever was typed at
+        // checkout. The two often differ, and the users screen searches orders
+        // by this one so its "View orders" button finds them all.
+        accountName: order.accountName ?? "",
         customerEmail: order.customerEmail ?? "(account deleted)",
         phone: order.details?.phone || "",
         city: order.city,
@@ -566,16 +599,19 @@ export const getStats = async (req, res) => {
       await Promise.all([
         windowTotals(start), //total revenue and orders
         windowTotals(weekStart), //last 7 days revenue, orders, and units sold
-        sequelize.query(TREND_SQL, { // dailyrevenue and orders for the trend chart
+        sequelize.query(TREND_SQL, {
+          // dailyrevenue and orders for the trend chart
           replacements: { start, voided: VOIDED, format: BUCKET_FORMAT[unit] },
           type: QueryTypes.SELECT,
         }),
         sequelize.query(CUSTOMERS_SQL, { type: QueryTypes.SELECT }), //total customers
-        sequelize.query(RECENT_SQL, { //last 5 orders
+        sequelize.query(RECENT_SQL, {
+          //last 5 orders
           replacements: { start },
           type: QueryTypes.SELECT,
         }),
-        sequelize.query(BEST_SELLERS_SQL, { //top 5 products by units sold and revenue
+        sequelize.query(BEST_SELLERS_SQL, {
+          //top 5 products by units sold and revenue
           replacements: { start, voided: VOIDED },
           type: QueryTypes.SELECT,
         }),

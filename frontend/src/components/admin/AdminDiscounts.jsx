@@ -11,6 +11,7 @@ import {
   deleteDiscount,
 } from "../../api/admin";
 import { formatCount, formatDate, formatPrice } from "../../utils/format";
+import { useQueryState } from "../../utils/useQueryState";
 import AdminLayout from "../../layouts/AdminLayout";
 import StatCard from "./StatCard";
 import ConfirmDialog from "./ConfirmDialog";
@@ -25,7 +26,7 @@ import {
 } from "./discountConstants";
 
 const GRID =
-  "grid grid-cols-[minmax(0,2.5fr)_8rem_minmax(0,1fr)_7rem_8rem_minmax(0,1.2fr)_5.5rem] items-center gap-3";
+  "grid items-center gap-2 grid-cols-[minmax(8rem,1.5fr)_6rem_7rem_5.5rem_5.5rem_7.5rem_4.5rem] xl:grid-cols-[minmax(9rem,1.5fr)_6rem_7rem_5.5rem_5.5rem_5rem_7.5rem_4.5rem]";
 
 const STAT_ICON = {
   active:
@@ -44,11 +45,21 @@ const valueLabel = (discount) =>
     ? `${discount.value}% off`
     : `${formatPrice(discount.value)} off`;
 
-const scheduleLabel = (discount) => {
-  if (!discount.startAt) return "Not scheduled";
-  if (!discount.endAt) return `From ${formatDate(discount.startAt)}`;
-  return `${formatDate(discount.startAt)} – ${formatDate(discount.endAt)}`;
-};
+function Schedule({ discount }) {
+  if (!discount.startAt)
+    return <p className="text-xs font-light text-mist/40">Not scheduled</p>;
+
+  return (
+    <p className="whitespace-nowrap text-xs font-light leading-snug tabular-nums text-mist/60">
+      <span className="block text-cream/80">
+        {formatDate(discount.startAt)}
+      </span>
+      <span className="block">
+        {discount.endAt ? `→ ${formatDate(discount.endAt)}` : "→ no end date"}
+      </span>
+    </p>
+  );
+}
 
 function Pill({ tone, children, dot }) {
   return (
@@ -68,6 +79,9 @@ function Pill({ tone, children, dot }) {
 
 function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
   const status = discountStatus(discount);
+
+  const heldBySchedule =
+    discount.isActive && (status === "scheduled" || status === "expired");
 
   return (
     <li className="border-b border-white/5 last:border-b-0">
@@ -91,16 +105,29 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           >
             {discount.name}
           </p>
-          {discount.code ? (
-            <span className="mt-1 inline-block rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.6rem] tracking-[0.1em] text-sand">
-              {discount.code}
-            </span>
-          ) : (
-            <p className="mt-0.5 truncate text-xs font-light text-mist/50">
-              {discount.description || "No code · automatic"}
-            </p>
-          )}
+          <p
+            className="mt-0.5 truncate text-xs font-light text-mist/50"
+            title={discount.description || undefined}
+          >
+            {discount.description || "No description"}
+          </p>
         </div>
+
+        {discount.code ? (
+          <span
+            className="max-w-full justify-self-start truncate rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.6rem] tracking-[0.1em] text-sand"
+            title={discount.code}
+          >
+            {discount.code}
+          </span>
+        ) : (
+          <span
+            className="text-sm font-light text-mist/40"
+            title="Automatic sale: no code to enter"
+          >
+            —
+          </span>
+        )}
 
         <div className="min-w-0">
           <Pill tone={TYPE_TONES[discount.type]}>
@@ -108,7 +135,10 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           </Pill>
         </div>
 
-        <p className="truncate text-sm font-light text-cream">
+        <p
+          className="min-w-0 truncate text-sm font-light text-cream"
+          title={valueLabel(discount)}
+        >
           {valueLabel(discount)}
         </p>
 
@@ -118,16 +148,14 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           </Pill>
         </div>
 
-        <p className="text-xs font-light tabular-nums text-mist/60">
+        <p className="hidden truncate text-xs font-light tabular-nums text-mist/60 xl:block">
           <span className="text-cream">{formatCount(discount.usageCount)}</span>
           {discount.usageLimit
             ? ` / ${formatCount(discount.usageLimit)}`
-            : " · unlimited"}
+            : " / ∞"}
         </p>
 
-        <p className="truncate text-xs font-light text-mist/60">
-          {scheduleLabel(discount)}
-        </p>
+        <Schedule discount={discount} />
 
         <div className="flex items-center justify-end gap-2">
           <button
@@ -154,11 +182,20 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
               />
             </svg>
           </button>
-          <Toggle
-            checked={discount.isActive}
-            onChange={onToggle}
-            label={`${discount.isActive ? "Disable" : "Enable"} ${discount.name}`}
-          />
+          <span
+            title={
+              heldBySchedule
+                ? `${STATUS_LABELS[status]}: edit its dates to make it live`
+                : undefined
+            }
+          >
+            <Toggle
+              checked={status === "active"}
+              disabled={heldBySchedule}
+              onChange={() => onToggle(!discount.isActive)}
+              label={`${discount.isActive ? "Disable" : "Enable"} ${discount.name}`}
+            />
+          </span>
         </div>
       </div>
     </li>
@@ -169,7 +206,7 @@ export default function AdminDiscounts() {
   const [discounts, setDiscounts] = useState([]);
   const [summary, setSummary] = useState({ redemptions: 0, impact: 0 });
   const [status, setStatus] = useState({ loading: true, error: "" });
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useQueryState("search");
   const [editing, setEditing] = useState(null); // null | 'new' | discount id
   const [deleting, setDeleting] = useState(null);
   const [deleteState, setDeleteState] = useState({ busy: false, error: "" });
@@ -214,8 +251,6 @@ export default function AdminDiscounts() {
       ? discounts.find((d) => d.id === editing)
       : null;
 
-  // Every code except the one being edited, so a discount saved without
-  // touching its code does not collide with itself.
   const takenCodes = useMemo(
     () =>
       discounts
@@ -238,9 +273,6 @@ export default function AdminDiscounts() {
     }
     setEditing(null);
   };
-
-  // The row flips at once and rolls back if the save fails, so the switch never
-  // sits in a state the database does not agree with.
   const handleToggle = async (discount, isActive) => {
     setDiscounts((prev) =>
       prev.map((d) => (d.id === discount.id ? { ...d, isActive } : d)),
@@ -370,10 +402,11 @@ export default function AdminDiscounts() {
               className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
             >
               <span>Discount</span>
+              <span>Code</span>
               <span>Type</span>
               <span>Value</span>
               <span>Status</span>
-              <span>Usage</span>
+              <span className="hidden xl:block">Usage</span>
               <span>Dates</span>
               <span className="text-right">On</span>
             </div>
@@ -403,8 +436,10 @@ export default function AdminDiscounts() {
           </div>
 
           <p className="mt-3 text-xs font-light text-mist/40">
-            Select a discount to edit it. Status follows its schedule — a
-            discount with no start date stays a draft.
+            Select a discount to edit it. Status follows its schedule, a
+            discount with no start date stays a draft. The switch shows which
+            discounts are live right now, so a scheduled or expired one reads as
+            off until its dates are changed.
           </p>
         </>
       )}

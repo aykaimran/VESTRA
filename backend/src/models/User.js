@@ -57,6 +57,11 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: "customer",
     },
+    IsBlocked: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
     details: {
       type: DataTypes.JSON,
       allowNull: true,

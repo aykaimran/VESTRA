@@ -49,10 +49,10 @@
         application/json:
           schema:
             type: object
-            required: [name, category, price, variants]
+            required: [name, categoryId, price, variants]
             properties:
               name: { type: string, example: Ivory Chanderi 2-Piece Unstitched Suit }
-              category: { type: string, example: Unstitched Suits }
+              categoryId: { type: integer, minimum: 1, example: 1 }
               price: { type: number, example: 8500 }
               description: { type: string, nullable: true }
               variants:
@@ -295,7 +295,7 @@
             minProperties: 1
             properties:
               name: { type: string }
-              category: { type: string }
+              categoryId: { type: integer, minimum: 1 }
               price: { type: number }
               description: { type: string, nullable: true }
     responses:

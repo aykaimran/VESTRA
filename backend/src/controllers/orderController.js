@@ -15,9 +15,6 @@ import {
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
-
-const generateOrderNo = () =>
-  `ORD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 const CANCELLABLE = new Set(["pending", "confirmed", "processing", "shipped"]);
 const HISTORY_INCLUDE = [
   {
@@ -156,7 +153,7 @@ export const createOrder = async (req, res) => {
     );
     const order = await Orders.create({
       UserId: user.Id,
-      OrderNo: generateOrderNo(),
+      OrderNo:"PENDING",
       TotalAmount: total,
       Status: "confirmed",
       Address: address,
@@ -165,6 +162,9 @@ export const createOrder = async (req, res) => {
       "Postal Code": postalCode,
       details: { name, phone: phone || null },
     });
+
+    const orderNumber = `VES-${order.Id + 100}`;
+     await order.update({ OrderNo: orderNumber });
 
     await OrderItems.bulkCreate(
       lines.map((line) => ({

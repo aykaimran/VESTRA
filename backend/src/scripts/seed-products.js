@@ -9,6 +9,7 @@ import {
   Products,
   ProductVariants,
   ProductImage,
+  Categories,
 } from "../models/index.js";
 import config from "../config/config.js";
 
@@ -580,6 +581,26 @@ async function insertVariant(productId, variant, transaction) {
   return row;
 }
 
+/**
+ * Products carry a CategoryId, so each entry's category name has to become a
+ * row before the product can point at it. Cached for the run: the same handful
+ * of names repeats across every product.
+ */
+const categoryIds = new Map();
+
+async function categoryIdFor(name, transaction) {
+  if (categoryIds.has(name)) return categoryIds.get(name);
+
+  const [category] = await Categories.findOrCreate({
+    where: { Name: name },
+    defaults: { Name: name },
+    transaction,
+  });
+
+  categoryIds.set(name, category.Id);
+  return category.Id;
+}
+
 async function upsertProduct(entry, transaction) {
   let product = await Products.findOne({
     where: { Name: entry.name },
@@ -592,7 +613,7 @@ async function upsertProduct(entry, transaction) {
       {
         Name: entry.name,
         Description: entry.description,
-        Category: entry.category,
+        CategoryId: await categoryIdFor(entry.category, transaction),
         Price: entry.price,
         count: 0, // set from the variants' actual stock below
         details: entry.details,

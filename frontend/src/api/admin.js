@@ -53,6 +53,25 @@ export const updateDiscount = (id, changes) =>
 
 export const deleteDiscount = (id) => api.delete(`/api/admin/discounts/${id}`);
 
+export const fetchCategories = () =>
+  api.get("/api/admin/categories").then((data) => data.categories ?? []);
+
+export const createCategory = (category) =>
+  api.post("/api/admin/categories", category).then((data) => data.category);
+
+export const updateCategory = (id, changes) =>
+  api
+    .patch(`/api/admin/categories/${id}`, changes)
+    .then((data) => data.category);
+
+export const deleteCategory = (id) => api.delete(`/api/admin/categories/${id}`);
+
+export const fetchUsers = () =>
+  api.get("/api/admin/users").then((data) => data.users ?? []);
+
+export const setUserBlocked = (id, isBlocked) =>
+  api.patch(`/api/admin/users/${id}`, { isBlocked }).then((data) => data.user);
+
 export const uploadVariantImage = ({ variantId, displayOrder, file }) => {
   const formData = new FormData();
   formData.append("image", file);

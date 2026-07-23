@@ -12,6 +12,7 @@ import ProductVariants from "./ProductVariants.js";
 import ProductImage from "./ProductImage.js";
 import OrderItems from "./OrderItems.js";
 import Discounts from "./Discounts.js";
+import Categories from "./Categories.js";
 
 // User (1) --- (N) Orders   [Orders.UserId ON DELETE SET NULL]
 User.hasMany(Orders, { foreignKey: "UserId", onDelete: "SET NULL" });
@@ -46,6 +47,10 @@ ProductVariants.hasMany(OrderItems, {
 });
 OrderItems.belongsTo(ProductVariants, { foreignKey: "VariantId" });
 
+// Categories (1) --- (N) Products   [Products.CategoryId ON DELETE RESTRICT]
+Categories.hasMany(Products, { foreignKey: "CategoryId" });
+Products.belongsTo(Categories, { foreignKey: "CategoryId", as: "Category" });
+
 // Discounts (1) --- (N) Orders   [Orders.DiscountId ON DELETE SET NULL]
 Discounts.hasMany(Orders, { foreignKey: "DiscountId", onDelete: "SET NULL" });
 Orders.belongsTo(Discounts, { foreignKey: "DiscountId" });
@@ -59,4 +64,5 @@ export {
   ProductImage,
   OrderItems,
   Discounts,
+  Categories,
 };
