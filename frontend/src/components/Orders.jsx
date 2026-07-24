@@ -36,11 +36,11 @@ const countItems = (order) =>
 
 function ListSkeleton() {
   return (
-    <div className="mt-6 space-y-4">
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
       {[0, 1, 2].map((row) => (
         <div
           key={row}
-          className="h-40 rounded-2xl border border-white/10 bg-stone/60 animate-pulse"
+          className="h-28 border-b border-white/10 last:border-b-0 bg-stone/60 animate-pulse"
         />
       ))}
     </div>
@@ -56,7 +56,7 @@ function Thumbnails({ items }) {
       {shown.map((item) => (
         <div
           key={item.id}
-          className="h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60"
+          className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60"
         >
           {item.image ? (
             <img
@@ -84,50 +84,46 @@ function OrderRow({ order }) {
   const items = countItems(order);
 
   return (
-    <li className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-lg shadow-ink/10 transition-all hover:bg-white/10 hover:shadow-xl">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+    <li className="flex flex-wrap items-center gap-4 border-b border-white/10 px-5 py-5 transition-colors last:border-b-0 hover:bg-white/5">
+      <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+        <div className="flex items-center gap-3">
           <p className="text-sm font-medium text-cream">#{order.orderNo}</p>
-          <p className="mt-1 text-xs font-light text-mist/70">
-            {formatDate(order.placedAt)} · {items}{" "}
-            {items === 1 ? "item" : "items"}
-          </p>
+          <StatusBadge status={order.status} />
         </div>
-        <StatusBadge status={order.status} />
+        <p className="mt-1 text-xs font-light text-mist/70">
+          {formatDate(order.placedAt)} · {items}{" "}
+          {items === 1 ? "item" : "items"}
+        </p>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <Thumbnails items={order.items} />
+      <Thumbnails items={order.items} />
 
-        <div className="text-right">
-          <p className="text-xs font-light text-mist/70">Total</p>
-          <p className="text-xl font-light tabular-nums text-cream">
-            {formatPrice(order.total)}
-          </p>
-        </div>
+      <div className="text-right">
+        <p className="text-xs font-light text-mist/70">Total</p>
+        <p className="text-sm font-medium tabular-nums text-cream">
+          {formatPrice(order.total)}
+        </p>
       </div>
 
-      <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
-        <Link
-          to={`/orders/${order.id}`}
-          className="text-xs font-medium text-mist/60 transition-all hover:text-cream hover:scale-105 inline-flex items-center gap-1"
+      <Link
+        to={`/orders/${order.id}`}
+        className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium text-mist/60 transition-all hover:text-cream cursor-pointer"
+      >
+        View details
+        <svg
+          className="h-3 w-3"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
         >
-          View details
-          <svg
-            className="h-3 w-3"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-        </Link>
-      </div>
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M9 5l7 7-7 7"
+          />
+        </svg>
+      </Link>
     </li>
   );
 }
@@ -137,7 +133,7 @@ function NoOrders() {
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="rounded-full bg-white/5 p-6 mb-4">
         <svg
-          className="h-12 w-12 text-mist/40"
+          className="h-16 w-16 text-mist/40"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -151,12 +147,13 @@ function NoOrders() {
           <circle cx="12" cy="7" r="4" />
         </svg>
       </div>
-      <p className="text-sm font-light text-mist/70">
-        You haven&rsquo;t placed an order yet.
+      <h2 className="text-2xl font-light text-cream">No orders yet</h2>
+      <p className="mt-2 text-sm font-light text-mist/70">
+        Looks like you haven&rsquo;t placed an order yet.
       </p>
       <Link
         to="/"
-        className="mt-6 rounded-xl border border-cream/30 bg-transparent px-8 py-3 text-sm font-medium tracking-wide text-cream transition-all hover:bg-cream hover:text-ink hover:shadow-lg hover:shadow-cream/10 active:scale-95"
+        className="mt-6 rounded-xl border border-cream/30 bg-transparent px-8 py-3 text-sm font-medium tracking-wide text-cream transition-all hover:bg-cream hover:text-ink hover:shadow-lg hover:shadow-cream/10 active:scale-95 cursor-pointer"
       >
         Browse the collection
       </Link>
@@ -197,15 +194,36 @@ export default function Orders() {
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
-      <div className="mx-auto max-w-full px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-14 sm:pt-16 lg:pt-20 pb-8">
         {/* Header */}
-        <div className="border-b border-white/10 pb-6 mb-8">
-          <h1 className="font-sans text-3xl font-light tracking-tight text-cream sm:text-4xl">
-            Your orders
-          </h1>
-          <p className="mt-1 text-sm font-light text-mist/70">
-            Everything you&rsquo;ve ordered, newest first.
-          </p>
+        <div className="flex items-start justify-between pb-4 mb-4">
+          <div>
+            <h1 className="font-sans text-2xl sm:text-3xl font-light tracking-tight text-cream">
+              Your orders
+            </h1>
+            <p className="mt-0.5 text-sm font-light text-mist/70">
+              Everything you&rsquo;ve ordered, newest first.
+            </p>
+          </div>
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-mist/60 transition-all hover:text-cream cursor-pointer"
+          >
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
+            </svg>
+            Continue shopping
+          </Link>
         </div>
 
         {status.loading && <ListSkeleton />}
@@ -224,9 +242,9 @@ export default function Orders() {
         )}
 
         {!status.loading && !status.error && orders.length > 0 && (
-          <>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 mb-6">
+            <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-5 py-2.5">
               {TABS.map((entry) => {
                 const count = orders.filter(entry.matches).length;
                 const isActive = entry.key === tab;
@@ -237,7 +255,7 @@ export default function Orders() {
                     type="button"
                     onClick={() => setTab(entry.key)}
                     aria-pressed={isActive}
-                    className={`rounded-xl border px-5 py-2.5 text-sm font-medium transition-all ${
+                    className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                       isActive
                         ? "border-cream bg-cream text-ink shadow-lg shadow-cream/20"
                         : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
@@ -255,19 +273,19 @@ export default function Orders() {
 
             {/* Orders List */}
             {shown.length === 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center">
+              <div className="p-8 text-center">
                 <p className="text-sm font-light text-mist/70">
                   No {active.label.toLowerCase()} orders found.
                 </p>
               </div>
             ) : (
-              <ul className="space-y-4">
+              <ul>
                 {shown.map((order) => (
                   <OrderRow key={order.id} order={order} />
                 ))}
               </ul>
             )}
-          </>
+          </div>
         )}
       </div>
     </main>

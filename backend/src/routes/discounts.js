@@ -15,7 +15,6 @@ const router = Router();
 
 router.post(
   "/validate",
-  requireAuth,
   validate(validateDiscountSchema),
   validateDiscount,
 );

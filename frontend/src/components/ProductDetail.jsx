@@ -134,13 +134,11 @@ export default function ProductDetail() {
     const variantLabel = [selected.colour, selected.size]
       .filter(Boolean)
       .join(", ");
-    const added = variantLabel
-      ? `${product.name} (${variantLabel}) added to your cart.`
-      : `${product.name} added to your cart.`;
+  
 
     toast.success(
       <div>
-        <p>{added}</p>
+        <p>Item is added to your cart</p>
         <Link
           to="/cart"
           className="mt-1 inline-block text-xs text-sand underline underline-offset-4 transition-colors hover:text-cream"
@@ -263,7 +261,6 @@ export default function ProductDetail() {
               </p>
             </div>
 
-            {/* Description - NOT full width, max-w-lg leaves space on right */}
             {product.description && (
               <p className="text-sm font-light leading-relaxed text-mist max-w-sm">
                 {product.description}

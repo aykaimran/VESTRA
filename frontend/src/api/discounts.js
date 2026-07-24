@@ -12,7 +12,7 @@ export async function validateDiscount({ couponCode = null, cartTotal }) {
       couponCode: couponCode || null,
       cartTotal,
     });
-    return data.discount ?? null;
+    return data;
   } catch (error) {
     if (error.status === 404) throw error;
     return null;
@@ -23,7 +23,7 @@ export async function getAutomaticDiscount(cartTotal = 0) {
   try {
     const response = await api.get("/api/discounts/automatic", {
       params: { cartTotal },
-      requireAuth: false
+      requireAuth: false,
     });
     return response;
   } catch (error) {

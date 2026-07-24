@@ -364,9 +364,9 @@ export default function Cart() {
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState("");
 
-  const saveCouponToStorage = (discount) => {
-    if (discount) {
-      localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(discount));
+  const saveCouponToStorage = (data) => {
+    if (data && (data.discount || data.couponCode)) {
+      localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(data));
     } else {
       localStorage.removeItem(COUPON_STORAGE_KEY);
     }
@@ -375,29 +375,77 @@ export default function Cart() {
   const loadCouponFromStorage = () => {
     try {
       const saved = localStorage.getItem(COUPON_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && (parsed.discount !== undefined || parsed.couponCode !== undefined)) {
+          return {
+            discount: parsed.discount || null,
+            couponCode: parsed.couponCode || null
+          };
+        }
+        return {
+          discount: parsed,
+          couponCode: parsed.type === "coupon" ? parsed.code : null
+        };
+      }
+      return { discount: null, couponCode: null };
     } catch {
-      return null;
+      return { discount: null, couponCode: null };
     }
   };
 
-  const [appliedDiscount, setAppliedDiscount] = useState(() => {
-    return loadCouponFromStorage();
-  });
+  const [discountData, setDiscountData] = useState(loadCouponFromStorage);
+  const appliedDiscount = discountData.discount;
+  const appliedCouponCode = discountData.couponCode;
+
   const discountAmount = appliedDiscount?.discountAmount ?? 0;
   const total = subtotal + ESTIMATED_TAX - discountAmount;
 
+  const discountRef = useRef(discountData);
+  discountRef.current = discountData;
+
   useEffect(() => {
-    if (appliedDiscount) {
-      saveCouponToStorage(appliedDiscount);
-    } else {
-      localStorage.removeItem(COUPON_STORAGE_KEY);
+    let active = true;
+    if (subtotal <= 0) {
+      setDiscountData({ discount: null, couponCode: null });
+      return;
     }
-  }, [appliedDiscount]);
+
+    const updateDiscount = async () => {
+      const current = discountRef.current;
+      try {
+        const res = await validateDiscount({
+          couponCode: current.couponCode || null,
+          cartTotal: subtotal,
+        });
+        if (active) {
+          if (res && res.discount) {
+            setDiscountData({
+              discount: res.discount,
+              couponCode: res.couponApplied ? res.couponCode : null
+            });
+          } else {
+            setDiscountData({ discount: null, couponCode: null });
+          }
+        }
+      } catch {
+        if (active) setDiscountData({ discount: null, couponCode: null });
+      }
+    };
+
+    updateDiscount();
+    return () => {
+      active = false;
+    };
+  }, [subtotal]);
+
+  useEffect(() => {
+    saveCouponToStorage(discountData);
+  }, [discountData]);
 
   useEffect(() => {
     if (items.length === 0) {
-      setAppliedDiscount(null);
+      setDiscountData({ discount: null, couponCode: null });
       setCouponError("");
       localStorage.removeItem(COUPON_STORAGE_KEY);
     }
@@ -409,15 +457,17 @@ export default function Cart() {
 
     setCouponLoading(true);
     setCouponError("");
-    setAppliedDiscount(null);
 
     try {
-      const discount = await validateDiscount({
+      const res = await validateDiscount({
         couponCode: code,
         cartTotal: subtotal,
       });
-      if (discount) {
-        setAppliedDiscount(discount);
+      if (res && res.discount) {
+        setDiscountData({
+          discount: res.discount,
+          couponCode: res.couponApplied ? res.couponCode : null
+        });
         setCouponInput("");
       } else {
         setCouponError("This coupon doesn't apply to your current cart.");
@@ -429,11 +479,26 @@ export default function Cart() {
     }
   }, [couponInput, subtotal]);
 
-  const handleRemoveCoupon = () => {
-    setAppliedDiscount(null);
+  const handleRemoveCoupon = async () => {
     setCouponInput("");
     setCouponError("");
-    localStorage.removeItem(COUPON_STORAGE_KEY);
+    try {
+      const res = await validateDiscount({
+        couponCode: null,
+        cartTotal: subtotal,
+      });
+      if (res && res.discount) {
+        setDiscountData({
+          discount: res.discount,
+          couponCode: null
+        });
+      } else {
+        setDiscountData({ discount: null, couponCode: null });
+      }
+    } catch (err) {
+      console.error("Failed to check automatic discount:", err);
+      setDiscountData({ discount: null, couponCode: null });
+    }
   };
 
   const handleCouponKeyDown = (e) => {
@@ -563,49 +628,54 @@ export default function Cart() {
 
                 {/* Coupon input */}
                 <div className="mb-4">
-                  {appliedDiscount ? (
-                    /* ── Applied badge ── */
-                    <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <svg
-                          className="h-4 w-4 shrink-0 text-emerald-400"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                          />
-                        </svg>
-                        <div className="min-w-0">
+                  {appliedCouponCode ? (
+                    /* ── Coupon Applied badge ── */
+                    <div className="flex flex-col gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <svg
+                            className="h-4 w-4 shrink-0 text-emerald-400"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                          </svg>
                           <p className="text-xs font-medium text-emerald-300 truncate">
-                            {appliedDiscount.name}
+                            Coupon {appliedCouponCode} active
                           </p>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleRemoveCoupon}
-                        aria-label="Remove coupon"
-                        className="ml-2 shrink-0 rounded-full p-1 text-emerald-400/60 transition-all hover:text-red-400 hover:bg-red-400/10 cursor-pointer"
-                      >
-                        <svg
-                          className="h-3.5 w-3.5"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
+                        <button
+                          type="button"
+                          onClick={handleRemoveCoupon}
+                          aria-label="Remove coupon"
+                          className="ml-2 shrink-0 rounded-full p-1 text-emerald-400/60 transition-all hover:text-red-400 hover:bg-red-400/10 cursor-pointer"
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
+                          <svg
+                            className="h-3.5 w-3.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                      {appliedDiscount && appliedDiscount.type === "automatic" && (
+                        <p className="text-[10px] font-light text-emerald-400/85 leading-tight">
+                          Note: The active {appliedDiscount.name} offers a better discount and is applied instead.
+                        </p>
+                      )}
                     </div>
                   ) : (
                     /* ── Input row ── */

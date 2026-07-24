@@ -12,19 +12,19 @@ import StatusBadge from "./OrderStatus";
 
 function PageSkeleton() {
   return (
-    <div className="mt-8 space-y-4">
-      <div className="h-8 w-1/3 rounded bg-stone/80 animate-pulse" />
-      <div className="h-64 rounded-2xl border border-white/10 bg-stone/60 animate-pulse" />
+    <div className="grid gap-6 lg:grid-cols-3">
+      <div className="lg:col-span-2 h-80 rounded-2xl border border-white/10 bg-stone/60 animate-pulse" />
+      <div className="lg:col-span-1 h-56 rounded-2xl border border-white/10 bg-stone/60 animate-pulse" />
     </div>
   );
 }
 
 function OrderLine({ item }) {
   return (
-    <li className="flex gap-5 border-b border-white/10 py-6">
+    <li className="flex items-center gap-4 border-b border-white/10 px-5 py-4 transition-colors last:border-b-0 hover:bg-white/5">
       <Link
         to={`/products/${item.productId}`}
-        className="h-32 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-stone/60 shadow-lg shadow-ink/20"
+        className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60"
       >
         {item.image ? (
           <img
@@ -33,29 +33,29 @@ function OrderLine({ item }) {
             className="h-full w-full object-cover transition-transform hover:scale-105 cursor-pointer"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-[0.55rem] uppercase tracking-[0.15em] text-mist">
+          <div className="flex h-full items-center justify-center text-[0.5rem] uppercase tracking-[0.1em] text-mist">
             No image
           </div>
         )}
       </Link>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="min-w-0 flex-1">
         <Link
           to={`/products/${item.productId}`}
-          className="text-base font-light leading-snug text-cream transition-colors hover:text-sand cursor-pointer"
+          className="block truncate text-sm font-medium text-cream transition-colors hover:text-sand cursor-pointer"
         >
           {item.name}
         </Link>
-        <p className="mt-1.5 text-xs font-light text-mist/70">
+        <p className="mt-0.5 text-xs font-light text-mist/60">
           {[item.colour, item.size].filter(Boolean).join(" · ")}
         </p>
-        <p className="mt-1.5 text-sm font-light text-sand">
+        <p className="mt-0.5 text-xs font-light text-mist/60">
           {formatPrice(item.price)}
-          <span className="text-mist/60"> × {item.quantity}</span>
+          <span className="text-mist/50"> × {item.quantity}</span>
         </p>
       </div>
 
-      <p className="shrink-0 text-base font-light tabular-nums text-cream">
+      <p className="w-24 shrink-0 text-right text-sm font-medium tabular-nums text-cream">
         {formatPrice(item.price * item.quantity)}
       </p>
     </li>
@@ -207,13 +207,37 @@ export default function OrderDetail() {
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
-      <div className="mx-auto max-w-full px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 lg:pt-28 pb-12">
-        <Link
-          to="/orders"
-          className="inline-block text-[0.65rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream mb-6"
-        >
-          &larr; Back to your orders
-        </Link>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-14 sm:pt-16 lg:pt-20 pb-8">
+        {/* Header */}
+        <div className="flex items-start justify-between pb-4 mb-4">
+          <div>
+            <h1 className="font-sans text-2xl sm:text-3xl font-light tracking-tight text-cream">
+              {status.loading ? "Order" : `#${order?.orderNo ?? ""}`}
+            </h1>
+            <p className="mt-0.5 text-sm font-light text-mist/70">
+              {order ? `Placed ${formatDate(order.placedAt)}` : "Order details"}
+            </p>
+          </div>
+          <Link
+            to="/orders"
+            className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-mist/60 transition-all hover:text-cream cursor-pointer"
+          >
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
+            </svg>
+            Back to your orders
+          </Link>
+        </div>
 
         {status.loading && <PageSkeleton />}
 
@@ -227,38 +251,26 @@ export default function OrderDetail() {
         )}
 
         {!status.loading && !status.error && order && (
-          <div className="grid gap-8 lg:grid-cols-3">
-            {/* Main Content */}
+          <div className="grid gap-6 lg:grid-cols-3">
+            {/* Items */}
             <div className="lg:col-span-2">
-              <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-                <div>
-                  <h1 className="font-sans text-3xl font-light tracking-tight text-cream sm:text-4xl">
-                    #{order.orderNo}
-                  </h1>
-                  <p className="mt-1 text-sm font-light text-mist/70">
-                    Placed {formatDate(order.placedAt)}
-                  </p>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
+                <div className="flex items-center justify-between border-b border-white/10 px-5 py-2.5">
+                  <span className="text-xs font-medium uppercase tracking-wider text-mist/50">
+                    Items
+                  </span>
+                  <StatusBadge status={order.status} />
                 </div>
-                <StatusBadge status={order.status} />
-              </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl shadow-ink/20">
-                <h2 className="text-xs font-medium uppercase tracking-wider text-mist/60 mb-4">
-                  Items
-                </h2>
-                <ul
-                  className={
-                    order.items.length > 1 ? "divide-y divide-white/10" : ""
-                  }
-                >
+                <ul>
                   {order.items.map((item) => (
                     <OrderLine key={item.id} item={item} />
                   ))}
                 </ul>
 
-                <div className="mt-6 flex items-baseline justify-between pt-4">
+                <div className="flex items-baseline justify-between border-t border-white/10 px-5 py-4">
                   <span className="text-sm font-light text-mist/70">Total</span>
-                  <span className="text-2xl font-light tabular-nums text-cream">
+                  <span className="text-xl font-light tabular-nums text-cream">
                     {formatPrice(order.total)}
                   </span>
                 </div>
@@ -266,12 +278,12 @@ export default function OrderDetail() {
             </div>
 
             {/* Sidebar */}
-            <div className="lg:col-span-1 space-y-6">
-              <div className="sticky top-28 rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl shadow-ink/20 backdrop-blur-sm">
-                <h2 className="text-xs font-medium uppercase tracking-wider text-mist/60">
+            <div className="lg:col-span-1">
+              <div className="sticky top-24 rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl shadow-ink/20 backdrop-blur-sm">
+                <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60 mb-4">
                   Delivery address
                 </h2>
-                <address className="mt-4 text-sm font-light not-italic leading-relaxed text-sand">
+                <address className="text-sm font-light not-italic leading-relaxed text-sand">
                   {[order.name, order.phone].filter(Boolean).join(" · ")}
                   {(order.name || order.phone) && <br />}
                   {order.address}
@@ -280,7 +292,7 @@ export default function OrderDetail() {
                 </address>
 
                 {order.canCancel && (
-                  <div className="mt-6 border-t border-white/10 pt-6">
+                  <div className="mt-4 border-t border-white/10 pt-4">
                     <button
                       type="button"
                       onClick={() => setShowCancelModal(true)}
@@ -305,6 +317,41 @@ export default function OrderDetail() {
                     This order was cancelled. Nothing was charged.
                   </p>
                 )}
+
+                <div className="mt-4 space-y-1.5 border-t border-white/10 pt-3">
+                  <div className="flex items-center gap-2 text-xs text-mist/50">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                      />
+                    </svg>
+                    <span>Secure, encrypted checkout</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-mist/50">
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                      />
+                    </svg>
+                    <span>7-day easy returns</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

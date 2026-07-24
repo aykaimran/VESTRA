@@ -11,6 +11,7 @@ import {
   Products,
   ProductVariants,
   ProductImage,
+  Discounts,
 } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
@@ -105,7 +106,17 @@ export const getLastOrder = async (req, res) => {
 
 export const createOrder = async (req, res) => {
   try {
-    const { name, phone, address, city, state, postalCode, items } = req.body;
+    const {
+      name,
+      phone,
+      address,
+      city,
+      state,
+      postalCode,
+      items,
+      discountId,
+      discountAmount,
+    } = req.body;
 
     const user = await User.findByPk(req.user.id);
     if (!user) throw fail(401, "Account no longer exists");
@@ -147,14 +158,51 @@ export const createOrder = async (req, res) => {
       };
     });
 
-    const total = lines.reduce(
+    const subtotal = lines.reduce(
       (sum, line) => sum + line.price * line.quantity,
       0,
     );
+
+    let finalDiscountId = null;
+    let finalDiscountAmount = 0;
+
+    if (discountId) {
+      const discount = await Discounts.findByPk(discountId);
+      if (discount && discount.isActive) {
+        const now = new Date();
+        const startValid =
+          !discount.startAt || new Date(discount.startAt) <= now;
+        const endValid = !discount.endAt || new Date(discount.endAt) >= now;
+        const limitValid =
+          discount.usageLimit === null ||
+          discount.usageCount < discount.usageLimit;
+        const minOrderValid =
+          discount.minOrderAmount === null ||
+          subtotal >= Number(discount.minOrderAmount);
+
+        if (startValid && endValid && limitValid && minOrderValid) {
+          finalDiscountId = discount.Id;
+          if (discount.valueType === "percentage") {
+            finalDiscountAmount =
+              Math.round(((subtotal * Number(discount.value)) / 100) * 100) /
+              100;
+          } else {
+            finalDiscountAmount = Math.min(Number(discount.value), subtotal);
+          }
+          await discount.increment("usageCount", { by: 1 });
+        }
+      }
+    }
+
+    const totalAmount =
+      Math.round((subtotal - finalDiscountAmount) * 100) / 100;
+
     const order = await Orders.create({
       UserId: user.Id,
-      OrderNo:"PENDING",
-      TotalAmount: total,
+      DiscountId: finalDiscountId,
+      DiscountAmount: finalDiscountAmount,
+      OrderNo: "PENDING",
+      TotalAmount: totalAmount,
       Status: "confirmed",
       Address: address,
       City: city,
@@ -164,7 +212,7 @@ export const createOrder = async (req, res) => {
     });
 
     const orderNumber = `VES-${order.Id + 100}`;
-     await order.update({ OrderNo: orderNumber });
+    await order.update({ OrderNo: orderNumber });
 
     await OrderItems.bulkCreate(
       lines.map((line) => ({

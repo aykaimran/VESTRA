@@ -233,6 +233,12 @@ export const validateDiscount = async (req, res) => {
       couponQuery,
     ]);
 
+    if (couponCode && couponRows.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "Coupon is invalid, expired, or does not meet the minimum order amount", discount: null });
+    }
+
     const bestAutomatic = automaticRows
       .map((d) => ({ discount: shape(d), amount: saving(shape(d), cartTotal) }))
       .sort((a, b) => b.amount - a.amount)[0] ?? null;
@@ -251,11 +257,6 @@ export const validateDiscount = async (req, res) => {
     }
 
     if (!winner) {
-      if (couponCode && couponRows.length === 0) {
-        return res
-          .status(404)
-          .json({ message: "Coupon is invalid, expired, or does not meet the minimum order amount", discount: null });
-      }
       return res.json({ discount: null });
     }
 
@@ -268,6 +269,9 @@ export const validateDiscount = async (req, res) => {
         discountAmount: winnerAmount,
         discountedTotal,
       },
+      couponApplied: couponRow ? true : false,
+      couponCode: couponRow ? couponRow.code : null,
+      couponName: couponRow ? couponRow.name : null,
     });
   } catch (error) {
     console.error("Validate discount error:", error);
@@ -280,16 +284,15 @@ export const getAutomaticDiscount = async (req, res) => {
   const cartTotal = Number(req.query.cartTotal) || 0;
 
   try {
-    const [rows] = await sequelize.query(
+    const rows = await sequelize.query(
       `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
        WHERE type = 'automatic' 
          AND is_active = 1
          AND (start_at IS NULL OR start_at <= NOW())
          AND (end_at IS NULL OR end_at >= NOW())
          AND (usage_limit IS NULL OR usage_count < usage_limit)
-         AND (min_order_amount IS NULL OR min_order_amount <= :cartTotal)
        ORDER BY value DESC`,
-      { replacements: { cartTotal }, type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT }
     );
 
     if (!rows || rows.length === 0) {

@@ -142,7 +142,7 @@ async function createTables(connection) {
             foreign key (discountId) references Discounts (id)
                 on delete set null,
         constraint orders_ibfk_1
-            foreign key (userId) references User (id)
+            foreign key (userId) references Users (id)
                 on delete set null
     );`,
 
@@ -188,14 +188,14 @@ async function seedCategories(connection) {
 async function seedUsers(connection) {
   console.log("Seeding users...");
   await connection.query(
-    `INSERT INTO User (name, email, password, role) VALUES (?, ?, ?, ?)`,
+    `INSERT INTO Users (name, email, password, role) VALUES (?, ?, ?, ?)`,
     ["Admin User", "admin@example.com", "password", "admin"]
   );
 
   // 10 customers
   for (let i = 1; i <= 10; i++) {
     await connection.query(
-      `INSERT INTO User (name, email, password, role, address, city, state, postalCode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO Users (name, email, password, role, address, city, state, postalCode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         `Customer ${i}`,
         `customer${i}@example.com`,
@@ -217,7 +217,7 @@ async function seedProductsAndVariants(connection) {
 
   const [catRows] = await connection.query("SELECT id, name FROM Categories");
   const categoryMap = catRows.reduce((acc, row) => {
-    acc[row.Name.toLowerCase()] = row.Id;
+    acc[row.name.toLowerCase()] = row.id;
     return acc;
   }, {});
 
@@ -271,7 +271,7 @@ async function seedDiscounts(connection) {
 
   for (const d of discounts) {
     await connection.query(
-      `INSERT INTO Discounts (name, description, type, code, value_type, value, min_order_amount, usage_limit, usage_count, start_at, end_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO Discounts (name, description, type, code, valueType, value, minOrderAmount, usageLimit, usageCount, startAt, endAt, isActive) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       d
     );
   }
@@ -279,19 +279,19 @@ async function seedDiscounts(connection) {
 
 async function seedOrders(connection) {
   console.log("Seeding orders and order items...");
-  const [users] = await connection.query("SELECT Id FROM User WHERE Role = 'customer'");
-  const [variants] = await connection.query("SELECT Id, ProductId FROM ProductVariants LIMIT 50");
-  const [products] = await connection.query("SELECT Id, Price FROM Products");
+  const [users] = await connection.query("SELECT id FROM Users WHERE role = 'customer'");
+  const [variants] = await connection.query("SELECT id, productId FROM ProductVariants LIMIT 50");
+  const [products] = await connection.query("SELECT id, price FROM Products");
   
   const productPriceMap = products.reduce((acc, p) => {
-    acc[p.Id] = parseFloat(p.Price);
+    acc[p.id] = parseFloat(p.price);
     return acc;
   }, {});
 
   const statuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'];
 
   for (let i = 0; i < users.length; i++) {
-    const userId = users[i].Id;
+    const userId = users[i].id;
     
     // Create 2-3 orders per user
     const numOrders = Math.floor(Math.random() * 2) + 2;
@@ -305,10 +305,10 @@ async function seedOrders(connection) {
       for (let j = 0; j < numItems; j++) {
         const v = variants[Math.floor(Math.random() * variants.length)];
         const qty = Math.floor(Math.random() * 2) + 1;
-        const price = productPriceMap[v.ProductId] || 1000;
+        const price = productPriceMap[v.productId] || 1000;
         
         totalAmount += price * qty;
-        orderItems.push([v.ProductId, v.Id, qty, price]);
+        orderItems.push([v.productId, v.id, qty, price]);
       }
 
       const [orderResult] = await connection.query(

@@ -9,6 +9,7 @@ import { Link, Navigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { placeOrder, fetchLastOrder } from "../api/orders";
+import { validateDiscount } from "../api/discounts";
 import { formatPrice } from "../utils/format";
 import { STORAGE_KEYS } from "../config";
 import TextField from "./shared/TextField";
@@ -600,17 +601,49 @@ export default function Checkout() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(COUPON_STORAGE_KEY);
-      if (saved) {
-        const discount = JSON.parse(saved);
-        setDiscountAmount(discount.discountAmount || 0);
-        setAppliedDiscountId(discount.id || null);
+    let active = true;
+    const revalidate = async () => {
+      try {
+        const saved = localStorage.getItem(COUPON_STORAGE_KEY);
+        let storedCouponCode = null;
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && (parsed.discount !== undefined || parsed.couponCode !== undefined)) {
+            storedCouponCode = parsed.couponCode;
+          } else if (parsed) {
+            storedCouponCode = parsed.type === "coupon" ? parsed.code : null;
+          }
+        }
+
+        const res = await validateDiscount({
+          couponCode: storedCouponCode,
+          cartTotal: subtotal,
+        });
+
+        if (active) {
+          if (res && res.discount) {
+            setDiscountAmount(res.discount.discountAmount || 0);
+            setAppliedDiscountId(res.discount.id || null);
+            localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify({
+              discount: res.discount,
+              couponCode: res.couponApplied ? res.couponCode : null
+            }));
+          } else {
+            setDiscountAmount(0);
+            setAppliedDiscountId(null);
+            localStorage.removeItem(COUPON_STORAGE_KEY);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to revalidate discount:", err);
       }
-    } catch {
-      // Ignore errors
-    }
-  }, []);
+    };
+
+    revalidate();
+    return () => {
+      active = false;
+    };
+  }, [subtotal]);
 
   const userRef = useRef(user);
   userRef.current = user;
