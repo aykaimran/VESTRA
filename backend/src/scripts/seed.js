@@ -46,146 +46,138 @@ async function dropAllTables(connection) {
     console.log("Foreign key checks re-enabled.");
   }
 }
-
 async function createTables(connection) {
   console.log("Creating tables...");
 
-  const queries = [
-    `CREATE TABLE Categories
+  const createTablesSQL = `
+    CREATE TABLE IF NOT EXISTS Categories
     (
-        id          int auto_increment primary key,
-        name        varchar(100)                         not null,
-        description text                                 null,
-        isVisible   tinyint(1) default 1                 not null,
-        createdAt   timestamp  default CURRENT_TIMESTAMP null,
-        updatedAt   timestamp  default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP,
-        constraint Name unique (name)
-    );`,
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        name        VARCHAR(100) NOT NULL,
+        description TEXT NULL,
+        isVisible   TINYINT(1) DEFAULT 1 NOT NULL,
+        createdAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+        updatedAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT Name UNIQUE (name)
+    );
 
-    `CREATE TABLE Discounts
+    CREATE TABLE IF NOT EXISTS Discounts
     (
-        id               int auto_increment primary key,
-        name             varchar(255)                         not null,
-        description      text                                 null,
-        type             enum ('coupon', 'automatic')         not null,
-        code             varchar(50)                          null,
-        valueType       enum ('percentage', 'fixed')         not null,
-        value            decimal(10, 2)                       not null,
-        minOrderAmount decimal(10, 2)                       null,
-        usageLimit      int                                  null,
-        usageCount      int        default 0                 not null,
-        startAt         datetime                             null,
-        endAt           datetime                             null,
-        isActive        tinyint(1) default 1                 not null,
-        createdAt        timestamp  default CURRENT_TIMESTAMP null,
-        updatedAt        timestamp  default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP,
-        constraint code unique (code)
-    );`,
-    `CREATE TABLE Products
+        id               INT AUTO_INCREMENT PRIMARY KEY,
+        name             VARCHAR(255) NOT NULL,
+        description      TEXT NULL,
+        type             ENUM('coupon', 'automatic') NOT NULL,
+        code             VARCHAR(50) NULL,
+        valueType        ENUM('percentage', 'fixed') NOT NULL,
+        value            DECIMAL(10, 2) NOT NULL,
+        minOrderAmount   DECIMAL(10, 2) NULL,
+        usageLimit       INT NULL,
+        usageCount       INT DEFAULT 0 NOT NULL,
+        startAt          DATETIME NULL,
+        endAt            DATETIME NULL,
+        isActive         TINYINT(1) DEFAULT 1 NOT NULL,
+        createdAt        TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+        updatedAt        TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT code UNIQUE (code)
+    );
+
+    CREATE TABLE IF NOT EXISTS Products
     (
-        id          int auto_increment primary key,
-        name        varchar(255)   not null,
-        description text           null,
-        categoryId  int            not null,
-        price       decimal(10, 2) not null,
-        salesCount  int default 0  null,
-        details     json           null,
-        createdAt   timestamp  default CURRENT_TIMESTAMP null,
-        updatedAt   timestamp  default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP,
-        constraint fk_products_category
-            foreign key (categoryId) references Categories (id)
-    );`,
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        name        VARCHAR(255) NOT NULL,
+        description TEXT NULL,
+        categoryId  INT NOT NULL,
+        price       DECIMAL(10, 2) NOT NULL,
+        salesCount  INT DEFAULT 0 NULL,
+        details     JSON NULL,
+        createdAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+        updatedAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_products_category FOREIGN KEY (categoryId) REFERENCES Categories(id)
+    );
 
-
-    `CREATE TABLE ProductVariants
+    CREATE TABLE IF NOT EXISTS ProductVariants
     (
-        id            int auto_increment primary key,
-        productId     int           null,
-        size          varchar(50)   null,
-        colour        varchar(50)   null,
-        stockQuantity int default 0 not null,
-        images        json          null,
-        createdAt     timestamp  default CURRENT_TIMESTAMP null,
-        updatedAt     timestamp  default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP,
-        constraint productvariants_ibfk_1
-            foreign key (productId) references Products (id)
-                on delete cascade
-    );`,
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        productId     INT NULL,
+        size          VARCHAR(50) NULL,
+        colour        VARCHAR(50) NULL,
+        stockQuantity INT DEFAULT 0 NOT NULL,
+        images        JSON NULL,
+        createdAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+        updatedAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_variants_product FOREIGN KEY (productId) REFERENCES Products(id) ON DELETE CASCADE
+    );
 
-    `CREATE TABLE Users
+    CREATE TABLE IF NOT EXISTS Users
     (
-        id            int auto_increment primary key,
-        name          varchar(255)                                  not null,
-        email         varchar(255)                                  not null,
-        password      varchar(255)                                  null,
-        phone         varchar(50)                                   null,
-        address       varchar(255)                                  null,
-        city          varchar(100)                                  null,
-        state         varchar(100)                                  null,
-        postalCode    varchar(20)                                   null,
-        googleId      varchar(255)                                  null,
-        role          enum ('customer', 'admin') default 'customer' not null,
-        isBlocked     tinyint(1)                 default 0          not null,
-        details       json                                          null,
-        createdAt     timestamp  default CURRENT_TIMESTAMP null,
-        updatedAt     timestamp  default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP,
-        constraint Email unique (email)
-    );`,
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        name          VARCHAR(255) NOT NULL,
+        email         VARCHAR(255) NOT NULL,
+        password      VARCHAR(255) NULL,
+        phone         VARCHAR(50) NULL,
+        address       VARCHAR(255) NULL,
+        city          VARCHAR(100) NULL,
+        state         VARCHAR(100) NULL,
+        postalCode    VARCHAR(20) NULL,
+        googleId      VARCHAR(255) NULL,
+        role          ENUM('customer', 'admin') DEFAULT 'customer' NOT NULL,
+        isBlocked     TINYINT(1) DEFAULT 0 NOT NULL,
+        details       JSON NULL,
+        createdAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+        updatedAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT Email UNIQUE (email)
+    );
 
-    `CREATE TABLE Orders
+    CREATE TABLE IF NOT EXISTS Orders
     (
-        id             int auto_increment primary key,
-        userId         int                                                                                          null,
-        discountId     int                                                                                          null,
-        totalAmount    decimal(10, 2)                                                                               not null,
-        discountAmount decimal(10, 2) default 0.00                                                                  not null,
-        status         enum ('pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded') not null,
-        address        varchar(255)                                                                                 not null,
-        city           varchar(100)                                                                                 not null,
-        state          varchar(100)                                                                                 not null,
-        postalCode     varchar(20)                                                                                  not null,
-        details        json                                                                                         null,
-        orderNo        varchar(100)                                                                                 not null,
-        createdAt      timestamp      default CURRENT_TIMESTAMP                                                     null,
-        updatedAt      timestamp      default CURRENT_TIMESTAMP                                                     null on update CURRENT_TIMESTAMP,
-        constraint fk_orders_discount
-            foreign key (discountId) references Discounts (id)
-                on delete set null,
-        constraint orders_ibfk_1
-            foreign key (userId) references Users (id)
-                on delete set null
-    );`,
-    `CREATE TABLE OrderItems
+        id             INT AUTO_INCREMENT PRIMARY KEY,
+        userId         INT NULL,
+        discountId     INT NULL,
+        totalAmount    DECIMAL(10, 2) NOT NULL,
+        discountAmount DECIMAL(10, 2) DEFAULT 0.00 NOT NULL,
+        status         ENUM('pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded') NOT NULL,
+        address        VARCHAR(255) NOT NULL,
+        city           VARCHAR(100) NOT NULL,
+        state          VARCHAR(100) NOT NULL,
+        postalCode     VARCHAR(20) NOT NULL,
+        details        JSON NULL,
+        orderNo        VARCHAR(100) NOT NULL,
+        createdAt      TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+        updatedAt      TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_orders_user FOREIGN KEY (userId) REFERENCES Users(id) ON DELETE SET NULL,
+        CONSTRAINT fk_orders_discount FOREIGN KEY (discountId) REFERENCES Discounts(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS OrderItems
     (
-        id               int auto_increment primary key,
-        orderId          int            not null,
-        productId        int            not null,
-        productVariantId int            null,
-        quantity         int            not null,
-        price            decimal(10, 2) not null,
-        createdAt        timestamp  default CURRENT_TIMESTAMP null,
-        updatedAt        timestamp  default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP,
-        constraint orderitems_ibfk_1
-            foreign key (orderId) references Orders (id)
-                on delete cascade,
-        constraint orderitems_ibfk_2
-            foreign key (productId) references Products (id),
-        constraint orderitems_ibfk_3
-            foreign key (productVariantId) references ProductVariants (id)
-                on delete set null
-    );`,
+        id               INT AUTO_INCREMENT PRIMARY KEY,
+        orderId          INT NOT NULL,
+        productId        INT NOT NULL,
+        productVariantId INT NULL,
+        quantity         INT NOT NULL,
+        price            DECIMAL(10, 2) NOT NULL,
+        createdAt        TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+        updatedAt        TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_orderitems_order FOREIGN KEY (orderId) REFERENCES Orders(id) ON DELETE CASCADE,
+        CONSTRAINT fk_orderitems_product FOREIGN KEY (productId) REFERENCES Products(id),
+        CONSTRAINT fk_orderitems_variant FOREIGN KEY (productVariantId) REFERENCES ProductVariants(id) ON DELETE SET NULL
+    );
 
-    `CREATE INDEX idx_discount_window ON Discounts (isActive, startAt, endAt);`,
-    `CREATE INDEX userId_idx ON Orders (userId);`,
-    `CREATE INDEX ProductId ON ProductVariants (productId);`,
-    `CREATE INDEX idx_product_category ON Products (categoryId);`,
-    `CREATE INDEX orderId ON OrderItems (orderId);`,
-    `CREATE INDEX productId_idx ON OrderItems (productId);`,
-    `CREATE INDEX productVariantId_idx ON OrderItems (productVariantId);`,
-  ];
+    CREATE INDEX idx_discount_window ON Discounts (isActive, startAt, endAt);
+    CREATE INDEX idx_orders_user ON Orders (userId);
+    CREATE INDEX idx_variants_product ON ProductVariants (productId);
+    CREATE INDEX idx_products_category ON Products (categoryId);
+    CREATE INDEX idx_orderitems_order ON OrderItems (orderId);
+    CREATE INDEX idx_orderitems_product ON OrderItems (productId);
+    CREATE INDEX idx_orderitems_variant ON OrderItems (productVariantId);
+  `;
 
-  for (const q of queries) {
-    await connection.query(q);
+  try {
+    await connection.query(createTablesSQL);
+    console.log("Tables and indexes created successfully!");
+  } catch (error) {
+    console.error("Error creating tables:", error.message);
+    throw error;
   }
 }
 
@@ -552,23 +544,17 @@ async function seedOrders(connection) {
   console.log(`Seeding complete: ${totalOrders} orders and ${totalOrderItems} order items added!`);
   console.log(`   └─ ${discounts.length > 0 ? 'Orders with discounts: ~' + Math.round(totalOrders * 0.45) : 'No discounts available'}`);
 }
-
 async function seedDatabase() {
-  const connection = await mysql.createConnection({
-    host: config.db.host,
-    user: config.db.user,
-    password: config.db.password,
-  });
-
   try {
-    const dbName = config.db.name;
-    const exists = await checkDatabaseExists(connection, dbName);
-    if (!exists) {
-      console.error(` Database '${dbName}' does not exist.`);
-      console.error(`Please create the database first or check your config.`);
-      process.exit(1);
-    }
-    await connection.changeUser({ database: dbName });
+    // If the database doesn't exist, MySQL throws an error
+    const connection = await mysql.createConnection({
+      host: config.db.host,
+      user: config.db.user,
+      password: config.db.password,
+      database: config.db.name, 
+    });
+
+    console.log(`Connected to database '${config.db.name}'`);
 
     await dropAllTables(connection);
     await createTables(connection);
@@ -579,11 +565,19 @@ async function seedDatabase() {
     await seedOrders(connection);
 
     console.log("Database seeded successfully!");
+    
+    await connection.end();
+    
   } catch (error) {
     console.error("Error seeding database:", error);
+    
+    // Check if the error is about database not existing
+    if (error.code === 'ER_BAD_DB_ERROR') {
+      console.error(`Database '${config.db.name}' does not exist.`);
+      console.error(`Please create the database first.`);
+      console.error(`Run: CREATE DATABASE ${config.db.name};`);
+    }  
     throw error;
-  } finally {
-    await connection.end();
   }
 }
 
