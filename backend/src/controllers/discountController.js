@@ -20,7 +20,7 @@ const LIST_SQL = `SELECT ${DISCOUNT_COLUMNS} FROM Discounts ORDER BY Id DESC`;
 
 const ONE_SQL = `SELECT ${DISCOUNT_COLUMNS} FROM Discounts WHERE Id = :id`;
 const IMPACT_SQL = `
-  SELECT COALESCE(SUM(DiscountAmount), 0) AS impact FROM Orders
+  SELECT COALESCE(SUM(DiscountAmount), 0) AS impact FROM Orders WHERE Status != 'cancelled'
 `;
 
 const shape = (row) => ({

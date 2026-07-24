@@ -196,7 +196,6 @@ export default function AdminLayout({ title, subtitle, action, children }) {
 
   const handleLogout = () => {
     logout();
-    toast.info("You are logged out.");
     navigate("/");
   };
 

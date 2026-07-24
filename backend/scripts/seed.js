@@ -189,7 +189,7 @@ async function seedUsers(connection) {
   console.log("Seeding users...");
   await connection.query(
     `INSERT INTO Users (name, email, password, role) VALUES (?, ?, ?, ?)`,
-    ["Admin User", "admin@example.com", "password", "admin"]
+    ["Admin User", "admin@example.com", "Admin#12", "admin"]
   );
 
   // 10 customers
@@ -199,7 +199,7 @@ async function seedUsers(connection) {
       [
         `Customer ${i}`,
         `customer${i}@example.com`,
-        "password",
+        "Pak#123",
         "customer",
         `${i} Main St`,
         "Metropolis",

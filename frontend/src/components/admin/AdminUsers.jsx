@@ -303,7 +303,7 @@ export default function AdminUsers() {
 
           <p className="mt-3 text-xs font-light text-mist/40">
             Select an account to see its details. Accounts cannot be edited or
-            deleted here — blocking is the only change this screen makes.
+            deleted here, blocking is the only change this screen makes.
           </p>
         </>
       )}

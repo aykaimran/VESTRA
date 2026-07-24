@@ -168,28 +168,28 @@ export const createOrder = async (req, res) => {
 
     if (discountId) {
       const discount = await Discounts.findByPk(discountId);
-      if (discount && discount.isActive) {
+      if (discount && discount.is_active) {
         const now = new Date();
         const startValid =
-          !discount.startAt || new Date(discount.startAt) <= now;
-        const endValid = !discount.endAt || new Date(discount.endAt) >= now;
+          !discount.start_at || new Date(discount.start_at) <= now;
+        const endValid = !discount.end_at || new Date(discount.end_at) >= now;
         const limitValid =
-          discount.usageLimit === null ||
-          discount.usageCount < discount.usageLimit;
+          discount.usage_limit === null ||
+          discount.usage_count < discount.usage_limit;
         const minOrderValid =
-          discount.minOrderAmount === null ||
-          subtotal >= Number(discount.minOrderAmount);
+          discount.min_order_amount === null ||
+          subtotal >= Number(discount.min_order_amount);
 
         if (startValid && endValid && limitValid && minOrderValid) {
           finalDiscountId = discount.Id;
-          if (discount.valueType === "percentage") {
+          if (discount.value_type === "percentage") {
             finalDiscountAmount =
               Math.round(((subtotal * Number(discount.value)) / 100) * 100) /
               100;
           } else {
             finalDiscountAmount = Math.min(Number(discount.value), subtotal);
           }
-          await discount.increment("usageCount", { by: 1 });
+          await discount.increment("usage_count", { by: 1 });
         }
       }
     }
@@ -301,6 +301,13 @@ export const cancelOrder = async (req, res) => {
     }
 
     await order.update({ Status: "cancelled" });
+
+    if (order.DiscountId) {
+      const discount = await Discounts.findByPk(order.DiscountId);
+      if (discount) {
+        await discount.decrement("usage_count", { by: 1 });
+      }
+    }
 
     for (const item of order.OrderItems) {
       if (!item.VariantId) continue;

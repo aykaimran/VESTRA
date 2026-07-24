@@ -658,20 +658,49 @@ export const getStats = async (req, res) => {
 export const updateOrderStatus = async (req, res) => {
   try {
     const { id } = req.params;
-
-    await sequelize.query(`UPDATE Orders SET Status = :status WHERE Id = :id`, {
-      replacements: { id, status: req.body.status },
-      type: QueryTypes.UPDATE,
-    });
+    const { status } = req.body;
 
     const [order] = await sequelize.query(
-      `SELECT Id AS id, OrderNo AS orderNo, Status AS status FROM Orders WHERE Id = :id`,
-      { replacements: { id }, type: QueryTypes.SELECT },
+      `SELECT Status AS status, DiscountId AS discountId FROM Orders WHERE Id = :id`,
+      { replacements: { id }, type: QueryTypes.SELECT }
     );
 
     if (!order) return res.status(404).json({ message: "Order not found" });
 
-    res.json({ message: "Order updated", order });
+    if (status === "cancelled" && order.status !== "cancelled") {
+      // Restore variant stock
+      const items = await sequelize.query(
+        `SELECT VariantId AS variantId, Quantity AS quantity FROM OrderItems WHERE OrderId = :id`,
+        { replacements: { id }, type: QueryTypes.SELECT }
+      );
+      for (const item of items) {
+        if (!item.variantId) continue;
+        await sequelize.query(
+          `UPDATE ProductVariants SET StockQuantity = StockQuantity + :quantity WHERE Id = :variantId`,
+          { replacements: { quantity: item.quantity, variantId: item.variantId }, type: QueryTypes.UPDATE }
+        );
+      }
+
+      // Decrement usage count of the discount
+      if (order.discountId) {
+        await sequelize.query(
+          `UPDATE Discounts SET usage_count = GREATEST(0, usage_count - 1) WHERE Id = :discountId`,
+          { replacements: { discountId: order.discountId }, type: QueryTypes.UPDATE }
+        );
+      }
+    }
+
+    await sequelize.query(`UPDATE Orders SET Status = :status WHERE Id = :id`, {
+      replacements: { id, status },
+      type: QueryTypes.UPDATE,
+    });
+
+    const [updatedOrder] = await sequelize.query(
+      `SELECT Id AS id, OrderNo AS orderNo, Status AS status FROM Orders WHERE Id = :id`,
+      { replacements: { id }, type: QueryTypes.SELECT },
+    );
+
+    res.json({ message: "Order updated", order: updatedOrder });
   } catch (error) {
     console.error("Update order status error:", error);
     res.status(500).json({ message: "Internal server error" });
