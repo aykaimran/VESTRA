@@ -1,6 +1,6 @@
 /**
  * Run this file to create all tables in the database and seed data in the tables
- * 
+ *
  */
 import mysql from "mysql2/promise";
 import fs from "fs/promises";
@@ -18,7 +18,7 @@ async function checkDatabaseExists(connection, dbName) {
 
 async function dropAllTables(connection) {
   console.log("Dropping existing tables...");
-  
+
   try {
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
     const tables = [
@@ -30,17 +30,15 @@ async function dropAllTables(connection) {
       "Categories",
       "Users",
     ];
-    
+
     // Simple join without backticks
     const dropQuery = `DROP TABLE IF EXISTS ${tables.join(", ")}`;
     await connection.query(dropQuery);
-    
+
     console.log("All tables dropped successfully!");
-    
   } catch (error) {
     console.error("Error dropping tables:", error);
     throw error;
-    
   } finally {
     await connection.query("SET FOREIGN_KEY_CHECKS = 1");
     console.log("Foreign key checks re-enabled.");
@@ -184,35 +182,35 @@ async function createTables(connection) {
 async function seedCategories(connection) {
   console.log("Seeding categories...");
   const categories = ["3pc", "2pc", "unstitched", "kids", "silk"];
-  
-  const values = categories.map(name => `('${name}')`).join(", ");
+
+  const values = categories.map((name) => `('${name}')`).join(", ");
   await connection.query(`INSERT INTO Categories (name) VALUES ${values}`);
   console.log(`${categories.length} categories seeded successfully!`);
 }
 async function seedUsers(connection) {
   console.log("Seeding users...");
-  
+
   // Read customers from JSON file
   const rawData = await fs.readFile(
     path.join(__dirname, "../data/customers.json"),
-    "utf8"
+    "utf8",
   );
   const customers = JSON.parse(rawData);
-  
+
   // Create admin user
   const admin = [
     "Admin User",
-    "admin@example.com", 
+    "admin@example.com",
     "Admin#12",
     "admin",
     null,
     null,
     null,
-    null
+    null,
   ];
-  
+
   // Format customers for bulk insert
-  const users = customers.map(c => [
+  const users = customers.map((c) => [
     c.name,
     c.email,
     c.password,
@@ -220,30 +218,32 @@ async function seedUsers(connection) {
     c.address || null,
     c.city || null,
     c.state || null,
-    c.postalCode || null
+    c.postalCode || null,
   ]);
-  
+
   // Add admin to the beginning
   users.unshift(admin);
-  
+
   // Build query with placeholders
   const placeholders = users.map(() => "(?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
   const flatUsers = users.flat();
-  
+
   await connection.query(
     `INSERT INTO Users (name, email, password, role, address, city, state, postalCode) VALUES ${placeholders}`,
-    flatUsers
+    flatUsers,
   );
-  
-  console.log(` ${users.length} users seeded successfully! (1 admin + ${customers.length} customers)`);
+
+  console.log(
+    ` ${users.length} users seeded successfully! (1 admin + ${customers.length} customers)`,
+  );
 }
 
 async function seedProductsAndVariants(connection) {
   console.log("Seeding products and variants...");
-  
+
   const rawData = await fs.readFile(
     path.join(__dirname, "../data/products.json"),
-    "utf8"
+    "utf8",
   );
   const products = JSON.parse(rawData);
 
@@ -265,14 +265,10 @@ async function seedProductsAndVariants(connection) {
 
     // Prepare batch data
     for (const p of batch) {
-      const catId = categoryMap[p.category?.toLowerCase()] || categoryMap["silk"];
-      
-      productData.push([
-        p.name,
-        p.description || null,
-        catId,
-        p.price || 0
-      ]);
+      const catId =
+        categoryMap[p.category?.toLowerCase()] || categoryMap["silk"];
+
+      productData.push([p.name, p.description || null, catId, p.price || 0]);
 
       // Store variants with their future product ID
       if (p.variants?.length > 0) {
@@ -282,7 +278,9 @@ async function seedProductsAndVariants(connection) {
             size: v.size || null,
             colour: v.color || null,
             stockQuantity: v.stockQuantity || 0,
-            images: JSON.stringify((v.images || []).map(img => ({ imageUrl: img.key })))
+            images: JSON.stringify(
+              (v.images || []).map((img) => ({ imageUrl: img.key })),
+            ),
           });
         }
       }
@@ -290,93 +288,180 @@ async function seedProductsAndVariants(connection) {
 
     // Insert products in bulk
     if (productData.length > 0) {
-      const productPlaceholders = productData.map(() => "(?, ?, ?, ?)").join(", ");
+      const productPlaceholders = productData
+        .map(() => "(?, ?, ?, ?)")
+        .join(", ");
       const [result] = await connection.query(
         `INSERT INTO Products (name, description, categoryId, price) VALUES ${productPlaceholders}`,
-        productData.flat()
+        productData.flat(),
       );
-      
+
       const firstProductId = result.insertId;
       totalProducts += productData.length;
-      
-      console.log(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: Inserted ${productData.length} products (IDs: ${firstProductId} - ${firstProductId + productData.length - 1})`);
+
+      console.log(
+        `Batch ${Math.floor(i / BATCH_SIZE) + 1}: Inserted ${productData.length} products (IDs: ${firstProductId} - ${firstProductId + productData.length - 1})`,
+      );
 
       // Insert variants in bulk
       if (variantData.length > 0) {
-        const variantValues = variantData.map(v => [
+        const variantValues = variantData.map((v) => [
           firstProductId + v.productIndex,
           v.size,
           v.colour,
           v.stockQuantity,
-          v.images
+          v.images,
         ]);
 
-        const variantPlaceholders = variantValues.map(() => "(?, ?, ?, ?, ?)").join(", ");
+        const variantPlaceholders = variantValues
+          .map(() => "(?, ?, ?, ?, ?)")
+          .join(", ");
         await connection.query(
           `INSERT INTO ProductVariants (productId, size, colour, stockQuantity, images) VALUES ${variantPlaceholders}`,
-          variantValues.flat()
+          variantValues.flat(),
         );
-        
+
         totalVariants += variantValues.length;
-        console.log(`   └─ Inserted ${variantValues.length} variants for this batch`);
+        console.log(
+          `   └─ Inserted ${variantValues.length} variants for this batch`,
+        );
       }
     }
   }
 
-  console.log(`Seeding complete: ${totalProducts} products and ${totalVariants} variants added!`);
+  console.log(
+    `Seeding complete: ${totalProducts} products and ${totalVariants} variants added!`,
+  );
 }
 
 async function seedDiscounts(connection) {
   console.log("Seeding discounts...");
-  
+
   const now = new Date();
   const past = new Date(now);
   past.setDate(past.getDate() - 10);
-  
+
   const future = new Date(now);
   future.setDate(future.getDate() + 10);
-  
+
   const activeStart = new Date(now);
   activeStart.setDate(activeStart.getDate() - 2);
 
   const discounts = [
-    { name: "Expired Coupon", description: "10% off expired", type: "coupon", code: "EXPIRED10", valueType: "percentage", value: 10.0, minOrderAmount: null, usageLimit: 100, usageCount: 0, startAt: past, endAt: past, isActive: 1 },
-    { name: "Future Sale", description: "Flat 500 off", type: "coupon", code: "FUTURE500", valueType: "fixed", value: 500.0, minOrderAmount: 1000.0, usageLimit: 50, usageCount: 0, startAt: future, endAt: null, isActive: 1 },
-    { name: "Summer Sale", description: "15% off everything", type: "automatic", code: null, valueType: "percentage", value: 15.0, minOrderAmount: null, usageLimit: null, usageCount: 0, startAt: activeStart, endAt: future, isActive: 1 },
-    { name: "Welcome Coupon", description: "Flat 200 off", type: "coupon", code: "WELCOME200", valueType: "fixed", value: 200.0, minOrderAmount: null, usageLimit: 500, usageCount: 0, startAt: activeStart, endAt: future, isActive: 1 },
-    { name: "Bulk Buy Auto", description: "Flat 1000 off over 5000", type: "automatic", code: null, valueType: "fixed", value: 1000.0, minOrderAmount: 5000.0, usageLimit: null, usageCount: 0, startAt: activeStart, endAt: null, isActive: 1 }
+    {
+      name: "Expired Coupon",
+      description: "10% off expired",
+      type: "coupon",
+      code: "EXPIRED10",
+      valueType: "percentage",
+      value: 10.0,
+      minOrderAmount: null,
+      usageLimit: 100,
+      usageCount: 0,
+      startAt: past,
+      endAt: past,
+      isActive: 1,
+    },
+    {
+      name: "Future Sale",
+      description: "Flat 500 off",
+      type: "coupon",
+      code: "FUTURE500",
+      valueType: "fixed",
+      value: 500.0,
+      minOrderAmount: 1000.0,
+      usageLimit: 50,
+      usageCount: 0,
+      startAt: future,
+      endAt: null,
+      isActive: 1,
+    },
+    {
+      name: "Summer Sale",
+      description: "15% off everything",
+      type: "automatic",
+      code: null,
+      valueType: "percentage",
+      value: 15.0,
+      minOrderAmount: null,
+      usageLimit: null,
+      usageCount: 0,
+      startAt: activeStart,
+      endAt: future,
+      isActive: 1,
+    },
+    {
+      name: "Welcome Coupon",
+      description: "Flat 200 off",
+      type: "coupon",
+      code: "WELCOME200",
+      valueType: "fixed",
+      value: 200.0,
+      minOrderAmount: null,
+      usageLimit: 500,
+      usageCount: 0,
+      startAt: activeStart,
+      endAt: future,
+      isActive: 1,
+    },
+    {
+      name: "Bulk Buy Auto",
+      description: "Flat 1000 off over 5000",
+      type: "automatic",
+      code: null,
+      valueType: "fixed",
+      value: 1000.0,
+      minOrderAmount: 5000.0,
+      usageLimit: null,
+      usageCount: 0,
+      startAt: activeStart,
+      endAt: null,
+      isActive: 1,
+    },
   ];
 
   // Convert to arrays for bulk insert
-  const discountValues = discounts.map(d => [
-    d.name, d.description, d.type, d.code, d.valueType, d.value,
-    d.minOrderAmount, d.usageLimit, d.usageCount, d.startAt, d.endAt, d.isActive
+  const discountValues = discounts.map((d) => [
+    d.name,
+    d.description,
+    d.type,
+    d.code,
+    d.valueType,
+    d.value,
+    d.minOrderAmount,
+    d.usageLimit,
+    d.usageCount,
+    d.startAt,
+    d.endAt,
+    d.isActive,
   ]);
 
   // Bulk insert
-  const placeholders = discountValues.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+  const placeholders = discountValues
+    .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .join(", ");
   await connection.query(
     `INSERT INTO Discounts (name, description, type, code, valueType, value, minOrderAmount, usageLimit, usageCount, startAt, endAt, isActive) VALUES ${placeholders}`,
-    discountValues.flat()
+    discountValues.flat(),
   );
-  
+
   console.log(`${discounts.length} discounts seeded successfully!`);
 }
 async function seedOrders(connection) {
   console.log("Seeding orders and order items...");
-  
+
   // Get all customers
   const [users] = await connection.query(
-    "SELECT id FROM Users WHERE role = 'customer'"
+    "SELECT id FROM Users WHERE role = 'customer'",
   );
-  
+
   // Get variants and products
   const [variants] = await connection.query(
-    "SELECT id, productId FROM ProductVariants LIMIT 50"
+    "SELECT id, productId FROM ProductVariants LIMIT 50",
   );
   const [products] = await connection.query("SELECT id, price FROM Products");
   const [discounts] = await connection.query(
-    "SELECT id FROM Discounts WHERE isActive = 1 AND (startAt IS NULL OR startAt <= NOW()) AND (endAt IS NULL OR endAt >= NOW())"
+    "SELECT id FROM Discounts WHERE isActive = 1 AND (startAt IS NULL OR startAt <= NOW()) AND (endAt IS NULL OR endAt >= NOW())",
   );
 
   // Create price map
@@ -386,8 +471,13 @@ async function seedOrders(connection) {
   }
 
   const statuses = [
-    "pending", "confirmed", "processing", 
-    "shipped", "delivered", "cancelled", "refunded"
+    "pending",
+    "confirmed",
+    "processing",
+    "shipped",
+    "delivered",
+    "cancelled",
+    "refunded",
   ];
 
   // Cities and addresses for variety
@@ -401,13 +491,20 @@ async function seedOrders(connection) {
     { city: "San Antonio", state: "TX", postalCode: "78201" },
     { city: "San Diego", state: "CA", postalCode: "92101" },
     { city: "Dallas", state: "TX", postalCode: "75201" },
-    { city: "San Jose", state: "CA", postalCode: "95101" }
+    { city: "San Jose", state: "CA", postalCode: "95101" },
   ];
 
   const addresses = [
-    "123 Main St", "456 Oak Ave", "789 Pine Rd", "321 Elm Blvd", 
-    "654 Maple Dr", "987 Cedar Ln", "147 Birch Ct", "258 Spruce Way",
-    "369 Willow St", "741 Ash Ave"
+    "123 Main St",
+    "456 Oak Ave",
+    "789 Pine Rd",
+    "321 Elm Blvd",
+    "654 Maple Dr",
+    "987 Cedar Ln",
+    "147 Birch Ct",
+    "258 Spruce Way",
+    "369 Willow St",
+    "741 Ash Ave",
   ];
 
   let totalOrders = 0;
@@ -441,8 +538,10 @@ async function seedOrders(connection) {
       // Randomly assign discount (40-50% of orders get discounts)
       let discountId = null;
       let discountAmount = 0;
-      if (discounts.length > 0 && Math.random() < 0.45) { // ~45% of orders get discounts
-        const randomDiscount = discounts[Math.floor(Math.random() * discounts.length)];
+      if (discounts.length > 0 && Math.random() < 0.45) {
+        // ~45% of orders get discounts
+        const randomDiscount =
+          discounts[Math.floor(Math.random() * discounts.length)];
         discountId = randomDiscount.id;
         // Calculate discount amount (10-30% of total)
         const discountPercent = 0.1 + Math.random() * 0.2; // 10-30%
@@ -461,7 +560,7 @@ async function seedOrders(connection) {
         location.city,
         location.state,
         location.postalCode,
-        null // Placeholder for orderNo
+        null, // Placeholder for orderNo
       ]);
 
       // Store order items with reference to order index
@@ -471,7 +570,7 @@ async function seedOrders(connection) {
           productId: item[0],
           variantId: item[1],
           quantity: item[2],
-          price: item[3]
+          price: item[3],
         });
       }
 
@@ -488,34 +587,40 @@ async function seedOrders(connection) {
 
   for (let i = 0; i < orderData.length; i += ORDER_BATCH_SIZE) {
     const batch = orderData.slice(i, i + ORDER_BATCH_SIZE);
-    const placeholders = batch.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
-    
+    const placeholders = batch
+      .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .join(", ");
+
     const [result] = await connection.query(
       `INSERT INTO Orders (userId, discountId, totalAmount, discountAmount, status, address, city, state, postalCode, orderNo) VALUES ${placeholders}`,
-      batch.flat()
+      batch.flat(),
     );
 
     // Map order indices to actual IDs and update order numbers
     const firstId = result.insertId;
     const updateStatements = [];
-    
+
     for (let j = 0; j < batch.length; j++) {
       const actualOrderId = firstId + j;
       orderIdMap[i + j] = actualOrderId;
-      
+
       // Create order number: VES-100+orderId
       const orderNo = `VES-${100 + actualOrderId}`;
-      updateStatements.push(`UPDATE Orders SET orderNo = '${orderNo}' WHERE id = ${actualOrderId}`);
-      
+      updateStatements.push(
+        `UPDATE Orders SET orderNo = '${orderNo}' WHERE id = ${actualOrderId}`,
+      );
+
       orderCounter++;
     }
-    
+
     // Update order numbers
     for (const update of updateStatements) {
       await connection.query(update);
     }
-    
-    console.log(`  └─ Batch ${Math.floor(i / ORDER_BATCH_SIZE) + 1}: Inserted ${batch.length} orders (IDs: ${firstId} - ${firstId + batch.length - 1})`);
+
+    console.log(
+      `  └─ Batch ${Math.floor(i / ORDER_BATCH_SIZE) + 1}: Inserted ${batch.length} orders (IDs: ${firstId} - ${firstId + batch.length - 1})`,
+    );
   }
 
   // Bulk insert order items
@@ -524,25 +629,31 @@ async function seedOrders(connection) {
 
   for (let i = 0; i < orderItemData.length; i += ITEM_BATCH_SIZE) {
     const batch = orderItemData.slice(i, i + ITEM_BATCH_SIZE);
-    const values = batch.map(item => [
+    const values = batch.map((item) => [
       orderIdMap[item.orderIndex],
       item.productId,
       item.variantId,
       item.quantity,
-      item.price
+      item.price,
     ]);
 
     const placeholders = values.map(() => "(?, ?, ?, ?, ?)").join(", ");
     await connection.query(
       `INSERT INTO OrderItems (orderId, productId, productVariantId, quantity, price) VALUES ${placeholders}`,
-      values.flat()
+      values.flat(),
     );
-    
-    console.log(`  └─ Batch ${Math.floor(i / ITEM_BATCH_SIZE) + 1}: Inserted ${batch.length} order items`);
+
+    console.log(
+      `  └─ Batch ${Math.floor(i / ITEM_BATCH_SIZE) + 1}: Inserted ${batch.length} order items`,
+    );
   }
 
-  console.log(`Seeding complete: ${totalOrders} orders and ${totalOrderItems} order items added!`);
-  console.log(`   └─ ${discounts.length > 0 ? 'Orders with discounts: ~' + Math.round(totalOrders * 0.45) : 'No discounts available'}`);
+  console.log(
+    `Seeding complete: ${totalOrders} orders and ${totalOrderItems} order items added!`,
+  );
+  console.log(
+    `   └─ ${discounts.length > 0 ? "Orders with discounts: ~" + Math.round(totalOrders * 0.45) : "No discounts available"}`,
+  );
 }
 async function seedDatabase() {
   try {
@@ -551,7 +662,7 @@ async function seedDatabase() {
       host: config.db.host,
       user: config.db.user,
       password: config.db.password,
-      database: config.db.name, 
+      database: config.db.name,
     });
 
     console.log(`Connected to database '${config.db.name}'`);
@@ -565,18 +676,17 @@ async function seedDatabase() {
     await seedOrders(connection);
 
     console.log("Database seeded successfully!");
-    
+
     await connection.end();
-    
   } catch (error) {
     console.error("Error seeding database:", error);
-    
+
     // Check if the error is about database not existing
-    if (error.code === 'ER_BAD_DB_ERROR') {
+    if (error.code === "ER_BAD_DB_ERROR") {
       console.error(`Database '${config.db.name}' does not exist.`);
       console.error(`Please create the database first.`);
       console.error(`Run: CREATE DATABASE ${config.db.name};`);
-    }  
+    }
     throw error;
   }
 }
