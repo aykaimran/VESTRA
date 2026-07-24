@@ -1,7 +1,8 @@
 /**
- * Maps the `Products` table. A product is the general listing (name, category,
- * base price); the concrete sizes and colours a customer buys live in
- * ProductVariants, and stock is tracked there rather than here.
+ * Maps the `Products` table. Column names match the seed.js schema exactly.
+ * A product is the general listing (name, category, base price);
+ * the concrete sizes and colours a customer buys live in ProductVariants,
+ * and stock is tracked there rather than here.
  */
 
 import { DataTypes } from "sequelize";
@@ -10,28 +11,28 @@ import sequelize from "../config/db.js";
 const Products = sequelize.define(
   "Products",
   {
-    Id: {
+    id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
     },
-    Name: {
+    name: {
       type: DataTypes.STRING(255),
       allowNull: false,
     },
-    Description: {
+    description: {
       type: DataTypes.TEXT,
       allowNull: true,
     },
-    CategoryId: {
+    categoryId: {
       type: DataTypes.INTEGER,
       allowNull: false,
     },
-    Price: {
+    price: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
     },
-    count: {
+    salesCount: {
       type: DataTypes.INTEGER,
       allowNull: true,
       defaultValue: 0,
@@ -43,7 +44,7 @@ const Products = sequelize.define(
   },
   {
     tableName: "Products",
-    timestamps: false,
+    timestamps: true,
   },
 );
 

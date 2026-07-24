@@ -1,5 +1,6 @@
 /**
- * Maps the `Categories` table: the catalogue's shoppable groups.
+ * Maps the `Categories` table. Column names match the seed.js schema.
+ * The catalogue's shoppable groups.
  */
 
 import { DataTypes } from "sequelize";
@@ -8,21 +9,21 @@ import sequelize from "../config/db.js";
 const Categories = sequelize.define(
   "Categories",
   {
-    Id: {
+    id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
     },
-    Name: {
+    name: {
       type: DataTypes.STRING(100),
       allowNull: false,
       unique: true,
     },
-    Description: {
+    description: {
       type: DataTypes.TEXT,
       allowNull: true,
     },
-    IsVisible: {
+    isVisible: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,

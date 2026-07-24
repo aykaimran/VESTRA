@@ -10,8 +10,8 @@ import config from "./config.js";
 const { secret, expiresIn } = config.jwt;
 
 export const signToken = (user) =>
-  jwt.sign({ email: user.Email, role: user.Role ?? "customer" }, secret, {
-    subject: String(user.Id),
+  jwt.sign({ email: user.email, role: user.role ?? "customer" }, secret, {
+    subject: String(user.id),
     expiresIn,
   });
 

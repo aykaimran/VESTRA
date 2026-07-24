@@ -1,32 +1,37 @@
 /**
  * Admin discount controllers: coupon codes and automatic sales.
  * Also exports `validateDiscount` for the public /api/discounts/validate route.
+ *
+ * Column names match the seed.js schema (camelCase):
+ * valueType, minOrderAmount, usageLimit, usageCount, startAt, endAt, isActive
  */
 
 import { QueryTypes } from "sequelize";
 
 import sequelize from "../config/db.js";
 
+// All columns are lowercase camelCase matching seed.js exactly
 const DISCOUNT_COLUMNS = `
-  Id AS id, name, description, type, code,
-  value_type AS valueType, value,
-  min_order_amount AS minOrderAmount,
-  usage_limit AS usageLimit, usage_count AS usageCount,
-  start_at AS startAt, end_at AS endAt,
-  is_active AS isActive, createdAt, updatedAt
+  id AS id, name, description, type, code,
+  valueType, value,
+  minOrderAmount,
+  usageLimit, usageCount,
+  startAt, endAt,
+  isActive, createdAt, updatedAt
 `;
 
-const LIST_SQL = `SELECT ${DISCOUNT_COLUMNS} FROM Discounts ORDER BY Id DESC`;
+const LIST_SQL = `SELECT ${DISCOUNT_COLUMNS} FROM Discounts ORDER BY id DESC`;
 
-const ONE_SQL = `SELECT ${DISCOUNT_COLUMNS} FROM Discounts WHERE Id = :id`;
+const ONE_SQL = `SELECT ${DISCOUNT_COLUMNS} FROM Discounts WHERE id = :id`;
 const IMPACT_SQL = `
-  SELECT COALESCE(SUM(DiscountAmount), 0) AS impact FROM Orders WHERE Status != 'cancelled'
+  SELECT COALESCE(SUM(discountAmount), 0) AS impact FROM Orders WHERE status != 'cancelled'
 `;
 
 const shape = (row) => ({
   ...row,
   value: Number(row.value),
-  minOrderAmount: row.minOrderAmount === null ? null : Number(row.minOrderAmount),
+  minOrderAmount:
+    row.minOrderAmount === null ? null : Number(row.minOrderAmount),
   isActive: Boolean(row.isActive),
 });
 
@@ -70,8 +75,8 @@ export const createDiscount = async (req, res) => {
   try {
     const [id] = await sequelize.query(
       `INSERT INTO Discounts
-         (name, description, type, code, value_type, value,
-          min_order_amount, usage_limit, start_at, end_at, is_active)
+         (name, description, type, code, valueType, value,
+          minOrderAmount, usageLimit, startAt, endAt, isActive)
        VALUES
          (:name, :description, :type, :code, :valueType, :value,
           :minOrderAmount, :usageLimit, :startAt, :endAt, :isActive)`,
@@ -108,18 +113,19 @@ export const createDiscount = async (req, res) => {
   }
 };
 
+// Maps the JS body key to the real DB column name
 const COLUMN_OF = {
   name: "name",
   description: "description",
   type: "type",
   code: "code",
-  valueType: "value_type",
+  valueType: "valueType",
   value: "value",
-  minOrderAmount: "min_order_amount",
-  usageLimit: "usage_limit",
-  startAt: "start_at",
-  endAt: "end_at",
-  isActive: "is_active",
+  minOrderAmount: "minOrderAmount",
+  usageLimit: "usageLimit",
+  startAt: "startAt",
+  endAt: "endAt",
+  isActive: "isActive",
 };
 
 export const updateDiscount = async (req, res) => {
@@ -147,12 +153,14 @@ export const updateDiscount = async (req, res) => {
 
     const fields = Object.keys(changes).filter((key) => key in COLUMN_OF);
     if (fields.length === 0)
-      return res.status(400).json({ message: "Send at least one field to change" });
+      return res
+        .status(400)
+        .json({ message: "Send at least one field to change" });
 
     await sequelize.query(
       `UPDATE Discounts SET ${fields
         .map((key) => `${COLUMN_OF[key]} = :${key}`)
-        .join(", ")} WHERE Id = :id`,
+        .join(", ")} WHERE id = :id`,
       {
         replacements: { ...changes, id },
         type: QueryTypes.UPDATE,
@@ -177,7 +185,7 @@ export const deleteDiscount = async (req, res) => {
   try {
     if (!(await readBack(id)))
       return res.status(404).json({ message: "Discount not found" });
-    await sequelize.query(`DELETE FROM Discounts WHERE Id = :id`, {
+    await sequelize.query(`DELETE FROM Discounts WHERE id = :id`, {
       replacements: { id },
       type: QueryTypes.DELETE,
     });
@@ -190,23 +198,22 @@ export const deleteDiscount = async (req, res) => {
 };
 
 const ACTIVE_WINDOW = `
-  is_active = 1
-  AND (start_at IS NULL OR start_at <= NOW())
-  AND (end_at   IS NULL OR end_at   >= NOW())
-  AND (usage_limit IS NULL OR usage_count < usage_limit)
+  isActive = 1
+  AND (startAt IS NULL OR startAt <= NOW())
+  AND (endAt   IS NULL OR endAt   >= NOW())
+  AND (usageLimit IS NULL OR usageCount < usageLimit)
 `;
 
 const ELIGIBLE_COND = `${ACTIVE_WINDOW}
-  AND (min_order_amount IS NULL OR min_order_amount <= :cartTotal)
+  AND (minOrderAmount IS NULL OR minOrderAmount <= :cartTotal)
 `;
 
 const saving = (discount, cartTotal) => {
   if (discount.valueType === "percentage") {
-    return Math.round((cartTotal * Number(discount.value)) / 100 * 100) / 100;
+    return Math.round(((cartTotal * Number(discount.value)) / 100) * 100) / 100;
   }
   return Math.min(Number(discount.value), cartTotal);
 };
-
 
 export const validateDiscount = async (req, res) => {
   const { couponCode, cartTotal } = req.body;
@@ -224,7 +231,10 @@ export const validateDiscount = async (req, res) => {
           `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
            WHERE type = 'coupon' AND UPPER(code) = UPPER(:code)
              AND ${ELIGIBLE_COND}`,
-          { replacements: { code: couponCode, cartTotal }, type: QueryTypes.SELECT },
+          {
+            replacements: { code: couponCode, cartTotal },
+            type: QueryTypes.SELECT,
+          },
         )
       : Promise.resolve([]);
 
@@ -236,12 +246,20 @@ export const validateDiscount = async (req, res) => {
     if (couponCode && couponRows.length === 0) {
       return res
         .status(404)
-        .json({ message: "Coupon is invalid, expired, or does not meet the minimum order amount", discount: null });
+        .json({
+          message:
+            "Coupon is invalid, expired, or does not meet the minimum order amount",
+          discount: null,
+        });
     }
 
-    const bestAutomatic = automaticRows
-      .map((d) => ({ discount: shape(d), amount: saving(shape(d), cartTotal) }))
-      .sort((a, b) => b.amount - a.amount)[0] ?? null;
+    const bestAutomatic =
+      automaticRows
+        .map((d) => ({
+          discount: shape(d),
+          amount: saving(shape(d), cartTotal),
+        }))
+        .sort((a, b) => b.amount - a.amount)[0] ?? null;
 
     const couponRow = couponRows[0] ? shape(couponRows[0]) : null;
     const couponAmount = couponRow ? saving(couponRow, cartTotal) : 0;
@@ -260,8 +278,7 @@ export const validateDiscount = async (req, res) => {
       return res.json({ discount: null });
     }
 
-    const discountedTotal =
-      Math.round((cartTotal - winnerAmount) * 100) / 100;
+    const discountedTotal = Math.round((cartTotal - winnerAmount) * 100) / 100;
 
     res.json({
       discount: {
@@ -279,7 +296,6 @@ export const validateDiscount = async (req, res) => {
   }
 };
 
-
 export const getAutomaticDiscount = async (req, res) => {
   const cartTotal = Number(req.query.cartTotal) || 0;
 
@@ -287,12 +303,12 @@ export const getAutomaticDiscount = async (req, res) => {
     const rows = await sequelize.query(
       `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
        WHERE type = 'automatic' 
-         AND is_active = 1
-         AND (start_at IS NULL OR start_at <= NOW())
-         AND (end_at IS NULL OR end_at >= NOW())
-         AND (usage_limit IS NULL OR usage_count < usage_limit)
+         AND isActive = 1
+         AND (startAt IS NULL OR startAt <= NOW())
+         AND (endAt IS NULL OR endAt >= NOW())
+         AND (usageLimit IS NULL OR usageCount < usageLimit)
        ORDER BY value DESC`,
-      { type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT },
     );
 
     if (!rows || rows.length === 0) {

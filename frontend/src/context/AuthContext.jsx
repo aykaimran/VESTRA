@@ -64,7 +64,7 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUser(null);
   };
-  const isAdmin = user?.Role === "admin";
+  const isAdmin = user?.role === "admin";
 
   return (
     <AuthContext.Provider value={{ user, isAdmin, loading, login, logout }}>

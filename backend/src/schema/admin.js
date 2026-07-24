@@ -85,12 +85,7 @@ export const stockSchema = Joi.object({
 
 export const imageSchema = Joi.object({
   variantId: idParam("Variant"),
-  displayOrder: Joi.number().integer().min(0).max(4).required().messages({
-    "number.base": "Display order must be a number",
-    "number.min": "Display order must be between 0 and 4",
-    "number.max": "Display order must be between 0 and 4",
-    "any.required": "Display order is required",
-  }),
+
 });
 
 export const ORDER_STATUSES = [

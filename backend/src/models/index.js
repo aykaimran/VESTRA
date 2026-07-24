@@ -2,6 +2,9 @@
  * Import models from here rather than from their individual files: the
  * association calls below only run as a side effect of loading this module, so
  * a model imported directly would have no `include`/eager-loading support.
+ *
+ * NOTE: There is no ProductImage table in the seed.js schema.
+ * Images are stored as a JSON array in ProductVariants.images.
  */
 
 import sequelize from "../config/db.js";
@@ -9,51 +12,43 @@ import User from "./User.js";
 import Orders from "./Orders.js";
 import Products from "./Products.js";
 import ProductVariants from "./ProductVariants.js";
-import ProductImage from "./ProductImage.js";
 import OrderItems from "./OrderItems.js";
 import Discounts from "./Discounts.js";
 import Categories from "./Categories.js";
 
-// User (1) --- (N) Orders   [Orders.UserId ON DELETE SET NULL]
-User.hasMany(Orders, { foreignKey: "UserId", onDelete: "SET NULL" });
-Orders.belongsTo(User, { foreignKey: "UserId" });
+// User (1) --- (N) Orders   [Orders.userId ON DELETE SET NULL]
+User.hasMany(Orders, { foreignKey: "userId", onDelete: "SET NULL" });
+Orders.belongsTo(User, { foreignKey: "userId" });
 
-// Orders (1) --- (N) OrderItems   [OrderItems.OrderId ON DELETE CASCADE]
-Orders.hasMany(OrderItems, { foreignKey: "OrderId", onDelete: "CASCADE" });
-OrderItems.belongsTo(Orders, { foreignKey: "OrderId" });
+// Orders (1) --- (N) OrderItems   [OrderItems.orderId ON DELETE CASCADE]
+Orders.hasMany(OrderItems, { foreignKey: "orderId", onDelete: "CASCADE" });
+OrderItems.belongsTo(Orders, { foreignKey: "orderId" });
 
-// Products (1) --- (N) ProductVariants   [ProductVariants.ProductId ON DELETE CASCADE]
+// Products (1) --- (N) ProductVariants   [ProductVariants.productId ON DELETE CASCADE]
 Products.hasMany(ProductVariants, {
-  foreignKey: "ProductId",
+  foreignKey: "productId",
   onDelete: "CASCADE",
 });
-ProductVariants.belongsTo(Products, { foreignKey: "ProductId" });
+ProductVariants.belongsTo(Products, { foreignKey: "productId" });
 
-// ProductVariants (1) --- (N) ProductImage   [ProductImage.variantId ON DELETE CASCADE]
-ProductVariants.hasMany(ProductImage, {
-  foreignKey: "variantId",
-  onDelete: "CASCADE",
-});
-ProductImage.belongsTo(ProductVariants, { foreignKey: "variantId" });
+// Products (1) --- (N) OrderItems   [OrderItems.productId — RESTRICT (default)]
+Products.hasMany(OrderItems, { foreignKey: "productId" });
+OrderItems.belongsTo(Products, { foreignKey: "productId" });
 
-// Products (1) --- (N) OrderItems   [OrderItems.ProductId — RESTRICT (default)]
-Products.hasMany(OrderItems, { foreignKey: "ProductId" });
-OrderItems.belongsTo(Products, { foreignKey: "ProductId" });
-
-// ProductVariants (1) --- (N) OrderItems   [OrderItems.VariantId ON DELETE SET NULL]
+// ProductVariants (1) --- (N) OrderItems   [OrderItems.productVariantId ON DELETE SET NULL]
 ProductVariants.hasMany(OrderItems, {
-  foreignKey: "VariantId",
+  foreignKey: "productVariantId",
   onDelete: "SET NULL",
 });
-OrderItems.belongsTo(ProductVariants, { foreignKey: "VariantId" });
+OrderItems.belongsTo(ProductVariants, { foreignKey: "productVariantId" });
 
-// Categories (1) --- (N) Products   [Products.CategoryId ON DELETE RESTRICT]
-Categories.hasMany(Products, { foreignKey: "CategoryId" });
-Products.belongsTo(Categories, { foreignKey: "CategoryId", as: "Category" });
+// Categories (1) --- (N) Products   [Products.categoryId ON DELETE RESTRICT]
+Categories.hasMany(Products, { foreignKey: "categoryId" });
+Products.belongsTo(Categories, { foreignKey: "categoryId", as: "Category" });
 
-// Discounts (1) --- (N) Orders   [Orders.DiscountId ON DELETE SET NULL]
-Discounts.hasMany(Orders, { foreignKey: "DiscountId", onDelete: "SET NULL" });
-Orders.belongsTo(Discounts, { foreignKey: "DiscountId" });
+// Discounts (1) --- (N) Orders   [Orders.discountId ON DELETE SET NULL]
+Discounts.hasMany(Orders, { foreignKey: "discountId", onDelete: "SET NULL" });
+Orders.belongsTo(Discounts, { foreignKey: "discountId" });
 
 export {
   sequelize,
@@ -61,7 +56,6 @@ export {
   Orders,
   Products,
   ProductVariants,
-  ProductImage,
   OrderItems,
   Discounts,
   Categories,

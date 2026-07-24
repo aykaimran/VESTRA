@@ -1,8 +1,10 @@
 /**
  * Admin category controllers: the shoppable groups the catalogue is filed into.
  *
- * Products point here through `Products`.`CategoryId`, so a rename needs no
+ * Products point here through `Products`.`categoryId`, so a rename needs no
  * follow-up write — the products come along with it.
+ *
+ * Column names match the seed.js schema (camelCase).
  */
 
 import { QueryTypes } from "sequelize";
@@ -11,20 +13,20 @@ import sequelize from "../config/db.js";
 
 const CATEGORY_SELECT = `
   SELECT
-    c.Id AS id,
-    c.Name AS name,
-    c.Description AS description,
-    c.IsVisible AS isVisible,
+    c.id AS id,
+    c.name AS name,
+    c.description AS description,
+    c.isVisible AS isVisible,
     c.createdAt,
     c.updatedAt,
-    COUNT(p.Id) AS productCount
+    COUNT(p.id) AS productCount
   FROM Categories c
-  LEFT JOIN Products p ON p.CategoryId = c.Id
+  LEFT JOIN Products p ON p.categoryId = c.id
 `;
 
-const LIST_SQL = `${CATEGORY_SELECT} GROUP BY c.Id ORDER BY c.Name ASC`;
+const LIST_SQL = `${CATEGORY_SELECT} GROUP BY c.id ORDER BY c.name ASC`;
 
-const ONE_SQL = `${CATEGORY_SELECT} WHERE c.Id = :id GROUP BY c.Id`;
+const ONE_SQL = `${CATEGORY_SELECT} WHERE c.id = :id GROUP BY c.id`;
 
 const shape = (row) => ({
   ...row,
@@ -60,7 +62,7 @@ export const createCategory = async (req, res) => {
 
   try {
     const [id] = await sequelize.query(
-      `INSERT INTO Categories (Name, Description, IsVisible)
+      `INSERT INTO Categories (name, description, isVisible)
        VALUES (:name, :description, :isVisible)`,
       {
         replacements: {
@@ -87,10 +89,11 @@ export const createCategory = async (req, res) => {
   }
 };
 
+// Maps the JS body key to the real DB column name (all lowercase camelCase)
 const COLUMN_OF = {
-  name: "Name",
-  description: "Description",
-  isVisible: "IsVisible",
+  name: "name",
+  description: "description",
+  isVisible: "isVisible",
 };
 
 export const updateCategory = async (req, res) => {
@@ -107,10 +110,11 @@ export const updateCategory = async (req, res) => {
       return res
         .status(400)
         .json({ message: "Send at least one field to change" });
+
     await sequelize.query(
       `UPDATE Categories SET ${fields
         .map((key) => `${COLUMN_OF[key]} = :${key}`)
-        .join(", ")} WHERE Id = :id`,
+        .join(", ")} WHERE id = :id`,
       {
         replacements: { ...changes, id },
         type: QueryTypes.UPDATE,
@@ -146,7 +150,7 @@ export const deleteCategory = async (req, res) => {
       });
     }
 
-    await sequelize.query(`DELETE FROM Categories WHERE Id = :id`, {
+    await sequelize.query(`DELETE FROM Categories WHERE id = :id`, {
       replacements: { id },
       type: QueryTypes.DELETE,
     });

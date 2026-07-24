@@ -58,7 +58,9 @@ export default function Login() {
       });
       setAuthUser(data.user, data.token);
       setStatus({ loading: false, error: "" });
-      navigate(data.user?.Role === "admin" ? "/admin" : from, { replace: true });
+      navigate(data.user?.role === "admin" ? "/admin" : from, {
+        replace: true,
+      });
     } catch (err) {
       setStatus({ loading: false, error: err.message });
     }

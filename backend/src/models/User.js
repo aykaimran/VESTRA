@@ -1,7 +1,6 @@
 /**
- * Maps the `User` table. Column names are capitalised (and "Postal Code"
- * contains a space) to match the existing schema, so they must be referenced
- * exactly as written when querying.
+ * Maps the `Users` table. Column names match the seed.js schema exactly
+ * (lowercase camelCase). The table is "Users" (plural) as created by seed.js.
  */
 
 import { DataTypes } from "sequelize";
@@ -10,54 +9,54 @@ import sequelize from "../config/db.js";
 const User = sequelize.define(
   "User",
   {
-    Id: {
+    id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
     },
-    Name: {
+    name: {
       type: DataTypes.STRING(255),
       allowNull: false,
     },
-    Email: {
+    email: {
       type: DataTypes.STRING(255),
       allowNull: false,
       unique: true,
     },
-    Password: {
+    password: {
       type: DataTypes.STRING(255),
       allowNull: true,
     },
-    Phone: {
+    phone: {
       type: DataTypes.STRING(50),
       allowNull: true,
     },
-    Address: {
+    address: {
       type: DataTypes.STRING(255),
       allowNull: true,
     },
-    City: {
+    city: {
       type: DataTypes.STRING(100),
       allowNull: true,
     },
-    State: {
+    state: {
       type: DataTypes.STRING(100),
       allowNull: true,
     },
-    "Postal Code": {
+    postalCode: {
       type: DataTypes.STRING(20),
       allowNull: true,
     },
-    GoogleId: {
+    googleId: {
       type: DataTypes.STRING(255),
       allowNull: true,
     },
-    Role: {
+    role: {
       type: DataTypes.ENUM("customer", "admin"),
       allowNull: false,
       defaultValue: "customer",
     },
-    IsBlocked: {
+    isBlocked: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,
@@ -68,8 +67,8 @@ const User = sequelize.define(
     },
   },
   {
-    tableName: "User",
-    timestamps: false,
+    tableName: "Users",
+    timestamps: true,
   },
 );
 

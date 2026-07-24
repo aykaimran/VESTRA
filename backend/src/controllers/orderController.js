@@ -2,6 +2,9 @@
  * Checkout and order-history controllers.
  * Prices and stock are re-read server-side; every history query is scoped to the
  * signed-in user's id.
+ *
+ * NOTE: There is no ProductImage table in the seed.js schema.
+ * Images are read from ProductVariants.images JSON column.
  */
 
 import {
@@ -10,62 +13,63 @@ import {
   OrderItems,
   Products,
   ProductVariants,
-  ProductImage,
   Discounts,
 } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const CANCELLABLE = new Set(["pending", "confirmed", "processing", "shipped"]);
+
 const HISTORY_INCLUDE = [
   {
     model: OrderItems,
-    attributes: ["Id", "ProductId", "Quantity", "Price"],
+    attributes: ["id", "productId", "quantity", "price"],
     include: [
-      { model: Products, attributes: ["Id", "Name"] },
+      { model: Products, attributes: ["id", "name"] },
       {
         model: ProductVariants,
-        attributes: ["Id", "size", "colour"],
-        include: [
-          { model: ProductImage, attributes: ["Image_url", "display_order"] },
-        ],
+        attributes: ["id", "size", "colour", "images"],
       },
     ],
   },
 ];
 
-const primaryImage = (variant) =>
-  toAbsoluteImageUrl(
-    [...(variant?.ProductImages ?? [])].sort(
-      (a, b) => a.display_order - b.display_order,
-    )[0]?.Image_url,
-  );
+/**
+ * Extract the first image URL from a variant's images JSON column.
+ * Each element in the array is { imageUrl: string }.
+ */
+const primaryImage = (variant) => {
+  if (!variant) return null;
+  const imgs = variant.images ?? [];
+  const first = (Array.isArray(imgs) ? imgs : [])[0];
+  return toAbsoluteImageUrl(first?.imageUrl);
+};
 
 const toHistoryOrder = (row) => {
   const order = row.toJSON();
 
   return {
-    id: order.Id,
-    orderNo: order.OrderNo,
-    total: Number(order.TotalAmount),
-    status: order.Status,
+    id: order.id,
+    orderNo: order.orderNo,
+    total: Number(order.totalAmount),
+    status: order.status,
     placedAt: order.createdAt,
-    canCancel: CANCELLABLE.has(order.Status),
+    canCancel: CANCELLABLE.has(order.status),
     name: order.details?.name ?? "",
     phone: order.details?.phone ?? "",
-    address: order.Address,
-    city: order.City,
-    state: order.State,
-    postalCode: order["Postal Code"],
+    address: order.address,
+    city: order.city,
+    state: order.state,
+    postalCode: order.postalCode,
     items: (order.OrderItems ?? []).map((item) => ({
-      id: item.Id,
-      productId: item.ProductId,
-      name: item.Product?.Name ?? "",
+      id: item.id,
+      productId: item.productId,
+      name: item.Product?.name ?? "",
       size: item.ProductVariant?.size ?? null,
       colour: item.ProductVariant?.colour ?? null,
       image: primaryImage(item.ProductVariant),
-      quantity: item.Quantity,
-      price: Number(item.Price),
+      quantity: item.quantity,
+      price: Number(item.price),
     })),
   };
 };
@@ -73,14 +77,14 @@ const toHistoryOrder = (row) => {
 export const getLastOrder = async (req, res) => {
   try {
     const order = await Orders.findOne({
-      where: { UserId: req.user.id },
-      order: [["Id", "DESC"]],
+      where: { userId: req.user.id },
+      order: [["id", "DESC"]],
       attributes: [
-        "OrderNo",
-        "Address",
-        "City",
-        "State",
-        "Postal Code",
+        "orderNo",
+        "address",
+        "city",
+        "state",
+        "postalCode",
         "details",
       ],
     });
@@ -89,13 +93,13 @@ export const getLastOrder = async (req, res) => {
 
     res.json({
       order: {
-        orderNo: order.OrderNo,
+        orderNo: order.orderNo,
         name: order.details?.name ?? "",
         phone: order.details?.phone ?? "",
-        address: order.Address,
-        city: order.City,
-        state: order.State,
-        postalCode: order["Postal Code"],
+        address: order.address,
+        city: order.city,
+        state: order.state,
+        postalCode: order.postalCode,
       },
     });
   } catch (error) {
@@ -122,39 +126,39 @@ export const createOrder = async (req, res) => {
     if (!user) throw fail(401, "Account no longer exists");
 
     const variants = await ProductVariants.findAll({
-      where: { Id: items.map((item) => item.variantId) },
+      where: { id: items.map((item) => item.variantId) },
     });
     const products = await Products.findAll({
-      where: { Id: variants.map((variant) => variant.ProductId) },
-      attributes: ["Id", "Name", "Price"],
+      where: { id: variants.map((variant) => variant.productId) },
+      attributes: ["id", "name", "price"],
     });
 
     const variantById = new Map(
-      variants.map((variant) => [variant.Id, variant]),
-    ); //hashmaps. fast lookup
+      variants.map((variant) => [variant.id, variant]),
+    ); // hashmaps for fast lookup
     const productById = new Map(
-      products.map((product) => [product.Id, product]),
+      products.map((product) => [product.id, product]),
     );
 
     const lines = items.map((item) => {
       const variant = variantById.get(item.variantId);
-      const product = variant && productById.get(variant.ProductId);
+      const product = variant && productById.get(variant.productId);
 
       if (!product)
         throw fail(409, "An item in your cart is no longer available");
-      if (variant.StockQuantity < item.quantity) {
+      if (variant.stockQuantity < item.quantity) {
         throw fail(
           409,
-          variant.StockQuantity === 0
-            ? `${product.Name} is out of stock`
-            : `Only ${variant.StockQuantity} left of ${product.Name}`,
+          variant.stockQuantity === 0
+            ? `${product.name} is out of stock`
+            : `Only ${variant.stockQuantity} left of ${product.name}`,
         );
       }
       return {
         variant,
         product,
         quantity: item.quantity,
-        price: Number(product.Price),
+        price: Number(product.price),
       };
     });
 
@@ -168,28 +172,28 @@ export const createOrder = async (req, res) => {
 
     if (discountId) {
       const discount = await Discounts.findByPk(discountId);
-      if (discount && discount.is_active) {
+      if (discount && discount.isActive) {
         const now = new Date();
         const startValid =
-          !discount.start_at || new Date(discount.start_at) <= now;
-        const endValid = !discount.end_at || new Date(discount.end_at) >= now;
+          !discount.startAt || new Date(discount.startAt) <= now;
+        const endValid = !discount.endAt || new Date(discount.endAt) >= now;
         const limitValid =
-          discount.usage_limit === null ||
-          discount.usage_count < discount.usage_limit;
+          discount.usageLimit === null ||
+          discount.usageCount < discount.usageLimit;
         const minOrderValid =
-          discount.min_order_amount === null ||
-          subtotal >= Number(discount.min_order_amount);
+          discount.minOrderAmount === null ||
+          subtotal >= Number(discount.minOrderAmount);
 
         if (startValid && endValid && limitValid && minOrderValid) {
-          finalDiscountId = discount.Id;
-          if (discount.value_type === "percentage") {
+          finalDiscountId = discount.id;
+          if (discount.valueType === "percentage") {
             finalDiscountAmount =
               Math.round(((subtotal * Number(discount.value)) / 100) * 100) /
               100;
           } else {
             finalDiscountAmount = Math.min(Number(discount.value), subtotal);
           }
-          await discount.increment("usage_count", { by: 1 });
+          await discount.increment("usageCount", { by: 1 });
         }
       }
     }
@@ -198,52 +202,52 @@ export const createOrder = async (req, res) => {
       Math.round((subtotal - finalDiscountAmount) * 100) / 100;
 
     const order = await Orders.create({
-      UserId: user.Id,
-      DiscountId: finalDiscountId,
-      DiscountAmount: finalDiscountAmount,
-      OrderNo: "PENDING",
-      TotalAmount: totalAmount,
-      Status: "confirmed",
-      Address: address,
-      City: city,
-      State: state,
-      "Postal Code": postalCode,
+      userId: user.id,
+      discountId: finalDiscountId,
+      discountAmount: finalDiscountAmount,
+      orderNo: "PENDING",
+      totalAmount,
+      status: "confirmed",
+      address,
+      city,
+      state,
+      postalCode,
       details: { name, phone: phone || null },
     });
 
-    const orderNumber = `VES-${order.Id + 100}`;
-    await order.update({ OrderNo: orderNumber });
+    const orderNumber = `VES-${order.id + 100}`;
+    await order.update({ orderNo: orderNumber });
 
     await OrderItems.bulkCreate(
       lines.map((line) => ({
-        OrderId: order.Id,
-        ProductId: line.product.Id,
-        VariantId: line.variant.Id,
-        Quantity: line.quantity,
-        Price: line.price,
+        orderId: order.id,
+        productId: line.product.id,
+        productVariantId: line.variant.id,
+        quantity: line.quantity,
+        price: line.price,
       })),
     );
 
     for (const line of lines) {
-      await line.variant.decrement("StockQuantity", { by: line.quantity });
+      await line.variant.decrement("stockQuantity", { by: line.quantity });
     }
 
     await user.update({
-      Name: name,
-      Phone: phone || null,
-      Address: address,
-      City: city,
-      State: state,
-      "Postal Code": postalCode,
+      name,
+      phone: phone || null,
+      address,
+      city,
+      state,
+      postalCode,
     });
 
     res.status(201).json({
       message: "Order confirmed",
       order: {
-        id: order.Id,
-        orderNo: order.OrderNo,
-        total: Number(order.TotalAmount),
-        status: order.Status,
+        id: order.id,
+        orderNo: order.orderNo,
+        total: Number(order.totalAmount),
+        status: order.status,
       },
     });
   } catch (error) {
@@ -258,9 +262,9 @@ export const createOrder = async (req, res) => {
 export const getOrders = async (req, res) => {
   try {
     const orders = await Orders.findAll({
-      where: { UserId: req.user.id },
+      where: { userId: req.user.id },
       include: HISTORY_INCLUDE,
-      order: [["Id", "DESC"]],
+      order: [["id", "DESC"]],
     });
 
     res.json({ orders: orders.map(toHistoryOrder) });
@@ -273,7 +277,7 @@ export const getOrders = async (req, res) => {
 export const getOrderById = async (req, res) => {
   try {
     const order = await Orders.findOne({
-      where: { Id: req.params.id, UserId: req.user.id },
+      where: { id: req.params.id, userId: req.user.id },
       include: HISTORY_INCLUDE,
     });
 
@@ -289,37 +293,39 @@ export const getOrderById = async (req, res) => {
 export const cancelOrder = async (req, res) => {
   try {
     const order = await Orders.findOne({
-      where: { Id: req.params.id, UserId: req.user.id },
-      include: [{ model: OrderItems, attributes: ["VariantId", "Quantity"] }],
+      where: { id: req.params.id, userId: req.user.id },
+      include: [
+        { model: OrderItems, attributes: ["productVariantId", "quantity"] },
+      ],
     });
 
     if (!order) throw fail(404, "Order not found");
-    if (order.Status === "cancelled")
+    if (order.status === "cancelled")
       throw fail(409, "This order is already cancelled");
-    if (!CANCELLABLE.has(order.Status)) {
-      throw fail(409, `A ${order.Status} order cannot be cancelled`);
+    if (!CANCELLABLE.has(order.status)) {
+      throw fail(409, `A ${order.status} order cannot be cancelled`);
     }
 
-    await order.update({ Status: "cancelled" });
+    await order.update({ status: "cancelled" });
 
-    if (order.DiscountId) {
-      const discount = await Discounts.findByPk(order.DiscountId);
+    if (order.discountId) {
+      const discount = await Discounts.findByPk(order.discountId);
       if (discount) {
-        await discount.decrement("usage_count", { by: 1 });
+        await discount.decrement("usageCount", { by: 1 });
       }
     }
 
     for (const item of order.OrderItems) {
-      if (!item.VariantId) continue;
-      await ProductVariants.increment("StockQuantity", {
-        by: item.Quantity,
-        where: { Id: item.VariantId },
+      if (!item.productVariantId) continue;
+      await ProductVariants.increment("stockQuantity", {
+        by: item.quantity,
+        where: { id: item.productVariantId },
       });
     }
 
     res.json({
       message: "Order cancelled",
-      order: { id: order.Id, orderNo: order.OrderNo, status: order.Status },
+      order: { id: order.id, orderNo: order.orderNo, status: order.status },
     });
   } catch (error) {
     if (error.status) {

@@ -1,5 +1,6 @@
 /**
- * Maps the `Discounts` table: coupon codes and automatic sales.
+ * Maps the `Discounts` table. Column names match the seed.js schema exactly
+ * (camelCase). Coupon codes and automatic sales.
  */
 
 import { DataTypes } from "sequelize";
@@ -8,7 +9,7 @@ import sequelize from "../config/db.js";
 const Discounts = sequelize.define(
   "Discounts",
   {
-    Id: {
+    id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
@@ -30,7 +31,7 @@ const Discounts = sequelize.define(
       allowNull: true,
       unique: true,
     },
-    value_type: {
+    valueType: {
       type: DataTypes.ENUM("percentage", "fixed"),
       allowNull: false,
     },
@@ -38,28 +39,28 @@ const Discounts = sequelize.define(
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
     },
-    min_order_amount: {
+    minOrderAmount: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: true,
     },
-    usage_limit: {
+    usageLimit: {
       type: DataTypes.INTEGER,
       allowNull: true,
     },
-    usage_count: {
+    usageCount: {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 0,
     },
-    start_at: {
+    startAt: {
       type: DataTypes.DATE,
       allowNull: true,
     },
-    end_at: {
+    endAt: {
       type: DataTypes.DATE,
       allowNull: true,
     },
-    is_active: {
+    isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: true,

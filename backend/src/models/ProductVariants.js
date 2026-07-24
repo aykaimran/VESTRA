@@ -1,6 +1,8 @@
 /**
- * Maps the `ProductVariants` table. This is the level stock is counted at, and
- * what ProductImage rows and OrderItems point to.
+ * Maps the `ProductVariants` table. Column names match the seed.js schema.
+ * This is the level stock is counted at. Images are stored as a JSON array
+ * on the `images` column (each element: { imageUrl: string }).
+ * There is no separate ProductImage table in this schema.
  */
 
 import { DataTypes } from "sequelize";
@@ -9,12 +11,12 @@ import sequelize from "../config/db.js";
 const ProductVariants = sequelize.define(
   "ProductVariants",
   {
-    Id: {
+    id: {
       type: DataTypes.INTEGER,
       primaryKey: true,
       autoIncrement: true,
     },
-    ProductId: {
+    productId: {
       type: DataTypes.INTEGER,
       allowNull: true,
     },
@@ -26,15 +28,19 @@ const ProductVariants = sequelize.define(
       type: DataTypes.STRING(50),
       allowNull: true,
     },
-    StockQuantity: {
+    stockQuantity: {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 0,
     },
+    images: {
+      type: DataTypes.JSON,
+      allowNull: true,
+    },
   },
   {
     tableName: "ProductVariants",
-    timestamps: false,
+    timestamps: true,
   },
 );
 

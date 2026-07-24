@@ -1,59 +1,60 @@
 /**
  * Public read-only catalogue controllers.
- * Maps the Products/ProductVariants/ProductImage tree onto card and detail shapes.
+ * Maps the Products/ProductVariants tree onto card and detail shapes.
+ *
+ * NOTE: There is no ProductImage table in the seed.js schema.
+ * Images are read from the `images` JSON column on ProductVariants.
+ * Each element in that array is: { imageUrl: string }
  */
 
-import {
-  Products,
-  ProductVariants,
-  ProductImage,
-  Categories,
-} from "../models/index.js";
+import { Products, ProductVariants, Categories } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
 const CATEGORY_INCLUDE = {
   model: Categories,
   as: "Category",
-  attributes: ["Id", "Name"],
+  attributes: ["id", "name"],
 };
 
 const VARIANT_INCLUDE = [
   CATEGORY_INCLUDE,
   {
     model: ProductVariants,
-    attributes: ["Id", "size", "colour", "StockQuantity"],
-    include: [
-      {
-        model: ProductImage,
-        attributes: ["Image_url", "display_order"],
-      },
-    ],
+    attributes: ["id", "size", "colour", "stockQuantity", "images"],
   },
 ];
 
-const VARIANT_ORDER = [
-  [ProductVariants, "Id", "ASC"],
-  [ProductVariants, ProductImage, "display_order", "ASC"],
-];
+const VARIANT_ORDER = [[ProductVariants, "id", "ASC"]];
+
+/**
+ * Extract image URLs from the images JSON column on a variant.
+ * The stored format is: [{ imageUrl: "uploads/clothes/filename.jpg" }, ...]
+ */
+const variantImages = (variant) => {
+  const imgs = variant?.images ?? [];
+  return (Array.isArray(imgs) ? imgs : []).map((img) =>
+    toAbsoluteImageUrl(img?.imageUrl),
+  );
+};
 
 const toCard = (row) => {
   const product = row.toJSON();
   const variants = product.ProductVariants ?? [];
   const primaryVariant = variants[0] ?? null;
-  const primaryImage = primaryVariant?.ProductImages?.[0] ?? null;
+  const images = primaryVariant ? variantImages(primaryVariant) : [];
 
   return {
-    id: product.Id,
-    name: product.Name,
-    description: product.Description,
-    categoryId: product.CategoryId,
-    category: product.Category?.Name ?? null,
-    price: Number(product.Price),
-    image: toAbsoluteImageUrl(primaryImage?.Image_url),
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    categoryId: product.categoryId,
+    category: product.Category?.name ?? null,
+    price: Number(product.price),
+    image: images[0] ?? null,
     colour: primaryVariant?.colour ?? null,
     size: primaryVariant?.size ?? null,
     stock: variants.reduce(
-      (total, variant) => total + (variant.StockQuantity ?? 0),
+      (total, variant) => total + (variant.stockQuantity ?? 0),
       0,
     ),
   };
@@ -64,21 +65,19 @@ const toDetail = (row) => {
   const variants = product.ProductVariants ?? [];
 
   return {
-    id: product.Id,
-    name: product.Name,
-    description: product.Description,
-    categoryId: product.CategoryId,
-    category: product.Category?.Name ?? null,
-    price: Number(product.Price),
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    categoryId: product.categoryId,
+    category: product.Category?.name ?? null,
+    price: Number(product.price),
     details: product.details ?? null,
     variants: variants.map((variant) => ({
-      id: variant.Id,
+      id: variant.id,
       size: variant.size,
       colour: variant.colour,
-      stock: variant.StockQuantity ?? 0,
-      images: (variant.ProductImages ?? []).map((image) =>
-        toAbsoluteImageUrl(image.Image_url),
-      ),
+      stock: variant.stockQuantity ?? 0,
+      images: variantImages(variant),
     })),
   };
 };
@@ -86,9 +85,9 @@ const toDetail = (row) => {
 export const getProducts = async (req, res) => {
   try {
     const products = await Products.findAll({
-      attributes: ["Id", "Name", "Description", "CategoryId", "Price"],
+      attributes: ["id", "name", "description", "categoryId", "price"],
       include: VARIANT_INCLUDE,
-      order: [["Id", "ASC"], ...VARIANT_ORDER],
+      order: [["id", "ASC"], ...VARIANT_ORDER],
     });
 
     res.json({ products: products.map(toCard) });
@@ -102,11 +101,11 @@ export const getProductById = async (req, res) => {
   try {
     const product = await Products.findByPk(req.params.id, {
       attributes: [
-        "Id",
-        "Name",
-        "Description",
-        "CategoryId",
-        "Price",
+        "id",
+        "name",
+        "description",
+        "categoryId",
+        "price",
         "details",
       ],
       include: VARIANT_INCLUDE,

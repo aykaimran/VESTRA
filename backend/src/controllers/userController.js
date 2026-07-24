@@ -1,6 +1,8 @@
 /**
  * Admin user controllers: the account list and the block switch.
  *
+ * Column names and table name match the seed.js schema:
+ * Table: Users (plural), all columns lowercase camelCase.
  */
 
 import { QueryTypes } from "sequelize";
@@ -9,25 +11,25 @@ import sequelize from "../config/db.js";
 
 const USER_SELECT = `
   SELECT
-    u.Id AS id,
-    u.Name AS name,
-    u.Email AS email,
-    u.Phone AS phone,
-    u.Address AS address,
-    u.City AS city,
-    u.State AS state,
-    u.\`Postal Code\` AS postalCode,
-    u.Role AS role,
-    u.IsBlocked AS isBlocked,
-    COUNT(o.Id) AS orderCount,
-    COALESCE(SUM(o.TotalAmount), 0) AS totalSpend
-  FROM User u
-  LEFT JOIN Orders o ON o.UserId = u.Id
+    u.id AS id,
+    u.name AS name,
+    u.email AS email,
+    u.phone AS phone,
+    u.address AS address,
+    u.city AS city,
+    u.state AS state,
+    u.postalCode AS postalCode,
+    u.role AS role,
+    u.isBlocked AS isBlocked,
+    COUNT(o.id) AS orderCount,
+    COALESCE(SUM(o.totalAmount), 0) AS totalSpend
+  FROM Users u
+  LEFT JOIN Orders o ON o.userId = u.id
 `;
 
-const LIST_SQL = `${USER_SELECT} GROUP BY u.Id ORDER BY u.Id DESC`;
+const LIST_SQL = `${USER_SELECT} GROUP BY u.id ORDER BY u.id DESC`;
 
-const ONE_SQL = `${USER_SELECT} WHERE u.Id = :id GROUP BY u.Id`;
+const ONE_SQL = `${USER_SELECT} WHERE u.id = :id GROUP BY u.id`;
 
 const shape = (row) => ({
   ...row,
@@ -69,7 +71,7 @@ export const updateUser = async (req, res) => {
     }
 
     await sequelize.query(
-      `UPDATE User SET IsBlocked = :isBlocked WHERE Id = :id`,
+      `UPDATE Users SET isBlocked = :isBlocked WHERE id = :id`,
       {
         replacements: { isBlocked, id },
         type: QueryTypes.UPDATE,

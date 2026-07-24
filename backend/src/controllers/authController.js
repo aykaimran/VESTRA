@@ -36,7 +36,7 @@ export const signup = async (req, res) => {
     const { name, email, password, phone, address, city, state, postalCode } =
       req.body;
 
-    const existingUser = await User.findOne({ where: { Email: email } });
+    const existingUser = await User.findOne({ where: { email } });
 
     if (existingUser) {
       return res.status(409).json({ message: "Email already registered" });
@@ -45,24 +45,24 @@ export const signup = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
     const created = await User.create({
-      Name: name,
-      Email: email,
-      Password: hashedPassword,
-      Phone: phone || null,
-      Address: address || null,
-      City: city || null,
-      State: state || null,
-      "Postal Code": postalCode || null,
-      Role: "customer",
+      name,
+      email,
+      password: hashedPassword,
+      phone: phone || null,
+      address: address || null,
+      city: city || null,
+      state: state || null,
+      postalCode: postalCode || null,
+      role: "customer",
     });
 
     res.status(201).json({
       message: "Signup successful",
       user: {
-        id: created.Id,
+        id: created.id,
         name,
         email,
-        role: created.Role,
+        role: created.role,
         phone: phone || null,
         address: address || null,
         city: city || null,
@@ -92,21 +92,21 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ where: { Email: email } });
+    const user = await User.findOne({ where: { email } });
 
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    const isMatch = await bcrypt.compare(password, user.Password);
+    const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
-    if (user.IsBlocked) {
+    if (user.isBlocked) {
       return res.status(403).json({ message: BLOCKED_MESSAGE });
     }
 
-    const { Password, ...userWithoutPassword } = user.toJSON();
+    const { password: _pw, ...userWithoutPassword } = user.toJSON();
 
     res.json({
       message: "Login successful",
@@ -125,7 +125,7 @@ export const login = async (req, res) => {
  * args:
  * -- None (uses authenticated user from JWT token)
  *
- * return:45
+ * return:
  * -- 200 OK: { user: { id, name, email, phone, address, city, state, postalCode } }
  * -- 401 Unauthorized: { message: "Account no longer exists" }
  * -- 500 Internal Server Error: { message: "Internal server error" }
@@ -133,13 +133,13 @@ export const login = async (req, res) => {
 export const me = async (req, res) => {
   try {
     const user = await User.findByPk(req.user.id, {
-      attributes: { exclude: ["Password"] },
+      attributes: { exclude: ["password"] },
     });
 
     if (!user) {
       return res.status(401).json({ message: "Account no longer exists" });
     }
-    if (user.IsBlocked) {
+    if (user.isBlocked) {
       return res.status(403).json({ message: BLOCKED_MESSAGE });
     }
 

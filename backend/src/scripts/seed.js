@@ -6,7 +6,10 @@ import mysql from "mysql2/promise";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
+import bcrypt from "bcryptjs";
 import config from "../config/config.js";
+
+const SALT_ROUNDS = 10;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -139,7 +142,7 @@ async function createTables(connection) {
         state          VARCHAR(100) NOT NULL,
         postalCode     VARCHAR(20) NOT NULL,
         details        JSON NULL,
-        orderNo        VARCHAR(100) NOT NULL,
+        orderNo        VARCHAR(100) NULL,
         createdAt      TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
         updatedAt      TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
         CONSTRAINT fk_orders_user FOREIGN KEY (userId) REFERENCES Users(id) ON DELETE SET NULL,
@@ -189,37 +192,40 @@ async function seedCategories(connection) {
 }
 async function seedUsers(connection) {
   console.log("Seeding users...");
-
+  
   // Read customers from JSON file
   const rawData = await fs.readFile(
-    path.join(__dirname, "../data/customers.json"),
-    "utf8",
+    path.join(__dirname, "../../data/customers.json"),
+    "utf8"
   );
   const customers = JSON.parse(rawData);
 
-  // Create admin user
+  console.log("  Hashing passwords...");
+  const adminHash = await bcrypt.hash("Admin#12", SALT_ROUNDS);
+
   const admin = [
     "Admin User",
     "admin@example.com",
-    "Admin#12",
+    adminHash,
     "admin",
     null,
     null,
     null,
-    null,
+    null
   ];
 
-  // Format customers for bulk insert
-  const users = customers.map((c) => [
-    c.name,
-    c.email,
-    c.password,
-    "customer",
-    c.address || null,
-    c.city || null,
-    c.state || null,
-    c.postalCode || null,
-  ]);
+  const users = await Promise.all(
+    customers.map(async (c) => [
+      c.name,
+      c.email,
+      await bcrypt.hash(c.password, SALT_ROUNDS),
+      "customer",
+      c.address || null,
+      c.city || null,
+      c.state || null,
+      c.postalCode || null
+    ])
+  );
 
   // Add admin to the beginning
   users.unshift(admin);
@@ -230,19 +236,17 @@ async function seedUsers(connection) {
 
   await connection.query(
     `INSERT INTO Users (name, email, password, role, address, city, state, postalCode) VALUES ${placeholders}`,
-    flatUsers,
+    flatUsers
   );
 
-  console.log(
-    ` ${users.length} users seeded successfully! (1 admin + ${customers.length} customers)`,
-  );
+  console.log(` ${users.length} users seeded successfully! (1 admin + ${customers.length} customers)`);
 }
 
 async function seedProductsAndVariants(connection) {
   console.log("Seeding products and variants...");
 
   const rawData = await fs.readFile(
-    path.join(__dirname, "../data/products.json"),
+    path.join(__dirname, "../../data/products.json"),
     "utf8",
   );
   const products = JSON.parse(rawData);
@@ -663,6 +667,7 @@ async function seedDatabase() {
       user: config.db.user,
       password: config.db.password,
       database: config.db.name,
+      multipleStatements: true,
     });
 
     console.log(`Connected to database '${config.db.name}'`);

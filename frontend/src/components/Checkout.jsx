@@ -60,12 +60,12 @@ const clearDraft = () => {
 };
 
 const accountValues = (user) => ({
-  fullName: user?.Name ?? "",
-  phone: user?.Phone ?? "",
-  address: user?.Address ?? "",
-  city: user?.City ?? "",
-  state: user?.State ?? "",
-  postalCode: user?.["Postal Code"] ?? "",
+  fullName: user?.name ?? "",
+  phone: user?.phone ?? "",
+  address: user?.address ?? "",
+  city: user?.city ?? "",
+  state: user?.state ?? "",
+  postalCode: user?.postalCode ?? "",
 });
 
 const lastOrderValues = (order) => ({
@@ -294,15 +294,30 @@ function DeliveryEstimate() {
 
 function CheckIcon({ className }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M5 13l4 4L19 7"
+      />
     </svg>
   );
 }
 
 function PhoneIcon({ className }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -315,7 +330,12 @@ function PhoneIcon({ className }) {
 
 function TruckIcon({ className }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -328,7 +348,12 @@ function TruckIcon({ className }) {
 
 function CopyIcon({ className }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -349,15 +374,15 @@ function stepState(step, status) {
 
 export function Confirmation({ order }) {
   const [copied, setCopied] = useState(false);
-  const firstName = order.customerFirstName ?? order.customerName?.split(" ")[0] ?? "there";
+  const firstName =
+    order.customerFirstName ?? order.customerName?.split(" ")[0] ?? "there";
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(`#${order.orderNo}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-    }
+    } catch {}
   };
 
   const confirmState = stepState("confirming", order.status);
@@ -374,8 +399,9 @@ export function Confirmation({ order }) {
         Order confirmed
       </h1>
       <p className="mt-3 max-w-sm text-sm font-light leading-relaxed text-mist/60">
-        Thank you, <span className="font-medium text-mist/90">{firstName}</span>. Your order is
-        placed. We&rsquo;ll call you shortly to confirm, then deliver to your door.
+        Thank you, <span className="font-medium text-mist/90">{firstName}</span>
+        . Your order is placed. We&rsquo;ll call you shortly to confirm, then
+        deliver to your door.
       </p>
 
       {/* Order details card */}
@@ -383,7 +409,9 @@ export function Confirmation({ order }) {
         <div className="flex items-center justify-between gap-4 px-6 py-4">
           <span className="font-light text-mist/60">Order number</span>
           <div className="flex items-center gap-2">
-            <span className="font-medium tabular-nums text-cream">#{order.orderNo}</span>
+            <span className="font-medium tabular-nums text-cream">
+              #{order.orderNo}
+            </span>
             <button
               type="button"
               onClick={handleCopy}
@@ -400,7 +428,9 @@ export function Confirmation({ order }) {
           <span className="font-light text-mist/60">Delivering to</span>
           <div className="text-right">
             <p className="font-medium text-cream">{order.deliveryName}</p>
-            <p className="mt-0.5 font-light text-mist/60">{order.deliveryAddress}</p>
+            <p className="mt-0.5 font-light text-mist/60">
+              {order.deliveryAddress}
+            </p>
           </div>
         </div>
 
@@ -440,14 +470,18 @@ export function Confirmation({ order }) {
           <li className="flex gap-4">
             <span
               className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                confirmState === "upcoming" ? "bg-white/5 text-mist/40" : "bg-sand/15 text-sand"
+                confirmState === "upcoming"
+                  ? "bg-white/5 text-mist/40"
+                  : "bg-sand/15 text-sand"
               }`}
             >
               <PhoneIcon className="h-4 w-4" />
               <span className="absolute top-8 left-1/2 h-5 w-px -translate-x-1/2 bg-white/10" />
             </span>
             <div>
-              <p className="text-sm font-medium text-cream">We&rsquo;ll call to confirm</p>
+              <p className="text-sm font-medium text-cream">
+                We&rsquo;ll call to confirm
+              </p>
               <p className="mt-0.5 text-xs font-light text-mist/50">
                 Our team rings {order.phone} to verify your COD order.
               </p>
@@ -457,7 +491,9 @@ export function Confirmation({ order }) {
           <li className="flex gap-4">
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                deliveryState === "upcoming" ? "bg-white/5 text-mist/40" : "bg-sand/15 text-sand"
+                deliveryState === "upcoming"
+                  ? "bg-white/5 text-mist/40"
+                  : "bg-sand/15 text-sand"
               }`}
             >
               <TruckIcon className="h-4 w-4" />
@@ -465,7 +501,8 @@ export function Confirmation({ order }) {
             <div>
               <p className="text-sm font-medium text-cream">Out for delivery</p>
               <p className="mt-0.5 text-xs font-light text-mist/50">
-                Arrives in 2–3 working days. Pay {formatPrice(order.total)} in cash on arrival.
+                Arrives in 2–3 working days. Pay {formatPrice(order.total)} in
+                cash on arrival.
               </p>
             </div>
           </li>
@@ -490,7 +527,6 @@ export function Confirmation({ order }) {
           Continue shopping
         </Link>
       </div>
-
     </div>
   );
 }
@@ -583,7 +619,7 @@ export default function Checkout() {
   const { items, subtotal, clear } = useCart();
   const [draft] = useState(() => readDraft(user?.Id));
 
-   const [values, setValues] = useState(() => {
+  const [values, setValues] = useState(() => {
     if (draft?.values) {
       return draft.values;
     }
@@ -608,7 +644,10 @@ export default function Checkout() {
         let storedCouponCode = null;
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed && (parsed.discount !== undefined || parsed.couponCode !== undefined)) {
+          if (
+            parsed &&
+            (parsed.discount !== undefined || parsed.couponCode !== undefined)
+          ) {
             storedCouponCode = parsed.couponCode;
           } else if (parsed) {
             storedCouponCode = parsed.type === "coupon" ? parsed.code : null;
@@ -624,10 +663,13 @@ export default function Checkout() {
           if (res && res.discount) {
             setDiscountAmount(res.discount.discountAmount || 0);
             setAppliedDiscountId(res.discount.id || null);
-            localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify({
-              discount: res.discount,
-              couponCode: res.couponApplied ? res.couponCode : null
-            }));
+            localStorage.setItem(
+              COUPON_STORAGE_KEY,
+              JSON.stringify({
+                discount: res.discount,
+                couponCode: res.couponApplied ? res.couponCode : null,
+              }),
+            );
           } else {
             setDiscountAmount(0);
             setAppliedDiscountId(null);
@@ -647,26 +689,26 @@ export default function Checkout() {
 
   const userRef = useRef(user);
   userRef.current = user;
- useEffect(() => {
+  useEffect(() => {
     let cancelled = false;
 
-    if (draft?.values && Object.values(draft.values).some(v => v !== "")) {
+    if (draft?.values && Object.values(draft.values).some((v) => v !== "")) {
       return;
     }
 
     fetchLastOrder().then((found) => {
       if (cancelled) return;
-      
+
       if (found) {
         setLastOrder(found);
         const currentValues = values;
-        const isEmpty = Object.values(currentValues).every(v => v === "");
+        const isEmpty = Object.values(currentValues).every((v) => v === "");
         if (isEmpty) {
           setValues(lastOrderValues(found));
         }
       } else {
         const currentValues = values;
-        const isEmpty = Object.values(currentValues).every(v => v === "");
+        const isEmpty = Object.values(currentValues).every((v) => v === "");
         if (isEmpty) {
           setValues(accountValues(userRef.current));
         }
@@ -676,11 +718,11 @@ export default function Checkout() {
     return () => {
       cancelled = true;
     };
-  }, []); 
+  }, []);
 
   useEffect(() => {
     if (!user?.Id) return;
-    const isEmpty = Object.values(values).every(v => v === "");
+    const isEmpty = Object.values(values).every((v) => v === "");
     if (!isEmpty) {
       writeDraft(user.Id, values);
     }
