@@ -1,0 +1,102 @@
+[
+  {
+    "name": "Sarah Johnson",
+    "email": "sarah.johnson@email.com",
+    "password": "Sarah#2024",
+    "phone": "+1-555-0101",
+    "address": "1247 Maple Avenue",
+    "city": "Brooklyn",
+    "state": "NY",
+    "postalCode": "11215"
+  },
+  {
+    "name": "Michael Chen",
+    "email": "michael.chen@email.com",
+    "password": "Mike#2024",
+    "phone": "+1-555-0102",
+    "address": "856 Oak Street",
+    "city": "San Francisco",
+    "state": "CA",
+    "postalCode": "94102"
+  },
+  {
+    "name": "Emily Rodriguez",
+    "email": "emily.rodriguez@email.com",
+    "password": "Emily#2024",
+    "phone": "+1-555-0103",
+    "address": "321 Pine Lane",
+    "city": "Austin",
+    "state": "TX",
+    "postalCode": "78701"
+  },
+  {
+    "name": "James Williams",
+    "email": "james.williams@email.com",
+    "password": "James#2024",
+    "phone": "+1-555-0104",
+    "address": "789 Cedar Road",
+    "city": "Portland",
+    "state": "OR",
+    "postalCode": "97201"
+  },
+  {
+    "name": "Amanda Patel",
+    "email": "amanda.patel@email.com",
+    "password": "Amanda#2024",
+    "phone": "+1-555-0105",
+    "address": "456 Birch Boulevard",
+    "city": "Chicago",
+    "state": "IL",
+    "postalCode": "60601"
+  },
+  {
+    "name": "David Kim",
+    "email": "david.kim@email.com",
+    "password": "David#2024",
+    "phone": "+1-555-0106",
+    "address": "987 Willow Way",
+    "city": "Seattle",
+    "state": "WA",
+    "postalCode": "98101"
+  },
+  {
+    "name": "Jennifer Garcia",
+    "email": "jennifer.garcia@email.com",
+    "password": "Jennifer#2024",
+    "phone": "+1-555-0107",
+    "address": "234 Elm Street",
+    "city": "Miami",
+    "state": "FL",
+    "postalCode": "33101"
+  },
+  {
+    "name": "Robert Thompson",
+    "email": "robert.thompson@email.com",
+    "password": "Robert#2024",
+    "phone": "+1-555-0108",
+    "address": "567 Ash Avenue",
+    "city": "Denver",
+    "state": "CO",
+    "postalCode": "80201"
+  },
+  {
+    "name": "Michelle Lee",
+    "email": "michelle.lee@email.com",
+    "password": "Michelle#2024",
+    "phone": "+1-555-0109",
+    "address": "891 Spruce Court",
+    "city": "Boston",
+    "state": "MA",
+    "postalCode": "02101"
+  },
+  {
+    "name": "Christopher Brown",
+    "email": "chris.brown@email.com",
+    "password": "Chris#2024",
+    "phone": "+1-555-0110",
+    "address": "432 Redwood Drive",
+    "city": "Nashville",
+    "state": "TN",
+    "postalCode": "37201"
+  }
+]
