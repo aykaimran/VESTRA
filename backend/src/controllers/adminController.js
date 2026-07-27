@@ -12,7 +12,7 @@ import config from "../config/config.js";
 
 const OVERVIEW_SQL = `
   SELECT p.id AS productId, p.name AS name, p.price AS price,
-         p.description AS description,
+         p.description AS description, p.details AS details,
          p.categoryId AS categoryId, c.name AS category,
          v.id AS variantId, v.size AS size, v.colour AS colour,
          v.stockQuantity AS stock, v.images AS imagesJson
@@ -25,8 +25,8 @@ const OVERVIEW_SQL = `
 const ORDERS_SQL = `
   SELECT o.id AS id, o.orderNo AS orderNo, o.totalAmount AS total, o.status AS status,
          o.createdAt AS placedAt, o.address AS address, o.city AS city, o.state AS state,
-         o.postalCode AS postalCode, o.details AS details,
-         u.email AS customerEmail, u.name AS accountName,
+         o.postalCode AS postalCode, o.phone AS phone, o.details AS details,
+         u.email AS customerEmail, u.name AS customerName,
          COUNT(oi.id) AS lineCount,
          COALESCE(SUM(oi.quantity), 0) AS unitCount
   FROM Orders o
@@ -76,6 +76,15 @@ const groupRows = (rows) => {
 
   for (const row of rows) {
     if (!products.has(row.productId)) {
+      let details = null;
+      try {
+        details =
+          typeof row.details === "string"
+            ? JSON.parse(row.details)
+            : (row.details ?? null);
+      } catch {
+        details = null;
+      }
       products.set(row.productId, {
         id: row.productId,
         name: row.name,
@@ -83,6 +92,7 @@ const groupRows = (rows) => {
         category: row.category,
         price: Number(row.price),
         description: row.description,
+        details,
         stock: 0,
         variants: [],
       });
@@ -97,9 +107,7 @@ const groupRows = (rows) => {
         colour: row.colour,
         stock: row.stock ?? 0,
         images: imgs.map((img, idx) => ({
-          id: null, // no separate image table
           url: toAbsoluteImageUrl(img?.imageUrl),
-          displayOrder: idx,
         })),
       };
       variants.set(row.variantId, variant);
@@ -123,45 +131,6 @@ export const getStockOverview = async (req, res) => {
   }
 };
 
-export const updateVariantStock = async (req, res) => {
-  try {
-    const { delta, stock } = req.body;
-    const { id } = req.params;
-    const isDelta = delta !== undefined;
-
-    const [, changed] = await sequelize.query(
-      isDelta
-        ? `UPDATE ProductVariants SET stockQuantity = stockQuantity + :delta
-           WHERE id = :id AND stockQuantity + :delta >= 0`
-        : `UPDATE ProductVariants SET stockQuantity = :stock WHERE id = :id`,
-      {
-        replacements: { id, delta: delta ?? null, stock: stock ?? null },
-        type: QueryTypes.UPDATE,
-      },
-    );
-
-    const [variant] = await sequelize.query(VARIANT_SQL, {
-      replacements: { id },
-      type: QueryTypes.SELECT,
-    });
-
-    if (!variant) return res.status(404).json({ message: "Variant not found" });
-
-    if (isDelta && !changed) {
-      return res.status(409).json({
-        message:
-          variant.stock === 0
-            ? "That variant is already at zero"
-            : `Only ${variant.stock} in stock`,
-      });
-    }
-
-    res.json({ message: "Stock updated", variant });
-  } catch (error) {
-    console.error("Update stock error:", error);
-    res.status(500).json({ message: "Internal server error" });
-  }
-};
 
 export const addVariantImage = async (req, res) => {
   try {
@@ -177,7 +146,7 @@ export const addVariantImage = async (req, res) => {
 
     if (!variant) return res.status(404).json({ message: "Variant not found" });
 
-    const imageUrl = `${config.uploads.route}/${req.file.filename}`;
+    const imageUrl = req.file.filename;
     const currentImages = parseImages(variant.images);
     const updatedImages = [...currentImages, { imageUrl }];
 
@@ -217,14 +186,15 @@ export const createProduct = async (req, res) => {
       return res.status(400).json({ message: "That category does not exist" });
 
     const [productId] = await sequelize.query(
-      `INSERT INTO Products (name, description, categoryId, price)
-       VALUES (:name, :description, :categoryId, :price)`,
+      `INSERT INTO Products (name, description, categoryId, price, details)
+       VALUES (:name, :description, :categoryId, :price, :details)`,
       {
         replacements: {
           name,
           description: description || null,
           categoryId,
           price,
+          details: req.body.details ? JSON.stringify(req.body.details) : null,
         },
         type: QueryTypes.INSERT,
       },
@@ -261,6 +231,7 @@ export const createProduct = async (req, res) => {
         category: category.name,
         price: Number(price),
         description: description || null,
+        details: req.body.details ?? null,
         stock: rows.reduce((total, row) => total + row.stock, 0),
         variants: rows.map((row) => ({ ...row, images: [] })),
       },
@@ -329,6 +300,7 @@ const PRODUCT_COLUMNS = {
   categoryId: "categoryId",
   price: "price",
   description: "description",
+  details: "details",
 };
 
 export const updateProduct = async (req, res) => {
@@ -356,8 +328,15 @@ export const updateProduct = async (req, res) => {
 
     const replacements = { id: req.params.id };
     for (const field of sent) {
-      replacements[field] =
-        field === "description" ? req.body[field] || null : req.body[field];
+      if (field === "description") {
+        replacements[field] = req.body[field] || null;
+      } else if (field === "details") {
+        replacements[field] = req.body[field]
+          ? JSON.stringify(req.body[field])
+          : null;
+      } else {
+        replacements[field] = req.body[field];
+      }
     }
 
     await sequelize.query(`UPDATE Products SET ${assignments} WHERE id = :id`, {
@@ -367,7 +346,8 @@ export const updateProduct = async (req, res) => {
 
     const [product] = await sequelize.query(
       `SELECT p.id AS id, p.name AS name, p.categoryId AS categoryId,
-              c.name AS category, p.price AS price, p.description AS description
+              c.name AS category, p.price AS price, p.description AS description,
+              p.details AS details
        FROM Products p
        LEFT JOIN Categories c ON c.id = p.categoryId
        WHERE p.id = :id`,
@@ -378,7 +358,15 @@ export const updateProduct = async (req, res) => {
 
     res.json({
       message: "Product updated",
-      product: { ...product, price: Number(product.price) },
+      product: {
+        ...product,
+        price: Number(product.price),
+        details: product.details
+          ? typeof product.details === "string"
+            ? JSON.parse(product.details)
+            : product.details
+          : null,
+      },
     });
   } catch (error) {
     console.error("Update product error:", error);
@@ -452,10 +440,9 @@ export const getOrders = async (req, res) => {
         total: Number(order.total),
         status: order.status,
         placedAt: order.placedAt,
-        customerName: order.details?.name || "—",
-        accountName: order.accountName ?? "",
+        customerName: order.customerName || "—",
         customerEmail: order.customerEmail ?? "(account deleted)",
-        phone: order.details?.phone || "",
+        phone: order.phone || "",
         city: order.city,
         address: [order.address, order.city, order.state, order.postalCode]
           .filter(Boolean)
@@ -512,8 +499,8 @@ const CUSTOMERS_SQL = `
 
 const RECENT_SQL = `
   SELECT o.id AS id, o.orderNo AS orderNo, o.totalAmount AS total,
-         o.status AS status, o.createdAt AS placedAt, o.details AS details,
-         u.email AS customerEmail
+         o.status AS status, o.createdAt AS placedAt,
+         u.name AS customerName, u.email AS customerEmail
   FROM Orders o
   LEFT JOIN Users u ON u.id = o.userId
   WHERE o.createdAt >= :start
@@ -532,6 +519,18 @@ const BEST_SELLERS_SQL = `
   GROUP BY p.id, p.name, p.price
   ORDER BY unitsSold DESC, revenue DESC
   LIMIT 5
+`;
+
+const MOST_SOLD_CATEGORY_SQL = `
+  SELECT c.name AS categoryName, COALESCE(SUM(oi.quantity), 0) AS unitsSold
+  FROM OrderItems oi
+  JOIN Orders o ON o.id = oi.orderId
+  JOIN Products p ON p.id = oi.productId
+  JOIN Categories c ON c.id = p.categoryId
+  WHERE o.createdAt >= :start AND o.status NOT IN (:voided)
+  GROUP BY c.id, c.name
+  ORDER BY unitsSold DESC
+  LIMIT 1
 `;
 
 const pad = (value) => String(value).padStart(2, "0");
@@ -597,24 +596,35 @@ export const getStats = async (req, res) => {
     const start = startOf(range, now);
     const weekStart = startOf("7d", now);
 
-    const [totals, week, trendRows, [customers], recent, bestSellers] =
-      await Promise.all([
-        windowTotals(start),
-        windowTotals(weekStart),
-        sequelize.query(TREND_SQL, {
-          replacements: { start, voided: VOIDED, format: BUCKET_FORMAT[unit] },
-          type: QueryTypes.SELECT,
-        }),
-        sequelize.query(CUSTOMERS_SQL, { type: QueryTypes.SELECT }),
-        sequelize.query(RECENT_SQL, {
-          replacements: { start },
-          type: QueryTypes.SELECT,
-        }),
-        sequelize.query(BEST_SELLERS_SQL, {
-          replacements: { start, voided: VOIDED },
-          type: QueryTypes.SELECT,
-        }),
-      ]);
+    const [
+      totals,
+      week,
+      trendRows,
+      [customers],
+      recent,
+      bestSellers,
+      [mostSoldCategory],
+    ] = await Promise.all([
+      windowTotals(start),
+      windowTotals(weekStart),
+      sequelize.query(TREND_SQL, {
+        replacements: { start, voided: VOIDED, format: BUCKET_FORMAT[unit] },
+        type: QueryTypes.SELECT,
+      }),
+      sequelize.query(CUSTOMERS_SQL, { type: QueryTypes.SELECT }),
+      sequelize.query(RECENT_SQL, {
+        replacements: { start },
+        type: QueryTypes.SELECT,
+      }),
+      sequelize.query(BEST_SELLERS_SQL, {
+        replacements: { start, voided: VOIDED },
+        type: QueryTypes.SELECT,
+      }),
+      sequelize.query(MOST_SOLD_CATEGORY_SQL, {
+        replacements: { start, voided: VOIDED },
+        type: QueryTypes.SELECT,
+      }),
+    ]);
 
     res.json({
       range,
@@ -624,6 +634,7 @@ export const getStats = async (req, res) => {
         orders: totals.orders,
         avgOrderValue: totals.orders ? totals.revenue / totals.orders : 0,
         customers: Number(customers.customers),
+        mostSoldCategory: mostSoldCategory?.categoryName ?? "—",
       },
       trend: fillBuckets(trendRows, start, now, unit),
       lastSevenDays: {
@@ -637,7 +648,7 @@ export const getStats = async (req, res) => {
         total: Number(order.total),
         status: order.status,
         placedAt: order.placedAt,
-        customerName: order.details?.name || "—",
+        customerName: order.customerName || "—",
         customerEmail: order.customerEmail ?? "(account deleted)",
       })),
       bestSellers: bestSellers.map((product) => ({
@@ -711,6 +722,116 @@ export const updateOrderStatus = async (req, res) => {
     res.json({ message: "Order updated", order: updatedOrder });
   } catch (error) {
     console.error("Update order status error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const updateProductVariant = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { size, colour, stock, images } = req.body;
+
+    const [variant] = await sequelize.query(
+      `SELECT id FROM ProductVariants WHERE id = :id`,
+      { replacements: { id }, type: QueryTypes.SELECT },
+    );
+    if (!variant) return res.status(404).json({ message: "Variant not found" });
+
+    const updates = [];
+    const replacements = { id };
+
+    if (size !== undefined) {
+      updates.push("size = :size");
+      replacements.size = size || null;
+    }
+    if (colour !== undefined) {
+      updates.push("colour = :colour");
+      replacements.colour = colour || null;
+    }
+    if (stock !== undefined) {
+      updates.push("stockQuantity = :stock");
+      replacements.stock = stock;
+    }
+    if (images !== undefined) {
+      const cleanImages = (Array.isArray(images) ? images : []).map((img) => {
+        let pathStr = img?.imageUrl || img?.url || "";
+        if (/^https?:\/\//i.test(pathStr)) {
+          try {
+            const urlObj = new URL(pathStr);
+            pathStr = urlObj.pathname;
+          } catch {
+            // fallback
+          }
+        }
+        const cleanKey = pathStr
+          .replace(/^\/?clothes\//i, "")
+          .replace(/^\//, "")
+          .trim();
+        return { imageUrl: cleanKey };
+      });
+      updates.push("images = :images");
+      replacements.images = JSON.stringify(cleanImages);
+    }
+
+    if (updates.length > 0) {
+      await sequelize.query(
+        `UPDATE ProductVariants SET ${updates.join(", ")} WHERE id = :id`,
+        { replacements, type: QueryTypes.UPDATE },
+      );
+    }
+
+    const [updated] = await sequelize.query(
+      `SELECT id, productId, size, colour, stockQuantity AS stock, images FROM ProductVariants WHERE id = :id`,
+      { replacements: { id }, type: QueryTypes.SELECT },
+    );
+
+    res.json({
+      message: "Variant updated",
+      variant: {
+        ...updated,
+        images: parseImages(updated.images).map((img, idx) => ({
+          id: null,
+          url: toAbsoluteImageUrl(img?.imageUrl),
+          displayOrder: idx,
+        })),
+      },
+    });
+  } catch (error) {
+    console.error("Update variant error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+export const deleteProductVariant = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const [variant] = await sequelize.query(
+      `SELECT id FROM ProductVariants WHERE id = :id`,
+      { replacements: { id }, type: QueryTypes.SELECT },
+    );
+    if (!variant) return res.status(404).json({ message: "Variant not found" });
+
+    const [ordersCount] = await sequelize.query(
+      `SELECT COUNT(id) AS count FROM OrderItems WHERE productVariantId = :id`,
+      { replacements: { id }, type: QueryTypes.SELECT },
+    );
+
+    if (Number(ordersCount.count) > 0) {
+      return res.status(409).json({
+        message:
+          "This variant has orders against it and cannot be deleted. Set its stock to zero instead.",
+      });
+    }
+
+    await sequelize.query(`DELETE FROM ProductVariants WHERE id = :id`, {
+      replacements: { id },
+      type: QueryTypes.DELETE,
+    });
+
+    res.json({ message: "Variant deleted", id: Number(id) });
+  } catch (error) {
+    console.error("Delete variant error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };

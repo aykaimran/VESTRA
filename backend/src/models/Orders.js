@@ -1,8 +1,5 @@
 /**
  * Maps the `Orders` table. Column names match the seed.js schema exactly.
- * The line items belong to OrderItems; this row holds the total, the status
- * and a copy of the delivery address, kept as it was at purchase time even if
- * the customer later edits their profile.
  */
 
 import { DataTypes } from "sequelize";
@@ -63,6 +60,14 @@ const Orders = sequelize.define(
     },
     postalCode: {
       type: DataTypes.STRING(20),
+      allowNull: false,
+    },
+    name: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    phone: {
+      type: DataTypes.STRING(50),
       allowNull: false,
     },
     details: {

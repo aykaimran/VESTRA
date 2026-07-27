@@ -19,3 +19,7 @@ export function login({ email, password }) {
 export function me() {
   return api.get("/api/auth/me");
 }
+
+export function updateProfile(data) {
+  return api.put("/api/auth/me", data);
+}

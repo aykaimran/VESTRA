@@ -10,13 +10,18 @@ import {
   updateDiscount,
   deleteDiscount,
 } from "../../api/admin";
-import { formatCount, formatDate, formatPrice } from "../../utils/format";
+import {
+  formatCount,
+  formatDate,
+  formatPlainPrice,
+  formatPrice,
+} from "../../utils/format";
 import { useQueryState } from "../../utils/useQueryState";
 import AdminLayout from "../../layouts/AdminLayout";
-import StatCard from "./StatCard";
-import ConfirmDialog from "./ConfirmDialog";
+import StatCard from "./shared/StatCard";
+import ConfirmDialog from "./shared/ConfirmDialog";
 import DiscountEditor from "./DiscountEditor";
-import Toggle from "./Toggle";
+import Toggle from "./shared/Toggle";
 import {
   DISCOUNT_TYPES,
   STATUS_LABELS,
@@ -24,9 +29,6 @@ import {
   TYPE_TONES,
   discountStatus,
 } from "./discountConstants";
-
-const GRID =
-  "grid items-center gap-2 grid-cols-[minmax(8rem,1.5fr)_6rem_7rem_5.5rem_5.5rem_7.5rem_4.5rem] xl:grid-cols-[minmax(9rem,1.5fr)_6rem_7rem_5.5rem_5.5rem_5rem_7.5rem_4.5rem]";
 
 const STAT_ICON = {
   active:
@@ -43,7 +45,7 @@ const typeLabel = (key) =>
 const valueLabel = (discount) =>
   discount.valueType === "percentage"
     ? `${discount.value}% off`
-    : `${formatPrice(discount.value)} off`;
+    : `${formatPlainPrice(discount.value)} off`;
 
 function Schedule({ discount }) {
   if (!discount.startAt)
@@ -77,11 +79,50 @@ function Pill({ tone, children, dot }) {
   );
 }
 
+function UsageDisplay({ discount }) {
+  const { usageCount, usageLimit } = discount;
+  const used = usageCount || 0;
+  const limit = usageLimit || null;
+
+  const getUsageText = () => {
+    if (limit === null) {
+      return `${used} / ∞`;
+    }
+    return `${used} / ${limit}`;
+  };
+
+  const getColor = () => {
+    if (limit !== null && used >= limit) return "text-red-400";
+    if (limit !== null && used >= limit * 0.8) return "text-amber-400";
+    return "text-cream";
+  };
+
+  const color = getColor();
+
+  return (
+    <div className="flex flex-col items-center">
+      <span className={`text-sm font-light tabular-nums ${color}`}>
+        {getUsageText()}
+      </span>
+    </div>
+  );
+}
+
 function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
   const status = discountStatus(discount);
-
   const heldBySchedule =
     discount.isActive && (status === "scheduled" || status === "expired");
+
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyCode = (event) => {
+    event.stopPropagation();
+    if (discount.code) {
+      navigator.clipboard.writeText(discount.code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   return (
     <li className="border-b border-white/5 last:border-b-0">
@@ -96,9 +137,9 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           }
         }}
         aria-label={`Edit ${discount.name}`}
-        className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
+        className="group flex min-w-[960px] cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
       >
-        <div className="min-w-0">
+        <div className="w-40 min-w-0 shrink-0">
           <p
             className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
             title={discount.name}
@@ -112,52 +153,105 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
             {discount.description || "No description"}
           </p>
         </div>
-
-        {discount.code ? (
-          <span
-            className="max-w-full justify-self-start truncate rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.6rem] tracking-[0.1em] text-sand"
-            title={discount.code}
-          >
-            {discount.code}
-          </span>
-        ) : (
-          <span
-            className="text-sm font-light text-mist/40"
-            title="Automatic sale: no code to enter"
-          >
-            —
-          </span>
-        )}
-
-        <div className="min-w-0">
+        <div className="flex w-24 shrink-0 justify-center">
           <Pill tone={TYPE_TONES[discount.type]}>
             {typeLabel(discount.type)}
           </Pill>
         </div>
 
+        <div className="flex w-24 shrink-0 justify-center">
+          {discount.code ? (
+            <div className="group/code relative flex items-center gap-1">
+              <span
+                className="max-w-full truncate rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.6rem] tracking-[0.15em] text-sand"
+                title={discount.code}
+              >
+                {discount.code}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-mist/40 transition-colors hover:text-sand hover:bg-white/5"
+                aria-label={`Copy code ${discount.code}`}
+                title="Copy code"
+              >
+                {copied ? (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    className="h-3 w-3 text-emerald-400"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M4.5 12.75l6 6 9-13.5"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    className="h-3 w-3"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"
+                    />
+                  </svg>
+                )}
+              </button>
+            </div>
+          ) : (
+            <span
+              className="text-sm font-light text-mist/40"
+              title="Automatic sale: no code to enter"
+            >
+              —
+            </span>
+          )}
+        </div>
+
         <p
-          className="min-w-0 truncate text-sm font-light text-cream"
+          className="w-24 shrink-0 truncate text-center text-sm font-light text-cream"
           title={valueLabel(discount)}
         >
           {valueLabel(discount)}
         </p>
 
-        <div>
+        <p
+          className="w-24 shrink-0 truncate text-center text-sm font-light text-cream"
+          title={
+            discount.minOrderAmount
+              ? `Min order amount: ${formatPrice(discount.minOrderAmount)}`
+              : "No minimum order amount"
+          }
+        >
+          {discount.minOrderAmount ? formatPrice(discount.minOrderAmount) : "—"}
+        </p>
+
+        <div className="flex w-24 shrink-0 justify-center">
+          <UsageDisplay discount={discount} />
+        </div>
+
+        <div className="flex w-24 shrink-0 justify-center">
           <Pill tone={STATUS_TONES[status]} dot>
             {STATUS_LABELS[status]}
           </Pill>
         </div>
 
-        <p className="hidden truncate text-xs font-light tabular-nums text-mist/60 xl:block">
-          <span className="text-cream">{formatCount(discount.usageCount)}</span>
-          {discount.usageLimit
-            ? ` / ${formatCount(discount.usageLimit)}`
-            : " / ∞"}
-        </p>
+        <div className="flex w-32 shrink-0 justify-center">
+          <Schedule discount={discount} />
+        </div>
 
-        <Schedule discount={discount} />
-
-        <div className="flex items-center justify-end gap-2">
+        <span className="w-16 shrink-0"></span>
+        <div className="flex shrink-0 items-center gap-2  pr-3">
           <button
             type="button"
             onClick={(event) => {
@@ -165,7 +259,7 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
               onDelete();
             }}
             aria-label={`Delete ${discount.name}`}
-            className="rounded-md p-1 text-mist/40 opacity-0 transition-all hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
+            className="rounded-md p-1 text-mist/40 transition-colors hover:text-red-400"
           >
             <svg
               aria-hidden="true"
@@ -207,9 +301,12 @@ export default function AdminDiscounts() {
   const [summary, setSummary] = useState({ redemptions: 0, impact: 0 });
   const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search");
+  const [typeFilter, setTypeFilter] = useQueryState("type", "all");
   const [editing, setEditing] = useState(null); // null | 'new' | discount id
   const [deleting, setDeleting] = useState(null);
   const [deleteState, setDeleteState] = useState({ busy: false, error: "" });
+  const [toggling, setToggling] = useState(null); // null | { discount, isActive }
+  const [toggleState, setToggleState] = useState({ busy: false, error: "" });
 
   useEffect(() => {
     let ignore = false;
@@ -238,13 +335,25 @@ export default function AdminDiscounts() {
 
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    if (!needle) return discounts;
-    return discounts.filter(
-      (discount) =>
-        discount.name.toLowerCase().includes(needle) ||
-        (discount.code ?? "").toLowerCase().includes(needle),
-    );
-  }, [discounts, search]);
+    const type = typeFilter;
+
+    return discounts.filter((discount) => {
+      // Filter by type
+      if (type !== "all" && discount.type !== type) {
+        return false;
+      }
+
+      // Filter by search
+      if (needle) {
+        return (
+          discount.name.toLowerCase().includes(needle) ||
+          (discount.code ?? "").toLowerCase().includes(needle)
+        );
+      }
+
+      return true;
+    });
+  }, [discounts, search, typeFilter]);
 
   const editingDiscount =
     editing && editing !== "new"
@@ -271,9 +380,34 @@ export default function AdminDiscounts() {
       setDiscounts((prev) => [created, ...prev]);
       toast.success(`${created.name} created.`);
     }
-    setEditing(null);
+  };
+
+  const handleDelete = async () => {
+    const discountStatus = discountStatus(deleting);
+    if (discountStatus === "active") {
+      setDeleteState({
+        busy: false,
+        error: "Cannot delete an active discount. Please deactivate it first.",
+      });
+      return;
+    }
+    setDeleteState({ busy: true, error: "" });
+    try {
+      await deleteDiscount(deleting.id);
+      setDiscounts((prev) => prev.filter((d) => d.id !== deleting.id));
+      toast.success(`${deleting.name} deleted.`);
+      setDeleting(null);
+      setDeleteState({ busy: false, error: "" });
+    } catch (err) {
+      setDeleteState({ busy: false, error: err.message });
+    }
   };
   const handleToggle = async (discount, isActive) => {
+    if (!isActive) {
+      setToggling({ discount, isActive });
+      setToggleState({ busy: false, error: "" });
+      return;
+    }
     setDiscounts((prev) =>
       prev.map((d) => (d.id === discount.id ? { ...d, isActive } : d)),
     );
@@ -282,6 +416,7 @@ export default function AdminDiscounts() {
       setDiscounts((prev) =>
         prev.map((d) => (d.id === updated.id ? updated : d)),
       );
+      toast.success(`${updated.name} is now active.`);
     } catch (err) {
       setDiscounts((prev) =>
         prev.map((d) =>
@@ -292,16 +427,29 @@ export default function AdminDiscounts() {
     }
   };
 
-  const handleDelete = async () => {
-    setDeleteState({ busy: true, error: "" });
+  const confirmToggle = async () => {
+    if (!toggling) return;
+    const { discount, isActive } = toggling;
+
+    setToggleState({ busy: true, error: "" });
+    setDiscounts((prev) =>
+      prev.map((d) => (d.id === discount.id ? { ...d, isActive } : d)),
+    );
     try {
-      await deleteDiscount(deleting.id);
-      setDiscounts((prev) => prev.filter((d) => d.id !== deleting.id));
-      toast.success(`${deleting.name} deleted.`);
-      setDeleting(null);
-      setDeleteState({ busy: false, error: "" });
+      const updated = await updateDiscount(discount.id, { isActive });
+      setDiscounts((prev) =>
+        prev.map((d) => (d.id === updated.id ? updated : d)),
+      );
+      toast.success(`${updated.name} is now inactive.`);
+      setToggling(null);
+      setToggleState({ busy: false, error: "" });
     } catch (err) {
-      setDeleteState({ busy: false, error: err.message });
+      setDiscounts((prev) =>
+        prev.map((d) =>
+          d.id === discount.id ? { ...d, isActive: discount.isActive } : d,
+        ),
+      );
+      setToggleState({ busy: false, error: err.message });
     }
   };
 
@@ -350,7 +498,7 @@ export default function AdminDiscounts() {
               icon={STAT_ICON.active}
             />
             <StatCard
-              label="Redemptions"
+              label="Usage"
               value={formatCount(summary.redemptions)}
               hint="Total times used"
               accent="#3987e5"
@@ -367,8 +515,42 @@ export default function AdminDiscounts() {
             />
           </div>
 
-          <div className="mt-6 flex justify-end">
+          <div className="mt-6 flex items-center justify-between gap-4">
+            {/* Type Filter Dropdown - Left */}
             <div className="relative">
+              <label className="sr-only" htmlFor="discount-type-filter">
+                Filter by type
+              </label>
+              <select
+                id="discount-type-filter"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="appearance-none rounded-full border border-white/10 bg-white/[0.02] py-2 pl-4 pr-10 text-sm font-light text-cream transition-colors focus:border-sand/60 focus:outline-none cursor-pointer"
+              >
+                <option value="all" className="bg-ink text-cream">
+                  All types
+                </option>
+                {DISCOUNT_TYPES.map((type) => (
+                  <option
+                    key={type.key}
+                    value={type.key}
+                    className="bg-ink text-cream"
+                  >
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
+              >
+                <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            {/* Search - Right */}
+            <div className="relative flex-1 max-w-xs">
               <label className="sr-only" htmlFor="discount-search">
                 Search discounts
               </label>
@@ -392,30 +574,30 @@ export default function AdminDiscounts() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name or code"
-                className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
+                className="w-full rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div
-              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
-            >
-              <span>Discount</span>
-              <span>Code</span>
-              <span>Type</span>
-              <span>Value</span>
-              <span>Status</span>
-              <span className="hidden xl:block">Usage</span>
-              <span>Dates</span>
-              <span className="text-right">On</span>
+          <div className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02]">
+            <div className="flex min-w-[960px] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
+              <span className="w-40 shrink-0">Discount</span>
+              <span className="w-24 shrink-0 text-center">Type</span>
+              <span className="w-24 shrink-0 text-center">Code</span>
+              <span className="w-24 shrink-0 text-center">Value (Rs)</span>
+              <span className="w-24 shrink-0 text-center">Min Order</span>
+              <span className="w-24 shrink-0 text-center">Usage</span>
+              <span className="w-24 shrink-0 text-center">Status</span>
+              <span className="w-32 shrink-0 text-center">Dates</span>
+              <span className="w-16 shrink-0"></span>
+              <span className="w-16 shrink-0 text-center">Active</span>
             </div>
 
             {shown.length === 0 ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
                 {discounts.length === 0
                   ? "No discounts yet. Use “New discount” to create the first one."
-                  : "No discounts match that search."}
+                  : "No discounts match the current filters."}
               </p>
             ) : (
               <ul>
@@ -426,6 +608,16 @@ export default function AdminDiscounts() {
                     onEdit={() => setEditing(discount.id)}
                     onToggle={(next) => handleToggle(discount, next)}
                     onDelete={() => {
+                      const status = discountStatus(discount);
+                      if (status === "active") {
+                        setDeleting(discount);
+                        setDeleteState({
+                          busy: false,
+                          error:
+                            "Cannot delete an active discount. Please deactivate it first.",
+                        });
+                        return;
+                      }
                       setDeleting(discount);
                       setDeleteState({ busy: false, error: "" });
                     }}
@@ -434,13 +626,6 @@ export default function AdminDiscounts() {
               </ul>
             )}
           </div>
-
-          <p className="mt-3 text-xs font-light text-mist/40">
-            Select a discount to edit it. Status follows its schedule, a
-            discount with no start date stays a draft. The switch shows which
-            discounts are live right now, so a scheduled or expired one reads as
-            off until its dates are changed.
-          </p>
         </>
       )}
 
@@ -463,6 +648,21 @@ export default function AdminDiscounts() {
           error={deleteState.error}
           onConfirm={handleDelete}
           onDismiss={() => setDeleting(null)}
+        />
+      )}
+
+      {toggling && (
+        <ConfirmDialog
+          title={`Deactivate "${toggling.discount.name}"?`}
+          body={`This will turn off the discount. Customers won't be able to use it until you turn it back on.`}
+          confirmLabel="Deactivate it"
+          busy={toggleState.busy}
+          error={toggleState.error}
+          onConfirm={confirmToggle}
+          onDismiss={() => {
+            setToggling(null);
+            setToggleState({ busy: false, error: "" });
+          }}
         />
       )}
     </AdminLayout>

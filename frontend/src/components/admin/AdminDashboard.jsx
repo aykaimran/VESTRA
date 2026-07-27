@@ -147,10 +147,9 @@ function WeekFigure({ label, value, accent }) {
     </div>
   );
 }
-
 function RecentOrders({ orders }) {
   return (
-    <section className={CARD}>
+    <section className={`${CARD} h-full`}>
       <div className={CARD_HEAD}>
         <h2 className={CARD_TITLE}>Recent orders</h2>
         <span className={CARD_NOTE}>Latest 5</span>
@@ -194,10 +193,9 @@ function RecentOrders({ orders }) {
     </section>
   );
 }
-
 function BestSellers({ products }) {
   return (
-    <section className={CARD}>
+    <section className={`${CARD} h-full`}>
       <div className={CARD_HEAD}>
         <h2 className={CARD_TITLE}>Best selling products</h2>
         <span className={CARD_NOTE}>By units</span>
@@ -212,27 +210,32 @@ function BestSellers({ products }) {
           {products.map((product, index) => (
             <li
               key={product.id}
-              className="flex items-center gap-3 border-b border-white/5 px-5 py-3 last:border-b-0"
+              className="border-b border-white/5 last:border-b-0"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 text-xs font-light tabular-nums text-mist">
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-light text-cream">
-                  {product.name}
-                </p>
-                <p className="truncate text-xs font-light text-mist/60">
-                  {formatPrice(product.price)}
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="text-sm font-light tabular-nums text-cream">
-                  {formatCount(product.unitsSold)}
-                </p>
-                <p className="text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
-                  {product.unitsSold === 1 ? "unit" : "units"}
-                </p>
-              </div>
+              <Link
+                to={`/admin/products?product=${product.id}`}
+                className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 text-xs font-light tabular-nums text-mist">
+                  {index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-light text-cream">
+                    {product.name}
+                  </p>
+                  <p className="truncate text-xs font-light text-mist/60">
+                    {formatPrice(product.price)}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-light tabular-nums text-cream">
+                    {formatCount(product.unitsSold)}
+                  </p>
+                  <p className="text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
+                    {product.unitsSold === 1 ? "unit" : "units"}
+                  </p>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>
@@ -269,7 +272,7 @@ function DashboardSkeleton() {
 }
 
 export default function AdminDashboard() {
-  const [range, setRange] = useQueryState("range", "30d");
+  const [range, setRange] = useQueryState("range", "today");
   const [stats, setStats] = useState(null);
   const [status, setStatus] = useState({ loading: true, error: "" });
 
@@ -294,8 +297,6 @@ export default function AdminDashboard() {
   }, [range]);
 
   const week = stats?.lastSevenDays;
-  const basketSize =
-    week?.orders > 0 ? (week.itemsSold / week.orders).toFixed(1) : "—";
 
   const ordersPerDay = ((week?.orders ?? 0) / WEEK_DAYS).toFixed(1);
 
@@ -372,7 +373,8 @@ export default function AdminDashboard() {
               </div>
             </section>
 
-            <section className="bg-stone/40 rounded-xl border border-white/10 p-6 hover:border-white/20 transition-all duration-300">
+            <section className="bg-stone/40 rounded-xl border border-white/10 p-6 hover:border-white/20 transition-all duration-300 h-full">
+              {" "}
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60">
                   Last 7 Days
@@ -381,7 +383,6 @@ export default function AdminDashboard() {
                   Fixed
                 </span>
               </div>
-
               <div className="space-y-4">
                 <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
                   <div>
@@ -438,10 +439,10 @@ export default function AdminDashboard() {
                 <div className="group flex items-center justify-between p-4 rounded-lg bg-white/[0.03] border border-transparent hover:border-white/10 transition-all duration-200">
                   <div>
                     <p className="text-xs font-light text-mist/60">
-                      Items per order
+                      Most sold category
                     </p>
-                    <p className="text-xl font-light text-cream mt-0.5 tabular-nums">
-                      {basketSize}
+                    <p className="text-xl font-light text-cream mt-0.5 capitalize">
+                      {stats.kpis.mostSoldCategory}
                     </p>
                   </div>
                   <div className="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
@@ -464,7 +465,7 @@ export default function AdminDashboard() {
             </section>
           </div>
 
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div className="mt-4 grid gap-4 lg:grid-cols-2 items-stretch">
             <RecentOrders orders={stats.recentOrders} />
             <BestSellers products={stats.bestSellers} />
           </div>

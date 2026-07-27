@@ -1,6 +1,5 @@
 /**
  * Public discount routes: discount validation for the cart.
- * No admin guard — any signed-in user can call these.
  * Admin CRUD for discounts remains on /api/admin/discounts.
 s */
 
@@ -13,13 +12,8 @@ import { validateDiscountSchema } from "../schema/discount.js";
 import { getAutomaticDiscount } from "../controllers/discountController.js";
 const router = Router();
 
-router.post(
-  "/validate",
-  validate(validateDiscountSchema),
-  validateDiscount,
-);
+router.post("/validate", validate(validateDiscountSchema), validateDiscount);
 
 router.get("/automatic", getAutomaticDiscount);
 
 export default router;
-

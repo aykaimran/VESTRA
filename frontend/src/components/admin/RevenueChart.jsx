@@ -54,15 +54,15 @@ function bucketLabel(key, unit, long = false) {
 }
 
 function ChartTooltip({ active, payload, label, unit }) {
-  if (!active || !payload?.length) return null; 
+  if (!active || !payload?.length) return null;
 
   const { revenue, orders } = payload[0].payload; //get data for the hovered point
 
   return (
     <div className="rounded-xl border border-white/10 bg-stone/95 px-3.5 py-2.5 shadow-lg shadow-ink/50 backdrop-blur-sm">
       <p className="text-[0.65rem] uppercase tracking-[0.15em] text-mist/70">
-      {/* show the bucket's label, e.g. "14:00, today" or "1 Jun 2024" */}
-        {bucketLabel(label, unit, true)} 
+        {/* show the bucket's label, e.g. "14:00, today" or "1 Jun 2024" */}
+        {bucketLabel(label, unit, true)}
       </p>
       <p className="mt-1.5 flex items-center gap-2 text-sm text-cream">
         <span
@@ -84,15 +84,14 @@ export default function RevenueChart({ data, bucket }) {
     <ResponsiveContainer width="100%" height="100%">
       <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
         <defs>
-           {/* A soft wash of the series colour, fading to transparent, so the line has */}
-          <linearGradient id="revenue-wash" x1="0" y1="0" x2="0" y2="1"> 
+          <linearGradient id="revenue-wash" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={SERIES} stopOpacity={0.22} />
             <stop offset="100%" stopColor={SERIES} stopOpacity={0} />
           </linearGradient>
         </defs>
 
-{/* horizontal grid lines */}
-        <CartesianGrid stroke={GRID} vertical={false} /> 
+        {/* horizontal grid lines */}
+        <CartesianGrid stroke={GRID} vertical={false} />
 
         <XAxis
           dataKey="bucket"

@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatPrice } from "../../utils/format";
-import Toggle from "./Toggle";
+import Toggle from "./shared/Toggle";
 
 const LABEL =
   "mb-1.5 block text-[0.65rem] uppercase tracking-[0.15em] text-mist/70";
@@ -27,6 +27,12 @@ function Field({ label, value, span }) {
 export default function UserDetails({ user, onToggleBlock, onDismiss }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+
+  const handleClose = () => {
+    setIsClosing(true);
+    setTimeout(onDismiss, 280);
+  };
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -38,11 +44,11 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape") onDismiss();
+      if (event.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  }, []);
 
   const viewOrders = () =>
     navigate(`/admin/orders?customer=${encodeURIComponent(user.name)}`);
@@ -58,12 +64,20 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
     .join(", ");
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end bg-ink/60 backdrop-blur-sm">
+    <div
+      onClick={handleClose}
+      className={`fixed inset-0 z-[60] flex justify-end ${
+        isClosing ? "backdrop-out" : "backdrop-in"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="user-details-title"
-        className="drawer-in flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50"
+        onClick={(e) => e.stopPropagation()}
+        className={`${
+          isClosing ? "drawer-out" : "drawer-in"
+        } flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50`}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 py-6">
           <div className="min-w-0">
@@ -81,7 +95,7 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
 
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={handleClose}
             aria-label="Close"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-mist transition-colors hover:border-white/25 hover:bg-white/5 hover:text-cream"
           >
@@ -181,7 +195,7 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
         <footer className="flex shrink-0 justify-end border-t border-white/10 bg-ink/40 px-8 py-5">
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={handleClose}
             className="rounded-xl border border-white/15 px-6 py-2.5 text-sm font-medium text-mist transition-all hover:border-cream/40 hover:bg-white/5 hover:text-cream"
           >
             Close

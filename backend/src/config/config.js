@@ -14,12 +14,6 @@ const backendRoot = path.resolve(
 
 const jwtSecret = process.env.JWT_SECRET;
 
-if (!jwtSecret) {
-  throw new Error(
-    "JWT_SECRET is not set. Add it to backend/.env. see .env.example for how to generate one.",
-  );
-}
-
 const config = {
   server: {
     port: Number(process.env.PORT) || 5000,
@@ -35,7 +29,7 @@ const config = {
       ? path.resolve(backendRoot, process.env.UPLOADS_DIR)
       : path.join(backendRoot, "uploads"),
     route: "/clothes",
-    maxFileSize: Number(process.env.UPLOAD_MAX_BYTES) || 5 * 1024 * 1024,
+    maxFileSize: Number(process.env.UPLOAD_MAX_BYTES) || 5,
     allowedTypes: {
       "image/jpeg": ".jpeg",
       "image/png": ".png",

@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { usePDF } from "@react-pdf/renderer";
 import { BRAND_NAME } from "../../config";
 import { formatPrice, formatDate } from "../../utils/format";
+import { toast } from "react-toastify";
 import InvoicePDF from "./InvoicePDF";
 
 const PAYMENT_METHOD = "COD";
@@ -97,12 +98,33 @@ export default function OrderInvoice({ order, onClose }) {
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="invoice-title"
-              className="text-xl font-light tabular-nums text-cream"
-            >
-              #{no}
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2
+                id="invoice-title"
+                className="text-xl font-light tabular-nums text-cream"
+              >
+                #{no}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(no);
+                  toast.success("Invoice number copied!");
+                }}
+                title="Copy invoice number"
+                className="rounded p-1 text-mist/60 hover:bg-white/10 hover:text-cream transition-colors"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="h-4 w-4"
+                >
+                  <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.078a3 3 0 00-3-3H8.5V3.5z" />
+                  <path d="M5.5 4A1.5 1.5 0 004 5.5v11A1.5 1.5 0 005.5 18h6a1.5 1.5 0 001.5-1.5V11a1.5 1.5 0 00-1.5-1.5h-6A1.5 1.5 0 004 11v5.5z" />
+                </svg>
+              </button>
+            </div>
             <span className="rounded-full border border-sand/40 px-2.5 py-0.5 text-[0.6rem] uppercase tracking-[0.15em] text-sand">
               <span
                 aria-hidden="true"
@@ -211,7 +233,7 @@ export default function OrderInvoice({ order, onClose }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-2 text-sm font-light text-cream transition-colors hover:border-cream/40 hover:bg-white/5"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.08] border border-white/20 px-5 py-2 text-sm font-medium text-cream transition-colors hover:border-cream/40 hover:bg-white/15"
           >
             <svg
               aria-hidden="true"

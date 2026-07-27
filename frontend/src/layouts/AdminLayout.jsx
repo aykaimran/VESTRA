@@ -61,7 +61,7 @@ const NAV = [
     ],
   },
   {
-    heading: "Selling",
+    heading: "Sales",
     items: [
       { to: "/admin/orders", label: "Orders", icon: Icon.orders },
       { to: "/admin/discounts", label: "Discounts", icon: Icon.discount },
@@ -91,11 +91,6 @@ function Label({ text, expanded }) {
   );
 }
 
-/**
- * Collapsed there is no room for the words, so the heading becomes a rule: the
- * grouping still reads, and the rail stays 4rem wide. The group keeps its
- * aria-label either way, so the sections are announced in both states.
- */
 function SectionHeading({ text, expanded }) {
   if (!expanded)
     return (
@@ -216,9 +211,7 @@ export default function AdminLayout({ title, subtitle, action, children }) {
           expanded ? "w-56" : "w-16"
         }`}
       >
-        <div
-          className={`flex shrink-0 items-center pb-2 ${expanded ? "gap-2" : "justify-center"}`}
-        >
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center">
           <button
             type="button"
             onClick={toggle}
@@ -230,10 +223,6 @@ export default function AdminLayout({ title, subtitle, action, children }) {
           </button>
         </div>
 
-        {/* Spaced to fit without scrolling at any normal window height, so the
-            hidden scrollbar is not hiding anything. min-h-0 keeps the overflow
-            as a last resort on a very short viewport: the nav scrolls rather
-            than growing past the rail and pushing Logout off the screen. */}
         <nav className="scroll-none flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">
           <SidebarNav expanded={expanded} />
         </nav>

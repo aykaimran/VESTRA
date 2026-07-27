@@ -76,78 +76,7 @@
       500:
         description: Internal server error
 
-/api/admin/variants/{id}/stock:
-  patch:
-    summary: Adjust one variant's stock
-    description: >
-      Send `delta` to change the count relative to whatever it is now (`+10`
-      for a restock, `-2` to write off damage), or `stock` to set an absolute
-      figure. Exactly one of the two is required.
 
-
-      Prefer `delta`. The row is locked for the length of the transaction, so
-      a delta applied against a count an order changed a moment ago still
-      lands on the true figure; an absolute `stock` computed from a page the
-      admin loaded minutes ago would overwrite that sale. Absolute is for
-      stocktake corrections, where overwriting is the point.
-
-
-      A `delta` that would take the count below zero is refused with a 409
-      rather than clamped — silently landing on 0 would look like it worked.
-    tags:
-      - Admin
-    security:
-      - bearerAuth: []
-    parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-        description: The variant's Id
-        example: 1
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              delta:
-                type: integer
-                description: Amount to add; negative to remove. Cannot be zero.
-                example: 10
-              stock:
-                type: integer
-                minimum: 0
-                description: Absolute count to set. Mutually exclusive with delta.
-                example: 42
-    responses:
-      200:
-        description: The variant's new stock
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-                  example: Stock updated
-                variant:
-                  $ref: '#/components/schemas/AdminVariant'
-      400:
-        $ref: '#/components/responses/ValidationError'
-      401:
-        description: No or invalid token
-      403:
-        $ref: '#/components/responses/AdminOnly'
-      404:
-        description: No variant has that id
-      409:
-        description: The delta would take stock below zero
-      500:
-        description: Internal server error
 
 /api/admin/images:
   post:
@@ -220,7 +149,7 @@
     description: >
       For a colourway or size that only appears after the product was
       created. Stock is settable here because the variant is being made — to
-      change it later use PATCH /api/admin/variants/{id}/stock.
+      change it later use PATCH /api/admin/variants/{id}.
 
 
       Size and colour are both optional: a product sold in one form only has

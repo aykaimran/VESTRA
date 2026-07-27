@@ -2,9 +2,6 @@
  * Checkout and order-history controllers.
  * Prices and stock are re-read server-side; every history query is scoped to the
  * signed-in user's id.
- *
- * NOTE: There is no ProductImage table in the seed.js schema.
- * Images are read from ProductVariants.images JSON column.
  */
 
 import {
@@ -16,6 +13,7 @@ import {
   Discounts,
 } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
+import { calculateSaving, isDiscountEligible } from "../services/discountService.js";
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const CANCELLABLE = new Set(["pending", "confirmed", "processing", "shipped"]);
@@ -32,12 +30,12 @@ const HISTORY_INCLUDE = [
       },
     ],
   },
+  {
+    model: Discounts,
+    attributes: ["id", "name", "code", "type", "valueType", "value"],
+  },
 ];
 
-/**
- * Extract the first image URL from a variant's images JSON column.
- * Each element in the array is { imageUrl: string }.
- */
 const primaryImage = (variant) => {
   if (!variant) return null;
   const imgs = variant.images ?? [];
@@ -55,12 +53,14 @@ const toHistoryOrder = (row) => {
     status: order.status,
     placedAt: order.createdAt,
     canCancel: CANCELLABLE.has(order.status),
-    name: order.details?.name ?? "",
-    phone: order.details?.phone ?? "",
+    name: order.name ?? "",
+    phone: order.phone ?? "",
     address: order.address,
     city: order.city,
     state: order.state,
     postalCode: order.postalCode,
+    discountAmount: Number(order.discountAmount || 0),
+    discountCode: order.Discount ? order.Discount.code : null,
     items: (order.OrderItems ?? []).map((item) => ({
       id: item.id,
       productId: item.productId,
@@ -85,7 +85,8 @@ export const getLastOrder = async (req, res) => {
         "city",
         "state",
         "postalCode",
-        "details",
+        "name",
+        "phone",
       ],
     });
 
@@ -94,8 +95,8 @@ export const getLastOrder = async (req, res) => {
     res.json({
       order: {
         orderNo: order.orderNo,
-        name: order.details?.name ?? "",
-        phone: order.details?.phone ?? "",
+        name: order.name ?? "",
+        phone: order.phone ?? "",
         address: order.address,
         city: order.city,
         state: order.state,
@@ -172,29 +173,10 @@ export const createOrder = async (req, res) => {
 
     if (discountId) {
       const discount = await Discounts.findByPk(discountId);
-      if (discount && discount.isActive) {
-        const now = new Date();
-        const startValid =
-          !discount.startAt || new Date(discount.startAt) <= now;
-        const endValid = !discount.endAt || new Date(discount.endAt) >= now;
-        const limitValid =
-          discount.usageLimit === null ||
-          discount.usageCount < discount.usageLimit;
-        const minOrderValid =
-          discount.minOrderAmount === null ||
-          subtotal >= Number(discount.minOrderAmount);
-
-        if (startValid && endValid && limitValid && minOrderValid) {
-          finalDiscountId = discount.id;
-          if (discount.valueType === "percentage") {
-            finalDiscountAmount =
-              Math.round(((subtotal * Number(discount.value)) / 100) * 100) /
-              100;
-          } else {
-            finalDiscountAmount = Math.min(Number(discount.value), subtotal);
-          }
-          await discount.increment("usageCount", { by: 1 });
-        }
+      if (discount && isDiscountEligible(discount, subtotal)) {
+        finalDiscountId = discount.id;
+        finalDiscountAmount = calculateSaving(discount, subtotal);
+        await discount.increment("usageCount", { by: 1 });
       }
     }
 
@@ -212,7 +194,9 @@ export const createOrder = async (req, res) => {
       city,
       state,
       postalCode,
-      details: { name, phone: phone || null },
+      name,
+      phone,
+      details: null,
     });
 
     const orderNumber = `VES-${order.id + 100}`;
@@ -239,6 +223,7 @@ export const createOrder = async (req, res) => {
       city,
       state,
       postalCode,
+      lastOrderDate: new Date(),
     });
 
     res.status(201).json({

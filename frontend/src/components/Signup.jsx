@@ -158,7 +158,6 @@ export default function Signup() {
         </button>
       </form>
 
-      {/* Divider */}
       <div className="my-6 flex items-center gap-4">
         <span className="h-px flex-1 bg-white/10" />
         <span className="text-xs font-light uppercase tracking-wider text-mist">

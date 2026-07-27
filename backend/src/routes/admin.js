@@ -13,7 +13,6 @@ import multer from "multer";
 
 import {
   getStockOverview,
-  updateVariantStock,
   addVariantImage,
   createProduct,
   addProductVariant,
@@ -22,6 +21,8 @@ import {
   getOrders,
   updateOrderStatus,
   getStats,
+  updateProductVariant,
+  deleteProductVariant,
 } from "../controllers/adminController.js";
 import {
   getDiscounts,
@@ -45,10 +46,10 @@ import {
   createProductSchema,
   createVariantSchema,
   updateProductSchema,
-  stockSchema,
   imageSchema,
   orderStatusSchema,
   statsRangeSchema,
+  updateVariantSchema,
 } from "../schema/admin.js";
 import {
   discountIdSchema,
@@ -92,7 +93,8 @@ const upload = multer({
       cb(null, filename); //it means accept the filename and write it to disk; the first argument is an error, which is null here
     },
   }),
-  limits: { fileSize: config.uploads.maxFileSize, files: 1 },
+  
+  limits: { fileSize: config.uploads.maxFileSize * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) =>
     cb(
       config.uploads.allowedTypes[file.mimetype] //mimetype is the content type of the file, like image/jpeg or image/png; if it is in the allowedTypes object then accept it, otherwise reject it with a 400
@@ -111,7 +113,7 @@ const receiveImage = (req, res, next) =>
     if (!error) return next();
 
     const tooBig = error.code === "LIMIT_FILE_SIZE";
-    const limitMb = Math.round(config.uploads.maxFileSize / (1024 * 1024));
+    const limitMb = Math.round(config.uploads.maxFileSize);
 
     res.status(tooBig ? 413 : (error.status ?? 400)).json({
       message: tooBig ? `Image must be under ${limitMb} MB` : error.message,
@@ -132,10 +134,16 @@ const discardOnFailure = (req, res, next) => {
 router.get("/products", getStockOverview);
 
 router.patch(
-  "/variants/:id/stock",
+  "/variants/:id",
   validate(variantIdSchema, "params"),
-  validate(stockSchema),
-  updateVariantStock,
+  validate(updateVariantSchema),
+  updateProductVariant,
+);
+
+router.delete(
+  "/variants/:id",
+  validate(variantIdSchema, "params"),
+  deleteProductVariant,
 );
 
 router.post(

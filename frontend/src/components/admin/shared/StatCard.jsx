@@ -1,6 +1,5 @@
 /**
- * The KPI tile at the top of an admin screen. Lifted out of AdminOrders once
- * the products screen wanted the same treatment, so the two read as one set.
+ * The KPI tile at the top of an admin screen.
  */
 
 export default function StatCard({

@@ -1,7 +1,7 @@
 /**
  * Application route table, split into two trees that do not overlap:
  * CustomerLayout for the shop (navbar + pages) and AdminRoute for the back
- * office (sidebar only). 
+ * office (sidebar only).
  */
 
 import { Routes, Route } from "react-router-dom";
@@ -22,6 +22,7 @@ import AdminOrders from "./components/admin/AdminOrders";
 import AdminDiscounts from "./components/admin/AdminDiscounts";
 import AdminCategories from "./components/admin/AdminCategories";
 import AdminUsers from "./components/admin/AdminUsers";
+import Settings from "./components/Settings";
 
 function NotFoundFallback() {
   return (
@@ -47,6 +48,7 @@ function App() {
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="*" element={<NotFoundFallback />} />
@@ -59,6 +61,7 @@ function App() {
         <Route path="discounts" element={<AdminDiscounts />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="users" element={<AdminUsers />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
   );

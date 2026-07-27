@@ -1,16 +1,13 @@
 /**
  * Admin discount controllers: coupon codes and automatic sales.
  * Also exports `validateDiscount` for the public /api/discounts/validate route.
- *
- * Column names match the seed.js schema (camelCase):
- * valueType, minOrderAmount, usageLimit, usageCount, startAt, endAt, isActive
  */
 
 import { QueryTypes } from "sequelize";
 
 import sequelize from "../config/db.js";
+import { calculateSaving } from "../services/discountService.js";
 
-// All columns are lowercase camelCase matching seed.js exactly
 const DISCOUNT_COLUMNS = `
   id AS id, name, description, type, code,
   valueType, value,
@@ -113,7 +110,6 @@ export const createDiscount = async (req, res) => {
   }
 };
 
-// Maps the JS body key to the real DB column name
 const COLUMN_OF = {
   name: "name",
   description: "description",
@@ -208,12 +204,7 @@ const ELIGIBLE_COND = `${ACTIVE_WINDOW}
   AND (minOrderAmount IS NULL OR minOrderAmount <= :cartTotal)
 `;
 
-const saving = (discount, cartTotal) => {
-  if (discount.valueType === "percentage") {
-    return Math.round(((cartTotal * Number(discount.value)) / 100) * 100) / 100;
-  }
-  return Math.min(Number(discount.value), cartTotal);
-};
+
 
 export const validateDiscount = async (req, res) => {
   const { couponCode, cartTotal } = req.body;
@@ -244,25 +235,22 @@ export const validateDiscount = async (req, res) => {
     ]);
 
     if (couponCode && couponRows.length === 0) {
-      return res
-        .status(404)
-        .json({
-          message:
-            "Coupon is invalid, expired, or does not meet the minimum order amount",
-          discount: null,
-        });
+      return res.status(404).json({
+        message: "Coupon is invalid",
+        discount: null,
+      });
     }
 
     const bestAutomatic =
       automaticRows
         .map((d) => ({
           discount: shape(d),
-          amount: saving(shape(d), cartTotal),
+          amount: calculateSaving(shape(d), cartTotal),
         }))
         .sort((a, b) => b.amount - a.amount)[0] ?? null;
 
     const couponRow = couponRows[0] ? shape(couponRows[0]) : null;
-    const couponAmount = couponRow ? saving(couponRow, cartTotal) : 0;
+    const couponAmount = couponRow ? calculateSaving(couponRow, cartTotal) : 0;
     let winner = null;
     let winnerAmount = 0;
 
@@ -317,7 +305,7 @@ export const getAutomaticDiscount = async (req, res) => {
 
     const discounts = rows.map((d) => {
       const discount = shape(d);
-      const amount = saving(discount, cartTotal);
+      const amount = calculateSaving(discount, cartTotal);
       return { discount, amount };
     });
 

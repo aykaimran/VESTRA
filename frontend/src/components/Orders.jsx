@@ -46,45 +46,14 @@ function ListSkeleton() {
     </div>
   );
 }
-
-function Thumbnails({ items }) {
-  const shown = items.slice(0, THUMBNAIL_LIMIT);
-  const hidden = items.length - shown.length;
-
-  return (
-    <div className="flex items-center gap-3">
-      {shown.map((item) => (
-        <div
-          key={item.id}
-          className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60"
-        >
-          {item.image ? (
-            <img
-              src={item.image}
-              alt=""
-              className="h-full w-full object-cover transition-transform hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-[0.5rem] uppercase tracking-[0.15em] text-mist">
-              No image
-            </div>
-          )}
-        </div>
-      ))}
-      {hidden > 0 && (
-        <span className="text-xs font-light text-mist/60 bg-white/5 px-3 py-1 rounded-full">
-          +{hidden} more
-        </span>
-      )}
-    </div>
-  );
-}
-
 function OrderRow({ order }) {
   const items = countItems(order);
 
   return (
-    <li className="flex flex-wrap items-center gap-4 border-b border-white/10 px-5 py-5 transition-colors last:border-b-0 hover:bg-white/5">
+    <Link
+      to={`/orders/${order.id}`}
+      className="flex flex-wrap items-center gap-4 border-b border-white/10 px-5 py-5 transition-colors last:border-b-0 hover:bg-white/5 cursor-pointer"
+    >
       <div className="min-w-0 flex-1 basis-full sm:basis-auto">
         <div className="flex items-center gap-3">
           <p className="text-sm font-medium text-cream">#{order.orderNo}</p>
@@ -96,8 +65,6 @@ function OrderRow({ order }) {
         </p>
       </div>
 
-      <Thumbnails items={order.items} />
-
       <div className="text-right">
         <p className="text-xs font-light text-mist/70">Total</p>
         <p className="text-sm font-medium tabular-nums text-cream">
@@ -105,10 +72,7 @@ function OrderRow({ order }) {
         </p>
       </div>
 
-      <Link
-        to={`/orders/${order.id}`}
-        className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium text-mist/60 transition-all hover:text-cream cursor-pointer"
-      >
+      <div className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium text-mist/60 transition-all hover:text-cream">
         View details
         <svg
           className="h-3 w-3"
@@ -123,11 +87,10 @@ function OrderRow({ order }) {
             d="M9 5l7 7-7 7"
           />
         </svg>
-      </Link>
-    </li>
+      </div>
+    </Link>
   );
 }
-
 function NoOrders() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">

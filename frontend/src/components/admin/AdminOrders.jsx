@@ -4,24 +4,14 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { fetchOrders, updateOrderStatus } from "../../api/admin";
-import { formatPrice, formatDate } from "../../utils/format";
+import { fetchOrders } from "../../api/admin";
+import { formatPrice, formatDate, formatPlainPrice } from "../../utils/format";
 import { toast } from "react-toastify";
 import { IN_PROGRESS, STATUS_STYLES } from "../OrderStatus";
 import AdminLayout from "../../layouts/AdminLayout";
 import OrderInvoice from "./OrderInvoice";
-import StatCard from "./StatCard";
+import StatCard from "./shared/StatCard";
 import { useQueryState } from "../../utils/useQueryState";
-
-const STATUSES = [
-  "pending",
-  "confirmed",
-  "processing",
-  "shipped",
-  "delivered",
-  "cancelled",
-  "refunded",
-];
 
 const TABS = [
   { key: "all", label: "All", dot: "#e9e4da", matches: () => true },
@@ -56,53 +46,24 @@ const STAT_ICON = {
 const GRID =
   "grid grid-cols-[2rem_minmax(0,1.3fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_5rem_7rem_9rem] items-center gap-3";
 
-function StatusSelect({ order, saving, onChange }) {
-  const tone = STATUS_STYLES[order.status] ?? "border-white/15 text-mist";
-
+function StatusPill({ status }) {
+  const tone = STATUS_STYLES[status] ?? "border-white/15 text-mist";
   return (
-    <div
-      className={`relative inline-flex items-center rounded-full border transition-opacity ${tone} ${
-        saving ? "opacity-50" : ""
-      }`}
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.15em] ${tone}`}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 h-1.5 w-1.5 rounded-full bg-current"
+        className="h-1.5 w-1.5 rounded-full bg-current"
       />
-      <label className="sr-only" htmlFor={`status-${order.id}`}>
-        Status of {order.orderNo}
-      </label>
-      <select
-        id={`status-${order.id}`}
-        value={order.status}
-        disabled={saving}
-        onChange={(e) => onChange(e.target.value)}
-        className="cursor-pointer appearance-none bg-transparent py-1 pl-7 pr-7 text-[0.6rem] uppercase tracking-[0.15em] text-inherit focus:outline-none focus-visible:ring-1 focus-visible:ring-current disabled:cursor-not-allowed"
-      >
-        {STATUSES.map((status) => (
-          <option
-            key={status}
-            value={status}
-            className="bg-ink normal-case tracking-normal text-cream"
-          >
-            {status}
-          </option>
-        ))}
-      </select>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 12 12"
-        className="pointer-events-none absolute right-2.5 h-2.5 w-2.5 fill-none stroke-current stroke-[1.5]"
-      >
-        <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
-      </svg>
-    </div>
+      {status}
+    </span>
   );
 }
 
 const HIGHLIGHT_MS = 3000; // 3 seconds of blue ring after deep-linking to an order
 
-const PAYMENT_LINE = "Cash on delivery";
+const PAYMENT_LINE = "COD";
 const SHIPPING_LINE = "Standard · 2–3 days";
 
 const PANEL_LABEL =
@@ -114,26 +75,9 @@ function OrderRow({
   expanded,
   highlighted,
   onToggle,
-  onStatusChange,
   onViewInvoice,
+  onPreviewImage,
 }) {
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const change = async (status) => {
-    setSaving(true);
-    setError("");
-    try {
-      const updated = await updateOrderStatus(order.id, status);
-      onStatusChange(updated);
-      toast.success(`${order.orderNo} is now ${updated.status}.`);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <li
       id={`order-${order.id}`}
@@ -144,11 +88,15 @@ function OrderRow({
       }`}
     >
       <div
-        className={`${GRID} px-3 py-3 transition-colors hover:bg-white/[0.03]`}
+        className={`${GRID} px-3 py-3 transition-colors hover:bg-white/[0.03] cursor-pointer`}
+        onClick={onToggle}
       >
         <button
           type="button"
-          onClick={onToggle}
+          onClick={(e) => {
+            e.stopPropagation(); // Prevent double triggering
+            onToggle();
+          }}
           aria-expanded={expanded}
           aria-label={
             expanded ? `Collapse ${order.orderNo}` : `Expand ${order.orderNo}`
@@ -163,12 +111,34 @@ function OrderRow({
         </button>
 
         <div className="min-w-0">
-          <p
-            className="truncate text-sm font-light text-cream"
-            title={order.orderNo}
-          >
-            {order.orderNo}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p
+              className="truncate text-sm font-light text-cream font-mono"
+              title={order.orderNo}
+            >
+              {order.orderNo}
+            </p>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigator.clipboard.writeText(order.orderNo);
+                toast.success(`Order number ${order.orderNo} copied!`);
+              }}
+              title="Copy order number"
+              className="rounded p-0.5 text-mist/40 hover:bg-white/10 hover:text-cream transition-colors"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="h-3.5 w-3.5"
+              >
+                <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.078a3 3 0 00-3-3H8.5V3.5z" />
+                <path d="M5.5 4A1.5 1.5 0 004 5.5v11A1.5 1.5 0 005.5 18h6a1.5 1.5 0 001.5-1.5V11a1.5 1.5 0 00-1.5-1.5h-6A1.5 1.5 0 004 11v5.5z" />
+              </svg>
+            </button>
+          </div>
           <p className="mt-0.5 text-xs font-light text-mist/50">
             {formatDate(order.placedAt)}
           </p>
@@ -197,26 +167,21 @@ function OrderRow({
         </p>
 
         <p className="text-center text-xs font-light text-mist/60 tabular-nums">
-          {order.unitCount} item{order.unitCount === 1 ? "" : "s"}
+          {order.unitCount}
         </p>
 
-        <p className="text-right text-sm font-light tabular-nums text-cream">
-          {formatPrice(order.total)}
+        <p className="text-center text-sm font-light tabular-nums text-cream">
+          {formatPlainPrice(order.total)}
         </p>
 
         <div className="flex justify-center">
-          <StatusSelect order={order} saving={saving} onChange={change} />
+          <StatusPill status={order.status} />
         </div>
       </div>
 
-      {error && (
-        <p role="alert" className="px-3 pb-2 text-xs font-light text-red-400">
-          {error}
-        </p>
-      )}
-
       {expanded && (
         <div className="grid gap-10 border-t border-white/5 bg-ink/30 px-3 py-5 pl-11 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          {" "}
           <div>
             <p className={PANEL_LABEL}>Items ({order.items.length})</p>
             <ul>
@@ -229,7 +194,8 @@ function OrderRow({
                     <img
                       src={item.image}
                       alt=""
-                      className="h-12 w-10 shrink-0 rounded object-cover"
+                      onClick={() => onPreviewImage(item.image)}
+                      className="h-12 w-10 shrink-0 rounded object-cover cursor-pointer hover:opacity-80 transition-opacity"
                     />
                   ) : (
                     <div className="h-12 w-10 shrink-0 rounded bg-white/5" />
@@ -253,7 +219,6 @@ function OrderRow({
               ))}
             </ul>
           </div>
-
           <div>
             <p className={PANEL_LABEL}>Order details</p>
 
@@ -317,6 +282,7 @@ export default function AdminOrders() {
   const [expanded, setExpanded] = useState(() => new Set());
   const [highlighted, setHighlighted] = useState(null);
   const [invoiceId, setInvoiceId] = useState(null);
+  const [previewImage, setPreviewImage] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const focused = useRef(null);
 
@@ -339,15 +305,12 @@ export default function AdminOrders() {
     };
   }, []);
 
-  // The users screen links here with ?customer=<name> instead of filtering
-  // orders itself. Dropping the name into the search box reuses the filtering
-  // that is already here, and leaves the admin free to edit or clear it.
   useEffect(() => {
     const customer = searchParams.get("customer");
     if (!customer) return;
 
     setSearch(customer);
-    setTab("all"); 
+    setTab("all");
     setSearchParams({}, { replace: true }); //keep the deep link out of the history
   }, [searchParams, setSearchParams]);
 
@@ -376,6 +339,21 @@ export default function AdminOrders() {
     const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS); //start timer when highlight change and set it null when it ends
     return () => clearTimeout(timer);
   }, [highlighted]);
+
+  useEffect(() => {
+    if (invoiceId) {
+      document.body.style.overflow = "hidden";
+      document.body.style.paddingRight = "0px";
+    } else {
+      document.body.style.overflow = "";
+      document.body.style.paddingRight = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+      document.body.style.paddingRight = "";
+    };
+  }, [invoiceId]);
 
   const toggle = (id) =>
     setExpanded((prev) => {
@@ -406,7 +384,7 @@ export default function AdminOrders() {
   const invoiced = orders.find((o) => o.id === invoiceId) ?? null;
 
   const shown = useMemo(() => {
-    //without usememo is runs on every rerender
+    //without usememo it runs on every rerender
     const needle = search.trim().toLowerCase();
     return orders.filter(
       (o) =>
@@ -414,7 +392,6 @@ export default function AdminOrders() {
         (!needle ||
           o.orderNo.toLowerCase().includes(needle) ||
           o.customerName.toLowerCase().includes(needle) ||
-          (o.accountName ?? "").toLowerCase().includes(needle) ||
           o.customerEmail.toLowerCase().includes(needle)),
     );
   }, [orders, active, search]);
@@ -454,7 +431,7 @@ export default function AdminOrders() {
             <StatCard
               label="In progress"
               value={orders.filter((o) => IN_PROGRESS.has(o.status)).length}
-              hint="Awaiting delivery"
+              hint="Orders not delivered yet"
               accent="#c98500"
               icon={STAT_ICON.progress}
             />
@@ -537,7 +514,7 @@ export default function AdminOrders() {
               <span>Customer</span>
               <span>Ships to</span>
               <span className="text-center">Items</span>
-              <span className="text-right">Total</span>
+              <span className="text-center">Total (RS)</span>
               <span className="text-center">Status</span>
             </div>
 
@@ -558,6 +535,7 @@ export default function AdminOrders() {
                     onToggle={() => toggle(order.id)}
                     onStatusChange={applyStatus}
                     onViewInvoice={() => setInvoiceId(order.id)}
+                    onPreviewImage={setPreviewImage}
                   />
                 ))}
               </ul>
@@ -568,6 +546,19 @@ export default function AdminOrders() {
 
       {invoiced && (
         <OrderInvoice order={invoiced} onClose={() => setInvoiceId(null)} />
+      )}
+
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+        >
+          <img
+            src={previewImage}
+            alt="Preview"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
+          />
+        </div>
       )}
     </AdminLayout>
   );

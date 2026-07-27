@@ -3,9 +3,17 @@
  * Variants drive the page: add to cart adds the selected variant, not the product.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Heart, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Heart,
+  ChevronLeft,
+  ChevronRight,
+  Scissors,
+  Shirt,
+  PenLine,
+  Feather,
+} from "lucide-react";
 import { getProduct } from "../api/products";
 import { useCart } from "../context/CartContext";
 import { toast } from "react-toastify";
@@ -23,8 +31,6 @@ const sizeRank = (size) => {
   return index === -1 ? SIZE_ORDER.length : index;
 };
 
-// Best-effort swatch colour for the little dot next to each colour name.
-// Falls back to a neutral tone when the colour name isn't recognised.
 const SWATCH_HEX = {
   ivory: "#F4EFE4",
   sand: "#C9AE8C",
@@ -43,16 +49,38 @@ const SWATCH_HEX = {
 const swatchColour = (colour = "") =>
   SWATCH_HEX[colour.trim().toLowerCase()] ?? "#A8A29A";
 
+const TAG_ICONS = {
+  muslin: Shirt,
+  unstitched: PenLine,
+  floral: Feather,
+  cotton: Shirt,
+  silk: Shirt,
+  premium: Feather,
+  trending: Feather,
+  arrival: Feather,
+  luxe: Feather,
+  limited: Feather,
+  summer: Feather,
+};
+
+const getTagIcon = (label = "") => {
+  const clean = label.trim().toLowerCase();
+  for (const [key, icon] of Object.entries(TAG_ICONS)) {
+    if (clean.includes(key)) return icon;
+  }
+  return Shirt;
+};
+
 function PageSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
-      <div className="mx-auto aspect-[3/4] w-full max-w-sm rounded-xl border border-white/10 bg-stone/60" />
-      <div className="space-y-3 pt-1">
+    <div className="grid gap-4 lg:grid-cols-2 lg:gap-8">
+      <div className="mx-auto aspect-[3/4] w-full max-w-xs rounded-xl border border-white/10 bg-stone/60" />
+      <div className="space-y-2.5 pt-1">
         <div className="h-2 w-1/4 rounded bg-stone/80" />
-        <div className="h-6 w-3/4 rounded bg-stone/80" />
-        <div className="h-4 w-1/3 rounded bg-stone/80" />
-        <div className="h-16 w-full rounded bg-stone/80" />
-        <div className="h-10 w-1/2 rounded bg-stone/80" />
+        <div className="h-5 w-3/4 rounded bg-stone/80" />
+        <div className="h-3 w-1/3 rounded bg-stone/80" />
+        <div className="h-12 w-full rounded bg-stone/80" />
+        <div className="h-8 w-1/2 rounded bg-stone/80" />
       </div>
     </div>
   );
@@ -67,6 +95,17 @@ export default function ProductDetail() {
   const [imageIndex, setImageIndex] = useState(0);
 
   useScrollMemory(!status.loading);
+  useLayoutEffect(() => {
+    const { documentElement: html, body } = document;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -123,18 +162,28 @@ export default function ProductDetail() {
     items.find((line) => line.variantId === selected?.id)?.quantity ?? 0;
   const maxedOut = Boolean(selected) && !soldOut && inCart >= selected.stock;
 
-  const showPrevImage = () =>
-    setImageIndex((index) => (index - 1 + images.length) % images.length);
-  const showNextImage = () =>
-    setImageIndex((index) => (index + 1) % images.length);
+  useEffect(() => {
+    images.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, [images]);
 
+  const showNextImage = () => {
+    if (images.length <= 1) return;
+    setImageIndex((imageIndex + 1) % images.length);
+  };
+
+  const showPrevImage = () => {
+    if (images.length <= 1) return;
+    setImageIndex((imageIndex - 1 + images.length) % images.length);
+  };
   const handleAddToCart = () => {
     if (!selected || soldOut || maxedOut) return;
     addItem(product, selected);
     const variantLabel = [selected.colour, selected.size]
       .filter(Boolean)
       .join(", ");
-  
 
     toast.success(
       <div>
@@ -148,13 +197,16 @@ export default function ProductDetail() {
       </div>,
     );
   };
-
+  const handleDotClick = (index) => {
+    if (index === imageIndex) return;
+    setImageIndex(index);
+  };
   return (
-    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 lg:pt-16 pb-4 sm:pb-6 min-h-screen overflow-x-hidden">
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 lg:pt-16 pb-4 sm:pb-6 overflow-x-hidden">
       <Link
         to="/"
         state={{ restoreScroll: true }}
-        className="inline-block text-[0.65rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream mb-4"
+        className="inline-block text-[0.6rem] uppercase tracking-[0.2em] text-mist transition-colors hover:text-cream mb-3"
       >
         ← Back to the collection
       </Link>
@@ -171,36 +223,38 @@ export default function ProductDetail() {
       )}
 
       {!status.loading && !status.error && product && (
-        <div className="grid gap-2 sm:gap-3 lg:grid-cols-2 lg:gap-4 items-start">
+        <div className="grid gap-2 sm:gap-3 lg:grid-cols-2 lg:gap-6 items-start">
           {/* Image Gallery */}
-          <div className="mx-auto w-full max-w-[340px] sm:max-w-[380px] lg:max-w-[400px]">
-            <div className="relative aspect-[3/4] max-h-[70vh] overflow-hidden rounded-xl border border-white/10 bg-stone/60">
+          <div className="ml-auto mr-4 sm:mx-auto w-full max-w-[320px] sm:max-w-[360px] lg:max-w-[400px] lg:mx-0">
+            <div className="relative aspect-[3/4] max-h-[64vh] overflow-hidden rounded-xl border border-white/10 bg-stone/60">
               {product.isNew && (
-                <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-cream backdrop-blur-sm">
+                <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-3 py-1 text-[0.55rem] uppercase tracking-[0.2em] text-cream backdrop-blur-sm">
                   New in
                 </span>
               )}
 
               {images.length > 1 && (
-                <span className="absolute right-3 top-3 rounded-full bg-ink/80 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand backdrop-blur-sm">
+                <span className="absolute right-3 top-3 rounded-full bg-ink/80 px-3 py-1 text-[0.55rem] uppercase tracking-[0.2em] text-sand backdrop-blur-sm">
                   {imageIndex + 1} / {images.length}
                 </span>
               )}
 
-              {activeImage ? (
-                <img
-                  src={activeImage}
-                  alt={product.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-[0.65rem] uppercase tracking-[0.2em] text-mist">
-                  No image
-                </div>
-              )}
+              <div className="relative h-full w-full">
+                {activeImage ? (
+                  <img
+                    src={activeImage}
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-[0.6rem] uppercase tracking-[0.2em] text-mist">
+                    No image
+                  </div>
+                )}
+              </div>
 
               {soldOut && (
-                <span className="absolute left-3 bottom-3 rounded-full bg-ink/80 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand backdrop-blur-sm">
+                <span className="absolute left-3 bottom-3 rounded-full bg-ink/80 px-3 py-1 text-[0.55rem] uppercase tracking-[0.2em] text-sand backdrop-blur-sm">
                   Sold out
                 </span>
               )}
@@ -228,12 +282,12 @@ export default function ProductDetail() {
             </div>
 
             {images.length > 1 && (
-              <div className="mt-3 flex items-center justify-center gap-2 w-full">
+              <div className="mt-2 flex items-center justify-center gap-2 w-full">
                 {images.map((src, index) => (
                   <button
                     key={src}
                     type="button"
-                    onClick={() => setImageIndex(index)}
+                    onClick={() => handleDotClick(index)}
                     aria-label={`View image ${index + 1} of ${images.length}`}
                     aria-current={index === imageIndex}
                     className={`h-1.5 rounded-full transition-all ${
@@ -248,33 +302,60 @@ export default function ProductDetail() {
           </div>
 
           {/* Product Details */}
-          <div className="flex flex-col space-y-2.5">
+          <div className="flex flex-col space-y-2">
             <div>
-              <p className="text-[0.65rem] uppercase tracking-[0.2em] text-mist">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/30 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand">
+                <Scissors className="h-3 w-3" />
                 {product.category || "Uncategorized"}
-              </p>
-              <h1 className="mt-1.5 font-sans text-2xl sm:text-3xl font-extralight leading-tight tracking-tight text-cream">
+              </span>
+              <h1 className="mt-1.5 font-sans text-xl sm:text-2xl font-extralight leading-tight tracking-tight text-cream">
                 {product.name}
               </h1>
-              <p className="mt-1.5 text-lg sm:text-xl font-light tracking-wide text-sand">
-                {formatPrice(product.price ?? 0)}
+              <p className="mt-1 text-base sm:text-lg font-light tracking-wide text-sand">
+                {formatPrice(product.price ?? 0)}{" "}
+                <span className="text-xs font-light text-mist/70">
+                  incl. all taxes
+                </span>
               </p>
             </div>
 
             {product.description && (
-              <p className="text-sm font-light leading-relaxed text-mist max-w-sm">
+              <p className="text-xs sm:text-sm font-light leading-relaxed text-mist max-w-sm">
                 {product.description}
               </p>
             )}
 
+            {product.details?.tags &&
+              Array.isArray(product.details.tags) &&
+              product.details.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {product.details.tags.map((label) => {
+                    const Icon = getTagIcon(label);
+                    return (
+                      <span
+                        key={label}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 text-xs font-light text-mist"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-sand" />
+                        {label}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
             {colours.length > 0 && (
               <fieldset>
-                <legend className="text-[0.65rem] uppercase tracking-[0.2em] text-mist">
-                  Colour
+                <div className="flex items-baseline justify-between">
+                  <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
+                    Colour
+                  </legend>
                   {selected?.colour ? (
-                    <span className="ml-1.5 text-cream">{selected.colour}</span>
+                    <span className="text-[0.6rem] uppercase tracking-[0.2em] text-cream">
+                      {selected.colour}
+                    </span>
                   ) : null}
-                </legend>
+                </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {colours.map((colour) => (
                     <button
@@ -282,14 +363,14 @@ export default function ProductDetail() {
                       type="button"
                       onClick={() => selectColour(colour)}
                       aria-pressed={selected?.colour === colour}
-                      className={`flex items-center gap-2 rounded-full border px-3 py-1.5 sm:px-4 sm:py-2 text-sm font-light transition-colors ${
+                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-light transition-colors ${
                         selected?.colour === colour
                           ? "border-cream text-cream"
                           : "border-white/15 text-sand hover:border-cream/60"
                       }`}
                     >
                       <span
-                        className="h-3.5 w-3.5 rounded-full border border-white/20"
+                        className="h-3 w-3 rounded-full border border-white/20"
                         style={{ backgroundColor: swatchColour(colour) }}
                       />
                       {colour}
@@ -301,7 +382,7 @@ export default function ProductDetail() {
 
             {sizes.length > 0 && (
               <fieldset>
-                <legend className="text-[0.65rem] uppercase tracking-[0.2em] text-mist">
+                <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
                   Size
                 </legend>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -321,7 +402,7 @@ export default function ProductDetail() {
                             ? undefined
                             : `Not available in ${selected?.colour}`
                         }
-                        className={`rounded-full border px-3 py-1.5 sm:px-4 sm:py-2 text-sm font-light transition-colors ${
+                        className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border text-xs sm:text-sm font-light transition-colors ${
                           !match
                             ? "cursor-not-allowed border-white/10 text-mist/40 line-through"
                             : isSelected
@@ -338,10 +419,10 @@ export default function ProductDetail() {
             )}
 
             {selected && (
-              <div className="flex h-5 items-center gap-2">
-                {(soldOut ||
-                  maxedOut ||
-                  selected.stock <= LOW_STOCK_THRESHOLD) && (
+              <div className="flex h-4 items-center gap-2">
+                {soldOut ||
+                maxedOut ||
+                selected.stock <= LOW_STOCK_THRESHOLD ? (
                   <>
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
@@ -350,29 +431,31 @@ export default function ProductDetail() {
                     />
 
                     {soldOut ? (
-                      <p className="text-sm font-medium text-red-400">
+                      <p className="text-xs sm:text-sm font-medium text-red-400">
                         Sold out
                       </p>
                     ) : maxedOut ? (
-                      <p className="text-sm font-medium text-red-400">
+                      <p className="text-xs sm:text-sm font-medium text-red-400">
                         All items are in your cart
                       </p>
                     ) : (
-                      <p className="text-sm font-light text-mist">
+                      <p className="text-xs sm:text-sm font-light text-mist">
                         Only {selected.stock} left
                       </p>
                     )}
                   </>
+                ) : (
+                  <></>
                 )}
               </div>
             )}
-            {/* BUTTONS - FULL WIDTH with w-full */}
+
             {selected && inCart > 0 ? (
-              <div className="flex w-full items-center gap-2.5">
+              <div className="flex w-full items-center gap-2">
                 <button
                   type="button"
                   onClick={() => removeItem(selected.id)}
-                  className="flex-1 rounded-full border border-red-400/30 bg-transparent py-3 text-sm font-medium tracking-wide text-red-400 transition-colors hover:bg-red-400/10"
+                  className="flex-1 rounded-full border border-red-400/30 bg-transparent py-2.5 text-xs sm:text-sm font-medium tracking-wide text-red-400 transition-colors hover:bg-red-400/10"
                 >
                   Remove from cart
                 </button>
@@ -380,7 +463,7 @@ export default function ProductDetail() {
                   type="button"
                   onClick={handleAddToCart}
                   disabled={soldOut || maxedOut}
-                  className="flex-1 rounded-full bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-stone disabled:text-mist"
+                  className="flex-1 rounded-full bg-cream py-2.5 text-xs sm:text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-stone disabled:text-mist"
                 >
                   {maxedOut ? "Max reached" : "Add more"}
                 </button>
@@ -389,18 +472,18 @@ export default function ProductDetail() {
                   disabled
                   aria-label="Wishlist (coming soon)"
                   title="Wishlist coming soon"
-                  className="flex h-11 w-11 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/15 text-mist/40"
+                  className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/15 text-mist/40"
                 >
                   <Heart className="h-4 w-4" />
                 </button>
               </div>
             ) : (
-              <div className="flex w-full items-center gap-2.5">
+              <div className="flex w-full items-center gap-2">
                 <button
                   type="button"
                   onClick={handleAddToCart}
                   disabled={!selected || soldOut}
-                  className="flex-[3] rounded-full bg-cream py-3 text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-stone disabled:text-mist"
+                  className="flex-[3] rounded-full bg-cream py-2.5 text-xs sm:text-sm font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-stone disabled:text-mist"
                 >
                   Add to cart
                 </button>
@@ -409,7 +492,7 @@ export default function ProductDetail() {
                   disabled
                   aria-label="Wishlist (coming soon)"
                   title="Wishlist coming soon"
-                  className="flex h-11 w-11 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/15 text-mist/40"
+                  className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/15 text-mist/40"
                 >
                   <Heart className="h-4 w-4" />
                 </button>

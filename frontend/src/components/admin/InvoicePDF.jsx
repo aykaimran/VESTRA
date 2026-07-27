@@ -7,11 +7,11 @@ import { formatPrice, formatDate } from "../../utils/format";
 
 const styles = StyleSheet.create({
   page: { padding: 48, fontSize: 10, color: "#2a2a2e" },
-  brand: { fontSize: 16, letterSpacing: 6, color: "#0a0a0b" },
-  rule: { borderBottomWidth: 1, borderBottomColor: "#e2e0da", marginTop: 16 },
+  brand: { fontSize: 16, letterSpacing: 6, color: "#c98500" },
+  rule: { borderBottomWidth: 1, borderBottomColor: "#c98500", marginTop: 16 },
   label: { fontSize: 7, letterSpacing: 1.5, color: "#8a8a92" },
   spread: { flexDirection: "row", justifyContent: "space-between" },
-  invoiceNo: { fontSize: 18, color: "#0a0a0b", marginTop: 4 },
+  invoiceNo: { fontSize: 18, color: "#c98500", marginTop: 4 },
   orderNo: { color: "#8a8a92", marginTop: 2 },
   panel: {
     marginTop: 24,
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#e2e0da",
   },
-  grand: { fontSize: 18, color: "#0a0a0b" },
+  grand: { fontSize: 18, color: "#c98500" },
 
   footer: {
     position: "absolute",
@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
     color: "#a0a0a8",
     textAlign: "center",
   },
+  green: { color: "#10b981" },
 });
 
 //document is the full page
@@ -152,8 +153,10 @@ export default function InvoicePDF({
             <Text>{formatPrice(subtotal)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text style={styles.muted}>Shipping · Free</Text>
-            <Text>{formatPrice(0)}</Text>
+            <Text style={styles.muted}>
+              Shipping <Text style={styles.green}>· Free</Text>
+            </Text>
+            <Text style={styles.green}>{formatPrice(0)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.muted}>Tax (5%)</Text>

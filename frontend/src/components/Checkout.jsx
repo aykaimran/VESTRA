@@ -90,33 +90,39 @@ function SectionHeading({ step, children }) {
   );
 }
 
-function LastOrderBanner({ order }) {
+function LastOrderBanner({ order, onUsePrevious, onUseDifferent }) {
   const who = [order.name, order.phone].filter(Boolean).join(" · ");
 
   return (
-    <div className="mb-5 rounded-xl border border-amber-300/20 bg-amber-300/[0.04] px-5 py-4">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-amber-300/80">
-        <svg
-          className="h-3.5 w-3.5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        Saved from your last order · #{order.orderNo}
+    <div className="mb-6">
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl shadow-ink/20">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/80">
+          Saved from your last order · #{order.orderNo}
+        </div>
+        {who && <p className="mt-3 text-lg font-medium text-cream">{who}</p>}
+        <p className="mt-1.5 text-sm font-light leading-relaxed text-mist/70">
+          {order.address}
+          <br />
+          {order.city}, {order.state} {order.postalCode}
+        </p>
       </div>
-      {who && <p className="mt-2 text-sm font-medium text-cream">{who}</p>}
-      <p className="mt-0.5 text-sm font-light leading-relaxed text-mist/70">
-        {order.address}
-        <br />
-        {order.city}, {order.state} {order.postalCode}
-      </p>
+      
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={onUsePrevious}
+          className="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-cream transition-all hover:bg-white/10 hover:border-white/30 active:scale-95 cursor-pointer"
+        >
+          Ship here
+        </button>
+        <button
+          type="button"
+          onClick={onUseDifferent}
+          className="rounded-full bg-cream px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink transition-all hover:bg-sand active:scale-95 cursor-pointer"
+        >
+          Use a different address
+        </button>
+      </div>
     </div>
   );
 }
@@ -216,7 +222,7 @@ function OrderSummary({ items, subtotal, discountAmount }) {
       <dl className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm font-light">
         <div className="flex justify-between">
           <dt className="text-mist/60">Payment</dt>
-          <dd className="text-mist/80">Cash on delivery</dd>
+          <dd className="text-mist/80">COD</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-mist/60">Subtotal</dt>
@@ -265,29 +271,25 @@ function OrderSummary({ items, subtotal, discountAmount }) {
           {formatPrice(total)}
         </span>
       </div>
-    </div>
-  );
-}
 
-function DeliveryEstimate() {
-  return (
-    <div className="mt-5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-      <svg
-        className="h-4 w-4 text-mist/50"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M3 16V6a1 1 0 011-1h10a1 1 0 011 1v10m-12 0a2 2 0 104 0m-4 0a2 2 0 004 0m8 0a2 2 0 104 0m-4 0a2 2 0 004 0m-8 0h8m0-10h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 01.293.707V16"
-        />
-      </svg>
-      <span className="text-xs font-light text-mist/70">
-        Arrives in 2–3 working days
-      </span>
+      <div className="mt-5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+        <svg
+          className="h-4 w-4 text-mist/50"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M3 16V6a1 1 0 011-1h10a1 1 0 011 1v10m-12 0a2 2 0 104 0m-4 0a2 2 0 004 0m8 0a2 2 0 104 0m-4 0a2 2 0 004 0m-8 0h8m0-10h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 01.293.707V16"
+          />
+        </svg>
+        <span className="text-xs font-light text-mist/70">
+          Arrives in 2–3 working days
+        </span>
+      </div>
     </div>
   );
 }
@@ -427,7 +429,6 @@ export function Confirmation({ order }) {
         <div className="flex items-start justify-between gap-4 border-t border-white/10 px-6 py-4">
           <span className="font-light text-mist/60">Delivering to</span>
           <div className="text-right">
-            <p className="font-medium text-cream">{order.deliveryName}</p>
             <p className="mt-0.5 font-light text-mist/60">
               {order.deliveryAddress}
             </p>
@@ -437,7 +438,7 @@ export function Confirmation({ order }) {
         <div className="flex items-center justify-between gap-4 border-t border-white/10 px-6 py-4">
           <div className="flex items-center gap-2">
             <span className="font-light text-mist/60">Pay on delivery</span>
-            <span className="rounded-full border border-sand/30 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-sand">
+            <span className="rounded-full border border-sand/30 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-sand text-center">
               Cash
             </span>
           </div>
@@ -447,7 +448,6 @@ export function Confirmation({ order }) {
         </div>
       </div>
 
-      {/* What happens next */}
       <div className="mt-6 w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-left">
         <p className="text-xs font-medium uppercase tracking-[0.15em] text-mist/40">
           What happens next
@@ -701,11 +701,6 @@ export default function Checkout() {
 
       if (found) {
         setLastOrder(found);
-        const currentValues = values;
-        const isEmpty = Object.values(currentValues).every((v) => v === "");
-        if (isEmpty) {
-          setValues(lastOrderValues(found));
-        }
       } else {
         const currentValues = values;
         const isEmpty = Object.values(currentValues).every((v) => v === "");
@@ -719,6 +714,18 @@ export default function Checkout() {
       cancelled = true;
     };
   }, []);
+
+  const handleUsePrevious = () => {
+    if (lastOrder) {
+      setValues(lastOrderValues(lastOrder));
+      setErrors({});
+    }
+  };
+
+  const handleUseDifferent = () => {
+    setValues(EMPTY_VALUES);
+    setErrors({});
+  };
 
   useEffect(() => {
     if (!user?.Id) return;
@@ -826,7 +833,13 @@ export default function Checkout() {
             <div className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl shadow-ink/20">
               <SectionHeading step={1}>Deliver to</SectionHeading>
 
-              {lastOrder && <LastOrderBanner order={lastOrder} />}
+              {lastOrder && (
+                <LastOrderBanner
+                  order={lastOrder}
+                  onUsePrevious={handleUsePrevious}
+                  onUseDifferent={handleUseDifferent}
+                />
+              )}
 
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
                 <TextField
@@ -948,7 +961,6 @@ export default function Checkout() {
                 subtotal={subtotal}
                 discountAmount={discountAmount}
               />
-              <DeliveryEstimate />
 
               <button
                 type="submit"

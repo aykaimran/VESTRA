@@ -7,15 +7,12 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { fetchUsers, setUserBlocked } from "../../api/admin";
 import { useQueryState } from "../../utils/useQueryState";
-import { formatCount, formatPrice } from "../../utils/format";
+import { formatCount, formatPlainPrice, formatPrice } from "../../utils/format";
 import AdminLayout from "../../layouts/AdminLayout";
-import StatCard from "./StatCard";
+import StatCard from "./shared/StatCard";
 import UserDetails from "./UserDetails";
-import Toggle from "./Toggle";
-
-const GRID =
-  "grid grid-cols-[minmax(0,2.5fr)_6rem_5.5rem_8rem_7rem_5rem] items-center gap-3";
-
+import Toggle from "./shared/Toggle";
+import { useAuth } from "../../context/AuthContext";
 const STAT_ICON = {
   users:
     "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z",
@@ -41,7 +38,10 @@ function Pill({ tone, children, dot }) {
   );
 }
 
-function UserRow({ user, onOpen, onToggle }) {
+function UserRow({ user, onOpen, onToggle, currentUserId }) {
+  const isAdmin = user.role === "admin";
+  const isSelf = user.id === currentUserId;
+
   return (
     <li className="border-b border-white/5 last:border-b-0">
       <div
@@ -55,15 +55,22 @@ function UserRow({ user, onOpen, onToggle }) {
           }
         }}
         aria-label={`View ${user.name}`}
-        className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
+        className="group flex cursor-pointer items-center gap-6 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
       >
-        <div className="min-w-0">
-          <p
-            className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
-            title={user.name}
-          >
-            {user.name}
-          </p>
+        <div className="w-48 min-w-0 shrink-0">
+          <div className="flex items-center gap-2">
+            <p
+              className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
+              title={user.name}
+            >
+              {user.name}
+            </p>
+            {isSelf && (
+              <span className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.08em] text-emerald-300">
+                Self
+              </span>
+            )}
+          </div>
           <p
             className="mt-0.5 truncate text-xs font-light text-mist/50"
             title={user.email}
@@ -71,31 +78,37 @@ function UserRow({ user, onOpen, onToggle }) {
             {user.email}
           </p>
         </div>
-
-        <div>
+        <div className="flex w-24 shrink-0 justify-center">
           <Pill
             tone={
               user.role === "admin"
                 ? "border-violet-400/30 bg-violet-400/10 text-violet-300"
-                : "border-white/15 bg-white/5 text-mist/70"
+                : "border-blue-400/30 bg-blue-400/10 text-blue-300"
             }
           >
             {user.role === "admin" ? "Admin" : "Customer"}
           </Pill>
         </div>
 
-        <p className="text-sm font-light tabular-nums text-cream">
-          {formatCount(user.orderCount)}
+        <p className="w-20 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+          {isAdmin ? "—" : formatCount(user.orderCount)}
         </p>
 
-        <p
-          className="truncate text-xs font-light tabular-nums text-mist/60"
-          title={formatPrice(user.totalSpend)}
-        >
-          {formatPrice(user.totalSpend)}
+        <p className="w-28 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+          {isAdmin ? "—" : formatPlainPrice(user.totalSpend)}
         </p>
 
-        <div>
+        <p className="w-28 shrink-0 text-center text-xs font-light tabular-nums text-cream">
+          {isAdmin || !user.lastOrderDate
+            ? "—"
+            : new Date(user.lastOrderDate).toLocaleDateString(undefined, {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}
+        </p>
+
+        <div className="flex w-24 shrink-0 justify-center">
           <Pill
             dot
             tone={
@@ -108,23 +121,31 @@ function UserRow({ user, onOpen, onToggle }) {
           </Pill>
         </div>
 
-        <div className="flex items-center justify-end">
-          <Toggle
-            checked={user.isBlocked}
-            onChange={onToggle}
-            label={`${user.isBlocked ? "Unblock" : "Block"} ${user.name}`}
-          />
+        <div className="flex-1" />
+
+        <div className="flex shrink-0 items-center">
+          {isAdmin ? (
+            <span className="text-xs font-light text-mist/40">—</span>
+          ) : (
+            <Toggle
+              checked={user.isBlocked}
+              onChange={onToggle}
+              label={`${user.isBlocked ? "Unblock" : "Block"} ${user.name}`}
+            />
+          )}
         </div>
       </div>
     </li>
   );
 }
-
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search");
-  const [viewing, setViewing] = useState(null); // null | user id
+  const [roleFilter, setRoleFilter] = useQueryState("role", "all");
+  const [viewing, setViewing] = useState(null);
+  const { user: currentUser } = useAuth();
+  const currentUserId = currentUser?.id;
 
   useEffect(() => {
     let ignore = false;
@@ -148,20 +169,34 @@ export default function AdminUsers() {
   const totals = useMemo(
     () => ({
       blocked: users.filter((u) => u.isBlocked).length,
-      orders: users.reduce((sum, u) => sum + u.orderCount, 0),
+      neverOrdered: users.filter(
+        (u) => u.role === "customer" && u.orderCount === 0,
+      ).length,
     }),
     [users],
   );
 
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    if (!needle) return users;
-    return users.filter(
-      (user) =>
-        user.name.toLowerCase().includes(needle) ||
-        user.email.toLowerCase().includes(needle),
-    );
-  }, [users, search]);
+    const role = roleFilter;
+
+    return users.filter((user) => {
+      // Filter by role
+      if (role !== "all" && user.role !== role) {
+        return false;
+      }
+
+      // Filter by search
+      if (needle) {
+        return (
+          user.name.toLowerCase().includes(needle) ||
+          user.email.toLowerCase().includes(needle)
+        );
+      }
+
+      return true;
+    });
+  }, [users, search, roleFilter]);
 
   const viewingUser = viewing ? users.find((u) => u.id === viewing) : null;
 
@@ -223,11 +258,11 @@ export default function AdminUsers() {
               icon={STAT_ICON.users}
             />
             <StatCard
-              label="Orders placed"
-              value={formatCount(totals.orders)}
-              hint="Across every account"
+              label="Never ordered"
+              value={formatCount(totals.neverOrdered)}
+              hint="Signed in, never ordered"
               accent="#34d399"
-              icon={STAT_ICON.orders}
+              icon={STAT_ICON.users}
             />
             <StatCard
               label="Blocked"
@@ -239,8 +274,38 @@ export default function AdminUsers() {
             />
           </div>
 
-          <div className="mt-6 flex justify-end">
+          <div className="mt-6 flex items-center justify-between gap-4">
+            {/* Role Filter Dropdown - Left */}
             <div className="relative">
+              <label className="sr-only" htmlFor="user-role-filter">
+                Filter by role
+              </label>
+              <select
+                id="user-role-filter"
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="appearance-none rounded-full border border-white/10 bg-white/[0.02] py-2 pl-4 pr-10 text-sm font-light text-cream transition-colors focus:border-sand/60 focus:outline-none cursor-pointer"
+              >
+                <option value="all" className="bg-ink text-cream">
+                  All roles
+                </option>
+                <option value="admin" className="bg-ink text-cream">
+                  Admins
+                </option>
+                <option value="customer" className="bg-ink text-cream">
+                  Customers
+                </option>
+              </select>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 12"
+                className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
+              >
+                <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            <div className="relative flex-1 max-w-sm">
               <label className="sr-only" htmlFor="user-search">
                 Search users
               </label>
@@ -264,28 +329,28 @@ export default function AdminUsers() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name or email"
-                className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
+                className="w-full rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
               />
             </div>
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div
-              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
-            >
-              <span>User</span>
-              <span>Role</span>
-              <span>Orders</span>
-              <span>Spend</span>
-              <span>Status</span>
-              <span className="text-right">Block</span>
+            <div className="flex items-center gap-6 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
+              <span className="w-48 shrink-0">User</span>
+              <span className="w-24 shrink-0 text-center">Role</span>
+              <span className="w-20 shrink-0 text-center">Orders</span>
+              <span className="w-28 shrink-0 text-center">Spend (rs)</span>
+              <span className="w-28 shrink-0 text-center">Last Order</span>
+              <span className="w-24 shrink-0 text-center">Status</span>
+              <span className="flex-1" />
+              <span className="shrink-0">Block</span>
             </div>
 
             {shown.length === 0 ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
                 {users.length === 0
                   ? "No accounts yet."
-                  : "No users match that search."}
+                  : "No users match the current filters."}
               </p>
             ) : (
               <ul>
@@ -295,16 +360,12 @@ export default function AdminUsers() {
                     user={user}
                     onOpen={() => setViewing(user.id)}
                     onToggle={(next) => handleToggle(user, next)}
+                    currentUserId={currentUserId}
                   />
                 ))}
               </ul>
             )}
           </div>
-
-          <p className="mt-3 text-xs font-light text-mist/40">
-            Select an account to see its details. Accounts cannot be edited or
-            deleted here, blocking is the only change this screen makes.
-          </p>
         </>
       )}
 

@@ -65,6 +65,10 @@ const User = sequelize.define(
       type: DataTypes.JSON,
       allowNull: true,
     },
+    lastOrderDate: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   },
   {
     tableName: "Users",

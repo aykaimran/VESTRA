@@ -55,16 +55,30 @@ function LogoutConfirm({ onConfirm, onDismiss }) {
         className="w-full max-w-md animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 p-8 shadow-2xl shadow-ink/50"
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 mb-6">
-          <svg className="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          <svg
+            className="h-8 w-8 text-red-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+            />
           </svg>
         </div>
 
-        <h2 id="logout-confirm-title" className="text-center text-xl font-light text-cream">
+        <h2
+          id="logout-confirm-title"
+          className="text-center text-xl font-light text-cream"
+        >
           Log out?
         </h2>
         <p className="mt-2 text-center text-sm font-light text-mist/70 leading-relaxed">
-          You'll need to sign in again to reach your orders. Your cart stays where it is.
+          You'll need to sign in again to reach your orders. Your cart stays
+          where it is.
         </p>
 
         <div className="mt-8 flex flex-col-reverse sm:flex-row gap-3">
@@ -113,14 +127,16 @@ export default function Navbar({ bannerHeight = 0 }) {
 
   return (
     <>
-      {/* Navbar is fixed, positioned below the banner */}
       <header
         className={`fixed inset-x-0 z-50 transition-colors duration-300 ${
           scrolled
             ? "border-b border-white/10 bg-ink/80 backdrop-blur-md"
             : "border-b border-transparent bg-transparent"
         }`}
-        style={{ top: `${bannerHeight}px` }}
+        style={{
+          top: `${bannerHeight}px`,
+          transition: "top 0.3s ease",
+        }}
       >
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 lg:px-10">
           <Link
@@ -183,24 +199,32 @@ export default function Navbar({ bannerHeight = 0 }) {
               aria-expanded={menuOpen}
             >
               <span className="relative block h-4 w-6">
-                <span className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${
-                  menuOpen ? "top-1/2 rotate-45" : "top-0"
-                }`} />
-                <span className={`absolute left-0 top-1/2 block h-px w-6 bg-current transition-opacity duration-200 ${
-                  menuOpen ? "opacity-0" : "opacity-100"
-                }`} />
-                <span className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${
-                  menuOpen ? "top-1/2 -rotate-45" : "top-full"
-                }`} />
+                <span
+                  className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${
+                    menuOpen ? "top-1/2 rotate-45" : "top-0"
+                  }`}
+                />
+                <span
+                  className={`absolute left-0 top-1/2 block h-px w-6 bg-current transition-opacity duration-200 ${
+                    menuOpen ? "opacity-0" : "opacity-100"
+                  }`}
+                />
+                <span
+                  className={`absolute left-0 block h-px w-6 bg-current transition-transform duration-300 ${
+                    menuOpen ? "top-1/2 -rotate-45" : "top-full"
+                  }`}
+                />
               </span>
             </button>
           </div>
         </nav>
 
         {/* Mobile dropdown */}
-        <div className={`overflow-hidden border-t border-white/10 bg-ink/95 backdrop-blur-md transition-[max-height] duration-300 ease-in-out md:hidden ${
-          menuOpen ? "max-h-96" : "max-h-0"
-        }`}>
+        <div
+          className={`overflow-hidden border-t border-white/10 bg-ink/95 backdrop-blur-md transition-[max-height] duration-300 ease-in-out md:hidden ${
+            menuOpen ? "max-h-96" : "max-h-0"
+          }`}
+        >
           <ul className="flex flex-col gap-1 px-6 py-4">
             {user && (
               <li>

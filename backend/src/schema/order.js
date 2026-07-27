@@ -35,6 +35,7 @@ export const checkoutSchema = Joi.object({
     "string.empty": "Postal code is required",
     "any.required": "Postal code is required",
   }),
+  discountId: Joi.number().integer().positive().allow(null).optional(),
   items: Joi.array()
     .min(1)
     .items(

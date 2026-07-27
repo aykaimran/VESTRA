@@ -21,31 +21,28 @@ function PageSkeleton() {
 
 function OrderLine({ item }) {
   return (
-    <li className="flex items-center gap-4 border-b border-white/10 px-5 py-4 transition-colors last:border-b-0 hover:bg-white/5">
-      <Link
-        to={`/products/${item.productId}`}
-        className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60"
-      >
+    <Link
+      to={`/products/${item.productId}`}
+      className="flex items-center gap-4 border-b border-white/10 px-5 py-4 transition-colors last:border-b-0 hover:bg-white/5 cursor-pointer no-underline"
+    >
+      <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60">
         {item.image ? (
           <img
             src={item.image}
             alt={item.name}
-            className="h-full w-full object-cover transition-transform hover:scale-105 cursor-pointer"
+            className="h-full w-full object-cover transition-transform group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-[0.5rem] uppercase tracking-[0.1em] text-mist">
             No image
           </div>
         )}
-      </Link>
+      </div>
 
       <div className="min-w-0 flex-1">
-        <Link
-          to={`/products/${item.productId}`}
-          className="block truncate text-sm font-medium text-cream transition-colors hover:text-sand cursor-pointer"
-        >
+        <span className="block truncate text-sm font-medium text-cream transition-colors hover:text-sand">
           {item.name}
-        </Link>
+        </span>
         <p className="mt-0.5 text-xs font-light text-mist/60">
           {[item.colour, item.size].filter(Boolean).join(" · ")}
         </p>
@@ -58,7 +55,7 @@ function OrderLine({ item }) {
       <p className="w-24 shrink-0 text-right text-sm font-medium tabular-nums text-cream">
         {formatPrice(item.price * item.quantity)}
       </p>
-    </li>
+    </Link>
   );
 }
 
@@ -85,7 +82,6 @@ function CancelModal({ order, busy, onConfirm, onDismiss }) {
         aria-labelledby="cancel-order-title"
         className="relative w-full max-w-md animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 p-8 shadow-2xl shadow-ink/50"
       >
-        {/* Close Button */}
         <button
           type="button"
           onClick={onDismiss}
@@ -107,7 +103,6 @@ function CancelModal({ order, busy, onConfirm, onDismiss }) {
           </svg>
         </button>
 
-        {/* Icon */}
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 mb-6">
           <svg
             className="h-8 w-8 text-red-400"
@@ -205,6 +200,10 @@ export default function OrderDetail() {
 
   if (!user) return <Navigate to="/login" replace />;
 
+  const subtotal = order
+    ? order.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+    : 0;
+
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-14 sm:pt-16 lg:pt-20 pb-8">
@@ -268,8 +267,58 @@ export default function OrderDetail() {
                   ))}
                 </ul>
 
+                <dl className="mt-5 space-y-2.5 border-t border-white/10 px-5 pt-4 pb-2 text-sm font-light">
+                  <div className="flex justify-between">
+                    <dt className="text-mist/60">Payment</dt>
+                    <dd className="text-mist/80">COD</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-mist/60">Subtotal</dt>
+                    <dd className="tabular-nums text-mist/80">
+                      {formatPrice(subtotal)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-mist/60">Estimated tax</dt>
+                    <dd className="tabular-nums text-mist/80">
+                      {formatPrice(0)}
+                    </dd>
+                  </div>
+                  {order.discountAmount > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="flex items-center gap-1.5 text-emerald-400">
+                        <svg
+                          className="h-3.5 w-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                          />
+                        </svg>
+                        Discount{" "}
+                        {order.discountCode ? `(${order.discountCode})` : ""}
+                      </dt>
+                      <dd className="font-medium text-emerald-400">
+                        −{formatPrice(order.discountAmount)}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+
                 <div className="flex items-baseline justify-between border-t border-white/10 px-5 py-4">
-                  <span className="text-sm font-light text-mist/70">Total</span>
+                  <div>
+                    <span className="block text-sm font-light text-mist/70">
+                      Total
+                    </span>
+                    <span className="block text-xs font-light text-mist/40">
+                      Incl. estimated tax
+                    </span>
+                  </div>
                   <span className="text-xl font-light tabular-nums text-cream">
                     {formatPrice(order.total)}
                   </span>
@@ -277,7 +326,6 @@ export default function OrderDetail() {
               </div>
             </div>
 
-            {/* Sidebar */}
             <div className="lg:col-span-1">
               <div className="sticky top-24 rounded-2xl border border-white/10 bg-white/5 p-5 shadow-xl shadow-ink/20 backdrop-blur-sm">
                 <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60 mb-4">

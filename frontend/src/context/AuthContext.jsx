@@ -64,10 +64,17 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUser(null);
   };
+
+  const updateUser = (userData) => {
+    setUser(userData);
+  };
+
   const isAdmin = user?.role === "admin";
 
   return (
-    <AuthContext.Provider value={{ user, isAdmin, loading, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, isAdmin, loading, login, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

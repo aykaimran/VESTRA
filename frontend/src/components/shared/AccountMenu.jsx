@@ -4,6 +4,7 @@
  * the admin navbar, which differ only in what onLogout does.
  */
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 function readUser(user) {
   const name = (user?.Name ?? user?.name ?? "").trim();
@@ -23,10 +24,12 @@ export default function AccountMenu({ user, onLogout }) {
   useEffect(() => {
     if (!open) return;
 
-    const onPointerDown = (event) => { //close it when clicked outside
+    const onPointerDown = (event) => {
+      //close it when clicked outside
       if (!containerRef.current?.contains(event.target)) setOpen(false);
     };
-    const onKey = (event) => { //close it when escape is pressed
+    const onKey = (event) => {
+      //close it when escape is pressed
       if (event.key === "Escape") setOpen(false);
     };
 
@@ -54,7 +57,8 @@ export default function AccountMenu({ user, onLogout }) {
       {open && (
         <div
           role="menu"
-className="absolute right-0 top-full z-50 mt-2 w-56 animate-in fade-in zoom-in-95 duration-150 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-ink/50"        >
+          className="absolute right-0 top-full z-50 mt-2 w-56 animate-in fade-in zoom-in-95 duration-150 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-ink/50"
+        >
           <div className="border-b border-white/10 px-4 py-3">
             <p className="truncate text-sm font-medium text-cream">{name}</p>
             {email && (
@@ -63,6 +67,14 @@ className="absolute right-0 top-full z-50 mt-2 w-56 animate-in fade-in zoom-in-9
               </p>
             )}
           </div>
+          <Link
+            to={user?.role === "admin" ? "/admin/settings" : "/settings"}
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="block w-full cursor-pointer px-4 py-3 text-left text-sm font-light text-mist transition-colors hover:bg-white/5 hover:text-cream border-b border-white/10"
+          >
+            Settings
+          </Link>
           <button
             type="button"
             role="menuitem"

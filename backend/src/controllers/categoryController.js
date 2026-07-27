@@ -1,10 +1,5 @@
 /**
  * Admin category controllers: the shoppable groups the catalogue is filed into.
- *
- * Products point here through `Products`.`categoryId`, so a rename needs no
- * follow-up write — the products come along with it.
- *
- * Column names match the seed.js schema (camelCase).
  */
 
 import { QueryTypes } from "sequelize";
@@ -89,7 +84,6 @@ export const createCategory = async (req, res) => {
   }
 };
 
-// Maps the JS body key to the real DB column name (all lowercase camelCase)
 const COLUMN_OF = {
   name: "name",
   description: "description",

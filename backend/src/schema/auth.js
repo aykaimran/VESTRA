@@ -35,3 +35,21 @@ export const loginSchema = Joi.object({
     "any.required": "Password is required",
   }),
 });
+
+export const updateProfileSchema = Joi.object({
+  name: Joi.string().trim().min(2).max(255).required().messages({
+    "string.min": "Full name must be at least {#limit} characters",
+    "string.empty": "Full name is required",
+    "any.required": "Full name is required",
+  }),
+  email,
+  phone: Joi.string().trim().max(50).allow("").allow(null),
+  address: Joi.string().trim().max(255).allow("").allow(null),
+  city: Joi.string().trim().max(100).allow("").allow(null),
+  state: Joi.string().trim().max(100).allow("").allow(null),
+  postalCode: Joi.string().trim().max(20).allow("").allow(null),
+  currentPassword: Joi.string().allow("").allow(null),
+  newPassword: Joi.string().min(8).max(72).allow("").allow(null).messages({
+    "string.min": "New password must be at least {#limit} characters",
+  }),
+});

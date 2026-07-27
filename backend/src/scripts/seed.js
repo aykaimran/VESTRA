@@ -11,6 +11,31 @@ import config from "../config/config.js";
 
 const SALT_ROUNDS = 10;
 
+const FEATURE_TAGS = [
+  "New Arrival",
+  "Best Seller",
+  "Trending Now",
+  "Premium Quality",
+  "Luxe Collection",
+  "Breathable Cotton",
+  "Festive Wear",
+  "Formal Fit",
+  "Casual Comfort",
+  "Handcrafted Embroidery",
+  "Limited Edition",
+  "Summer Essential",
+];
+
+const getRandomTags = () => {
+  const count = Math.floor(Math.random() * 3) + 2; // 2, 3, or 4
+  const tags = [];
+  for (let i = 0; i < count; i++) {
+    const randomIndex = Math.floor(Math.random() * FEATURE_TAGS.length);
+    tags.push(FEATURE_TAGS[randomIndex]);
+  }
+  return tags;
+};
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -33,8 +58,6 @@ async function dropAllTables(connection) {
       "Categories",
       "Users",
     ];
-
-    // Simple join without backticks
     const dropQuery = `DROP TABLE IF EXISTS ${tables.join(", ")}`;
     await connection.query(dropQuery);
 
@@ -124,6 +147,7 @@ async function createTables(connection) {
         role          ENUM('customer', 'admin') DEFAULT 'customer' NOT NULL,
         isBlocked     TINYINT(1) DEFAULT 0 NOT NULL,
         details       JSON NULL,
+        lastOrderDate TIMESTAMP NULL,
         createdAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
         updatedAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
         CONSTRAINT Email UNIQUE (email)
@@ -141,6 +165,8 @@ async function createTables(connection) {
         city           VARCHAR(100) NOT NULL,
         state          VARCHAR(100) NOT NULL,
         postalCode     VARCHAR(20) NOT NULL,
+        name           VARCHAR(255) NOT NULL,
+        phone          VARCHAR(50) NOT NULL,
         details        JSON NULL,
         orderNo        VARCHAR(100) NULL,
         createdAt      TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
@@ -184,62 +210,101 @@ async function createTables(connection) {
 
 async function seedCategories(connection) {
   console.log("Seeding categories...");
-  const categories = ["3pc", "2pc", "unstitched", "kids", "silk"];
+  const categories = [
+    {
+      name: "3pc",
+      description:
+        "Complete three-piece suits featuring a shirt, trousers, and dupatta. Ideal for formal occasions, weddings, and festive gatherings.",
+    },
+    {
+      name: "2pc",
+      description:
+        "Elegant two-piece coordinates comprising a shirt and trousers. Versatile enough for both casual outings and semi-formal events.",
+    },
+    {
+      name: "unstitched",
+      description:
+        "Premium fabric sets sold as ready-to-cut lengths so you can tailor every piece to your exact measurements and personal style.",
+    },
+    {
+      name: "kids",
+      description:
+        "Vibrant, comfortable ensembles designed for children. Crafted from soft, durable fabrics that move with little ones all day long.",
+    },
+    {
+      name: "silk",
+      description:
+        "Luxurious pure-silk and silk-blend collections that drape beautifully. Perfect for bridal wear, formal evenings, and special celebrations.",
+    },
+  ];
 
-  const values = categories.map((name) => `('${name}')`).join(", ");
-  await connection.query(`INSERT INTO Categories (name) VALUES ${values}`);
+  const values = categories
+    .map((c) => `('${c.name}', '${c.description}')`)
+    .join(", ");
+  await connection.query(
+    `INSERT INTO Categories (name, description) VALUES ${values}`,
+  );
   console.log(`${categories.length} categories seeded successfully!`);
 }
 async function seedUsers(connection) {
   console.log("Seeding users...");
-  
+
   // Read customers from JSON file
   const rawData = await fs.readFile(
     path.join(__dirname, "../../data/customers.json"),
-    "utf8"
+    "utf8",
   );
   const customers = JSON.parse(rawData);
 
   console.log("  Hashing passwords...");
   const adminHash = await bcrypt.hash("Admin#12", SALT_ROUNDS);
 
+  // Admin user with phone as null
   const admin = [
     "Admin User",
     "admin@example.com",
     adminHash,
     "admin",
-    null,
-    null,
-    null,
-    null
+    null, // phone
+    null, // address
+    null, // city
+    null, // state
+    null, // postalCode
   ];
 
+  // Map customers with phone included
   const users = await Promise.all(
     customers.map(async (c) => [
       c.name,
       c.email,
       await bcrypt.hash(c.password, SALT_ROUNDS),
       "customer",
+      c.phone || null,
       c.address || null,
       c.city || null,
       c.state || null,
-      c.postalCode || null
-    ])
+      c.postalCode || null,
+    ]),
   );
 
   // Add admin to the beginning
   users.unshift(admin);
 
-  // Build query with placeholders
-  const placeholders = users.map(() => "(?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+  // Build query with 9 placeholders
+  const placeholders = users
+    .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .join(", ");
   const flatUsers = users.flat();
 
+  // Insert with phone column
   await connection.query(
-    `INSERT INTO Users (name, email, password, role, address, city, state, postalCode) VALUES ${placeholders}`,
-    flatUsers
+    `INSERT INTO Users (name, email, password, role, phone, address, city, state, postalCode) VALUES ${placeholders}`,
+    flatUsers,
   );
 
-  console.log(` ${users.length} users seeded successfully! (1 admin + ${customers.length} customers)`);
+  console.log(
+    `${users.length} users seeded successfully! (1 admin + ${customers.length} customers)`,
+  );
 }
 
 async function seedProductsAndVariants(connection) {
@@ -271,8 +336,15 @@ async function seedProductsAndVariants(connection) {
     for (const p of batch) {
       const catId =
         categoryMap[p.category?.toLowerCase()] || categoryMap["silk"];
+      const details = JSON.stringify({ tags: getRandomTags() });
 
-      productData.push([p.name, p.description || null, catId, p.price || 0]);
+      productData.push([
+        p.name,
+        p.description || null,
+        catId,
+        p.price || 0,
+        details,
+      ]);
 
       // Store variants with their future product ID
       if (p.variants?.length > 0) {
@@ -283,7 +355,13 @@ async function seedProductsAndVariants(connection) {
             colour: v.color || null,
             stockQuantity: v.stockQuantity || 0,
             images: JSON.stringify(
-              (v.images || []).map((img) => ({ imageUrl: img.key })),
+              (v.images || []).map((img) => {
+                const cleanKey = (img.key || "")
+                  .replace(/^\/?clothes\//i, "")
+                  .replace(/^\//, "")
+                  .trim();
+                return { imageUrl: cleanKey };
+              }),
             ),
           });
         }
@@ -293,10 +371,10 @@ async function seedProductsAndVariants(connection) {
     // Insert products in bulk
     if (productData.length > 0) {
       const productPlaceholders = productData
-        .map(() => "(?, ?, ?, ?)")
+        .map(() => "(?, ?, ?, ?, ?)")
         .join(", ");
       const [result] = await connection.query(
-        `INSERT INTO Products (name, description, categoryId, price) VALUES ${productPlaceholders}`,
+        `INSERT INTO Products (name, description, categoryId, price, details) VALUES ${productPlaceholders}`,
         productData.flat(),
       );
 
@@ -454,9 +532,11 @@ async function seedDiscounts(connection) {
 async function seedOrders(connection) {
   console.log("Seeding orders and order items...");
 
-  // Get all customers
+  const discountUsage = {};
+
+  // Get all customers (including name and phone for the details JSON)
   const [users] = await connection.query(
-    "SELECT id FROM Users WHERE role = 'customer'",
+    "SELECT id, name, phone FROM Users WHERE role = 'customer'",
   );
 
   // Get variants and products
@@ -550,6 +630,8 @@ async function seedOrders(connection) {
         // Calculate discount amount (10-30% of total)
         const discountPercent = 0.1 + Math.random() * 0.2; // 10-30%
         discountAmount = Math.round(totalAmount * discountPercent * 100) / 100;
+
+        discountUsage[discountId] = (discountUsage[discountId] || 0) + 1;
       }
 
       // Store order data (will insert in bulk later)
@@ -565,6 +647,9 @@ async function seedOrders(connection) {
         location.state,
         location.postalCode,
         null, // Placeholder for orderNo
+        user.name || "",
+        user.phone || "",
+        null, // details JSON column (empty)
       ]);
 
       // Store order items with reference to order index
@@ -592,11 +677,11 @@ async function seedOrders(connection) {
   for (let i = 0; i < orderData.length; i += ORDER_BATCH_SIZE) {
     const batch = orderData.slice(i, i + ORDER_BATCH_SIZE);
     const placeholders = batch
-      .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .join(", ");
 
     const [result] = await connection.query(
-      `INSERT INTO Orders (userId, discountId, totalAmount, discountAmount, status, address, city, state, postalCode, orderNo) VALUES ${placeholders}`,
+      `INSERT INTO Orders (userId, discountId, totalAmount, discountAmount, status, address, city, state, postalCode, orderNo, name, phone, details) VALUES ${placeholders}`,
       batch.flat(),
     );
 
@@ -652,6 +737,14 @@ async function seedOrders(connection) {
     );
   }
 
+  // Update usageCount in Discounts table
+  for (const [id, count] of Object.entries(discountUsage)) {
+    await connection.query(`UPDATE Discounts SET usageCount = ? WHERE id = ?`, [
+      count,
+      id,
+    ]);
+  }
+
   console.log(
     `Seeding complete: ${totalOrders} orders and ${totalOrderItems} order items added!`,
   );
@@ -679,6 +772,17 @@ async function seedDatabase() {
     await seedProductsAndVariants(connection);
     await seedDiscounts(connection);
     await seedOrders(connection);
+
+    console.log("Updating lastOrderDate on seeded users...");
+    await connection.query(`
+      UPDATE Users u
+      JOIN (
+        SELECT userId, MAX(createdAt) AS maxDate
+        FROM Orders
+        GROUP BY userId
+      ) o ON u.id = o.userId
+      SET u.lastOrderDate = o.maxDate
+    `);
 
     console.log("Database seeded successfully!");
 

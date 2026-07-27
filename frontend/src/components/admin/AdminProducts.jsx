@@ -2,7 +2,7 @@
  * The admin product screen, at /admin/products: add, edit, delete, and adjust
  * stock.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   fetchStockOverview,
   fetchCategories,
@@ -10,27 +10,23 @@ import {
   updateProduct,
   deleteProduct,
   uploadVariantImage,
+  createVariant,
+  updateProductVariant,
+  deleteProductVariant,
 } from "../../api/admin";
-import { formatPrice } from "../../utils/format";
+import { formatPlainPrice, formatPrice } from "../../utils/format";
 import { toast } from "react-toastify";
 import AdminLayout from "../../layouts/AdminLayout";
 import ProductEditor from "./ProductEditor";
-import ConfirmDialog from "./ConfirmDialog";
-import StatCard from "./StatCard";
+import ConfirmDialog from "./shared/ConfirmDialog";
+import StatCard from "./shared/StatCard";
 import { useQueryState } from "../../utils/useQueryState";
+import { useSearchParams } from "react-router-dom";
 
+const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
 const GRID =
-  "grid grid-cols-[3.5rem_minmax(0,2fr)_minmax(0,1fr)_7rem_5rem_6rem_7rem] items-center gap-3";
-
-const COMPARATORS = {
-  "name-asc": (a, b) => a.name.localeCompare(b.name),
-  "name-desc": (a, b) => b.name.localeCompare(a.name),
-  "price-desc": (a, b) => b.price - a.price,
-  "price-asc": (a, b) => a.price - b.price,
-  "stock-asc": (a, b) => a.stock - b.stock,
-  "stock-desc": (a, b) => b.stock - a.stock,
-};
+  "grid grid-cols-[3.5rem_minmax(0,2.5fr)_7rem_minmax(0,1fr)_5rem_7rem] items-center gap-3";
 
 const stockLevel = (stock) =>
   stock === 0 ? "out" : stock <= LOW_STOCK ? "low" : "ok";
@@ -101,8 +97,7 @@ function StockBadge({ stock }) {
 }
 
 const HEAD_CELL =
-  "inline-flex items-center gap-1 text-[0.6rem] uppercase leading-none tracking-[0.15em]";
-
+  "flex items-center gap-1 text-[0.6rem] uppercase leading-none tracking-[0.15em] h-full";
 const HEAD_ALIGN = {
   left: "justify-start",
   right: "justify-end",
@@ -117,49 +112,22 @@ function HeadCell({ label, align = "left" }) {
   );
 }
 
-function SortHeader({ field, label, sort, onSort, align = "left" }) {
-  const [active, direction] = sort.split("-");
-  const isActive = active === field;
-
-  const arrow = (
-    <span
-      aria-hidden="true"
-      className={`inline-block w-2 shrink-0 text-center text-[0.5rem] leading-none ${
-        isActive ? "" : "opacity-0"
+function ProductRow({ product, onEdit, onDelete, highlighted }) {
+  return (
+    <li
+      id={`product-${product.id}`}
+      className={`scroll-mt-24 transition-shadow duration-500 border-b border-white/5 last:border-b-0 ${
+        highlighted
+          ? "rounded-lg ring-2 ring-inset ring-sky-300/70"
+          : "ring-0 ring-transparent"
       }`}
     >
-      {direction === "asc" ? "↑" : "↓"}
-    </span>
-  );
-
-  return (
-    <button
-      type="button"
-      onClick={() =>
-        onSort(`${field}-${isActive && direction === "asc" ? "desc" : "asc"}`)
-      }
-      aria-label={`Sort by ${label}`}
-      className={`${HEAD_CELL} ${HEAD_ALIGN[align]} transition-colors hover:text-cream ${
-        isActive ? "text-cream" : "text-mist/60"
-      }`}
-    >
-      {align === "right" && arrow}
-      <span>{label}</span>
-      {align !== "right" && arrow}
-    </button>
-  );
-}
-function ProductRow({ product, onEdit, onDelete }) {
-  const photos = product.variants.reduce((sum, v) => sum + v.images.length, 0);
-
-  return (
-    <li className="border-b border-white/5 last:border-b-0">
       <div
         role="button"
         tabIndex={0}
         onClick={onEdit}
         onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
+          if (event.key === "Enter" || event.key === "Space") {
             event.preventDefault();
             onEdit();
           }
@@ -197,27 +165,16 @@ function ProductRow({ product, onEdit, onDelete }) {
           )}
         </div>
 
-        <div className="min-w-0">
+        <div className="min-w-0 flex justify-center">
           <CategoryPill category={product.category} />
         </div>
 
-        <p className="text-right text-sm font-light tabular-nums text-cream">
-          {formatPrice(product.price)}
+        <p className="text-center text-sm font-light tabular-nums text-cream">
+          {formatPlainPrice(product.price)}
         </p>
 
         <p className="text-center text-xs font-light text-mist/60 tabular-nums">
-          {product.variants.length} var
-          {product.variants.length === 1 ? "" : "s"}
-        </p>
-
-        <p
-          className={`text-center text-xs font-light tabular-nums ${
-            photos === 0 ? "text-amber-300" : "text-mist/60"
-          }`}
-        >
-          {photos === 0
-            ? "No photos"
-            : `${photos} photo${photos === 1 ? "" : "s"}`}
+          {product.variants.length}
         </p>
 
         <div className="flex justify-center">
@@ -234,11 +191,14 @@ export default function AdminProducts() {
   const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search", "");
   const [level, setLevel] = useQueryState("level", "all");
-  const [sort, setSort] = useQueryState("sort", "name-asc");
+  const [categoryFilter, setCategoryFilter] = useQueryState("category", "all");
   const [editing, setEditing] = useState(null); // null | 'new' | product id
   const [editorTab, setEditorTab] = useState("details");
   const [deleting, setDeleting] = useState(null);
   const [deleteState, setDeleteState] = useState({ busy: false, error: "" });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [highlighted, setHighlighted] = useState(null);
+  const focused = useRef(null);
 
   useEffect(() => {
     let ignore = false;
@@ -274,33 +234,28 @@ export default function AdminProducts() {
     };
   }, []);
 
-  const applyVariant = (productId, updated) =>
-    setProducts((prev) =>
-      prev.map((product) => {
-        if (product.id !== productId) return product;
-        const variants = product.variants.map((v) =>
-          v.id === updated.id ? updated : v,
-        );
-        return {
-          ...product,
-          variants,
-          stock: variants.reduce((sum, v) => sum + v.stock, 0),
-        };
-      }),
-    );
+  useEffect(() => {
+    const wanted = Number(searchParams.get("product"));
+    if (!wanted || focused.current === wanted) return;
+    if (!products.some((p) => p.id === wanted)) return;
 
-  const appendVariant = (productId, created) =>
-    setProducts((prev) =>
-      prev.map((product) => {
-        if (product.id !== productId) return product;
-        const variants = [...product.variants, created];
-        return {
-          ...product,
-          variants,
-          stock: variants.reduce((sum, v) => sum + v.stock, 0),
-        };
-      }),
-    );
+    focused.current = wanted;
+    setHighlighted(wanted);
+    setSearchParams({}, { replace: true });
+
+    const frame = requestAnimationFrame(() => {
+      document
+        .getElementById(`product-${wanted}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [products, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (highlighted === null) return;
+    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [highlighted]);
 
   const handleCreate = async (payload, variantFiles = []) => {
     const created = await createProduct(payload);
@@ -326,28 +281,83 @@ export default function AdminProducts() {
       }),
     );
 
-    setProducts((prev) => [...prev, { ...created, variants }]);
-    setEditorTab("photos");
-    setEditing(created.id);
+    const data = await fetchStockOverview();
+    setProducts(data);
 
     if (failed) {
       toast.warning(
         `${created.name} created, but ${failed} photo${
           failed === 1 ? "" : "s"
-        } failed to upload. Add them below.`,
+        } failed to upload.`,
       );
     } else {
       toast.success(`${created.name} created.`);
     }
   };
 
-  const handleUpdate = async (id, payload) => {
+  const handleUpdate = async (id, payload, variantChanges) => {
     const updated = await updateProduct(id, payload);
-    setProducts((prev) =>
-      prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)),
-    );
+
+    if (variantChanges.deletedIds?.length) {
+      await Promise.all(
+        variantChanges.deletedIds.map((vid) => deleteProductVariant(vid)),
+      );
+    }
+    if (variantChanges.updated?.length) {
+      await Promise.all(
+        variantChanges.updated.map(async (v) => {
+          const relativeImages = v.images.map((img, idx) => ({
+            imageUrl: img.url.startsWith("http")
+              ? new URL(img.url).pathname
+              : img.url,
+            displayOrder: idx,
+          }));
+
+          await updateProductVariant(v.id, {
+            size: v.size,
+            colour: v.colour,
+            stock: v.stock,
+            images: relativeImages,
+          });
+          if (v.files?.length) {
+            const startIdx = v.images.length;
+            for (let i = 0; i < v.files.length; i++) {
+              await uploadVariantImage({
+                variantId: v.id,
+                displayOrder: startIdx + i,
+                file: v.files[i],
+              });
+            }
+          }
+        }),
+      );
+    }
+
+    if (variantChanges.added?.length) {
+      await Promise.all(
+        variantChanges.added.map(async (v) => {
+          const createdVar = await createVariant(id, {
+            size: v.size,
+            colour: v.colour,
+            stock: v.stock,
+          });
+
+          if (v.files?.length) {
+            for (let i = 0; i < v.files.length; i++) {
+              await uploadVariantImage({
+                variantId: createdVar.id,
+                displayOrder: i,
+                file: v.files[i],
+              });
+            }
+          }
+        }),
+      );
+    }
+
+    const data = await fetchStockOverview();
+    setProducts(data);
     toast.success(`${updated.name} updated.`);
-    setEditing(null);
   };
 
   const handleDelete = async () => {
@@ -376,18 +386,17 @@ export default function AdminProducts() {
 
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return products
-      .filter((p) => {
-        const matchesSearch =
-          !needle ||
-          p.name.toLowerCase().includes(needle) ||
-          p.category.toLowerCase().includes(needle);
-        return (
-          matchesSearch && (level === "all" || stockLevel(p.stock) === level)
-        );
-      })
-      .sort(COMPARATORS[sort]);
-  }, [products, search, level, sort]);
+    return products.filter((p) => {
+      const matchesSearch =
+        !needle ||
+        p.name.toLowerCase().includes(needle) ||
+        (p.category ?? "").toLowerCase().includes(needle);
+      const matchesLevel = level === "all" || stockLevel(p.stock) === level;
+      const matchesCategory =
+        categoryFilter === "all" || p.category === categoryFilter;
+      return matchesSearch && matchesLevel && matchesCategory;
+    });
+  }, [products, search, level, categoryFilter]);
   const editingProduct =
     editing && editing !== "new"
       ? products.find((p) => p.id === editing)
@@ -487,63 +496,79 @@ export default function AdminProducts() {
               })}
             </div>
 
-            <div className="relative">
-              <label className="sr-only" htmlFor="admin-search">
-                Search the catalogue
-              </label>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Category dropdown */}
+              {categories.length > 0 && (
+                <div className="relative">
+                  <label className="sr-only" htmlFor="category-filter">
+                    Filter by category
+                  </label>
+                  <select
+                    id="category-filter"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="cursor-pointer appearance-none rounded-full border border-white/10 bg-white/[0.02] py-2 pl-4 pr-8 text-sm font-light text-cream transition-colors focus:border-sand/60 focus:outline-none"
+                  >
+                    <option value="all" className="bg-ink">
+                      All categories
+                    </option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name} className="bg-ink">
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 12 12"
+                    className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
+                  >
+                    <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
+                  </svg>
+                </div>
+              )}
+
+              {/* Search */}
+              <div className="relative">
+                <label className="sr-only" htmlFor="admin-search">
+                  Search the catalogue
+                </label>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
+                  />
+                </svg>
+                <input
+                  id="admin-search"
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search by name"
+                  className="w-56 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
                 />
-              </svg>
-              <input
-                id="admin-search"
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or category"
-                className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
-              />
+              </div>
             </div>
           </div>
 
           <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
             <div
-              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
+              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 pt-4 pb-1 items-center`}
             >
               <span />
-              <SortHeader
-                field="name"
-                label="Product"
-                sort={sort}
-                onSort={setSort}
-              />
-              <HeadCell label="Category" />
-              <SortHeader
-                field="price"
-                label="Price"
-                sort={sort}
-                onSort={setSort}
-                align="right"
-              />
+              <HeadCell label="Product" />
+              <HeadCell label="Category" align="center" />
+              <HeadCell label="Price (Rs)" align="center" />
               <HeadCell label="Variants" align="center" />
-              <HeadCell label="Photos" align="center" />
-              <SortHeader
-                field="stock"
-                label="Stock"
-                sort={sort}
-                onSort={setSort}
-                align="center"
-              />
+              <HeadCell label="Stock" align="center" />
               <span />
             </div>
 
@@ -563,6 +588,7 @@ export default function AdminProducts() {
                   <ProductRow
                     key={product.id}
                     product={product}
+                    highlighted={highlighted === product.id}
                     onEdit={() => {
                       setEditorTab("details");
                       setEditing(product.id);
@@ -576,10 +602,6 @@ export default function AdminProducts() {
               </ul>
             )}
           </div>
-
-          <p className="mt-3 text-xs font-light text-mist/40">
-            Select a product to edit its details, stock and photos.
-          </p>
         </>
       )}
 
@@ -588,11 +610,8 @@ export default function AdminProducts() {
           key={editing}
           product={editingProduct}
           categories={categories}
-          initialTab={editorTab}
           onCreate={handleCreate}
           onUpdate={handleUpdate}
-          onVariantChange={applyVariant}
-          onVariantAdded={appendVariant}
           onDismiss={() => setEditing(null)}
         />
       )}

@@ -9,7 +9,6 @@ import { useSearchParams } from "react-router-dom";
 
 export function useQueryState(key, fallback = "") {
   const [params, setParams] = useSearchParams();
-
   const value = params.get(key) ?? fallback;
 
   const setValue = useCallback(

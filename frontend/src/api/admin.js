@@ -32,10 +32,11 @@ export const updateOrderStatus = (id, status) =>
     .patch(`/api/admin/orders/${id}/status`, { status })
     .then((data) => data.order);
 
-export const updateStock = (variantId, change) =>
-  api
-    .patch(`/api/admin/variants/${variantId}/stock`, change)
-    .then((data) => data.variant);
+export const updateProductVariant = (id, changes) =>
+  api.patch(`/api/admin/variants/${id}`, changes).then((data) => data.variant);
+
+export const deleteProductVariant = (id) =>
+  api.delete(`/api/admin/variants/${id}`);
 
 export const fetchDiscounts = () =>
   api.get("/api/admin/discounts").then((data) => ({

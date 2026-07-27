@@ -1,10 +1,6 @@
 /**
  * Public read-only catalogue controllers.
  * Maps the Products/ProductVariants tree onto card and detail shapes.
- *
- * NOTE: There is no ProductImage table in the seed.js schema.
- * Images are read from the `images` JSON column on ProductVariants.
- * Each element in that array is: { imageUrl: string }
  */
 
 import { Products, ProductVariants, Categories } from "../models/index.js";
@@ -13,7 +9,9 @@ import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 const CATEGORY_INCLUDE = {
   model: Categories,
   as: "Category",
-  attributes: ["id", "name"],
+  attributes: ["id", "name", "isVisible"],
+  where: { isVisible: true },
+  required: true,
 };
 
 const VARIANT_INCLUDE = [
@@ -25,11 +23,6 @@ const VARIANT_INCLUDE = [
 ];
 
 const VARIANT_ORDER = [[ProductVariants, "id", "ASC"]];
-
-/**
- * Extract image URLs from the images JSON column on a variant.
- * The stored format is: [{ imageUrl: "uploads/clothes/filename.jpg" }, ...]
- */
 const variantImages = (variant) => {
   const imgs = variant?.images ?? [];
   return (Array.isArray(imgs) ? imgs : []).map((img) =>

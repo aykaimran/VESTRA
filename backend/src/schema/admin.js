@@ -50,6 +50,7 @@ export const createProductSchema = Joi.object({
   categoryId: categoryId.required(),
   price: price.required(),
   description: Joi.string().trim().max(5000).allow("", null).default(null),
+  details: Joi.object().allow(null).default(null),
   variants: Joi.array().min(1).items(variant).required().messages({
     "array.min": "Add at least one variant",
     "any.required": "Add at least one variant",
@@ -61,31 +62,27 @@ export const updateProductSchema = Joi.object({
   categoryId,
   price,
   description: Joi.string().trim().max(5000).allow("", null),
+  details: Joi.object().allow(null),
 })
   .min(1)
   .messages({ "object.min": "Send at least one field to change" });
 
-export const stockSchema = Joi.object({
-  delta: Joi.number().integer().invalid(0).messages({
-    "number.base": "Stock change must be a number",
-    "number.integer": "Stock change must be a whole number",
-    "any.invalid": "Stock change cannot be zero",
-  }),
-  stock: Joi.number().integer().min(0).messages({
-    "number.base": "Stock must be a number",
-    "number.integer": "Stock must be a whole number",
-    "number.min": "Stock cannot be negative",
-  }),
+export const updateVariantSchema = Joi.object({
+  size: Joi.string().trim().max(50).allow("", null),
+  colour: Joi.string().trim().max(50).allow("", null),
+  stock: Joi.number().integer().min(0),
+  images: Joi.array().items(
+    Joi.object({
+      imageUrl: Joi.string().required(),
+    }),
+  ),
 })
-  .xor("delta", "stock")
-  .messages({
-    "object.xor": "Send either delta or stock, not both",
-    "object.missing": "Send either delta or stock",
-  });
+  .min(1)
+  .messages({ "object.min": "Send at least one field to change" });
+
 
 export const imageSchema = Joi.object({
   variantId: idParam("Variant"),
-
 });
 
 export const ORDER_STATUSES = [

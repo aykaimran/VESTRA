@@ -14,7 +14,7 @@ import CartIcon from "./CartIcon";
 import { STORAGE_KEYS } from "../config";
 
 const ESTIMATED_TAX = 0;
-const PAYMENT_METHOD = "Cash on delivery";
+const PAYMENT_METHOD = "COD";
 const COUPON_STORAGE_KEY = STORAGE_KEYS.coupon;
 
 function QuantityStepper({ line, onChange }) {
@@ -77,65 +77,76 @@ function QuantityStepper({ line, onChange }) {
 }
 
 function CartLine({ line, onChange, onRemove }) {
+  const handleInteractionClick = (e) => {
+    e.stopPropagation();
+  };
+
   return (
     <li className="flex items-center gap-4 border-b border-white/10 px-5 py-4 transition-colors hover:bg-white/5">
       <Link
         to={`/products/${line.productId}`}
-        className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60"
+        className="flex w-full items-center gap-4"
+        onClick={(e) => {
+          if (e.target.closest("button")) {
+            e.preventDefault();
+          }
+        }}
       >
-        {line.image ? (
-          <img
-            src={line.image}
-            alt={line.name}
-            className="h-full w-full object-cover transition-transform hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-[0.5rem] uppercase tracking-[0.1em] text-mist">
-            No image
-          </div>
-        )}
-      </Link>
+        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-stone/60">
+          {line.image ? (
+            <img
+              src={line.image}
+              alt={line.name}
+              className="h-full w-full object-cover transition-transform hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-[0.5rem] uppercase tracking-[0.1em] text-mist">
+              No image
+            </div>
+          )}
+        </div>
 
-      <div className="min-w-0 flex-1">
-        <Link
-          to={`/products/${line.productId}`}
-          className="block truncate text-sm font-medium text-cream transition-colors hover:text-sand"
-        >
-          {line.name}
-        </Link>
-        <p className="mt-0.5 text-xs font-light text-mist/60">
-          {[line.colour, line.size].filter(Boolean).join(" · ")}
+        <div className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-cream transition-colors hover:text-sand">
+            {line.name}
+          </span>
+          <p className="mt-0.5 text-xs font-light text-mist/60">
+            {[line.colour, line.size].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+
+        <div className="shrink-0" onClick={handleInteractionClick}>
+          <QuantityStepper line={line} onChange={onChange} />
+        </div>
+
+        <p className="w-24 shrink-0 text-right text-sm font-medium text-cream">
+          {formatPrice(line.price)}
         </p>
-      </div>
 
-      <div className="shrink-0">
-        <QuantityStepper line={line} onChange={onChange} />
-      </div>
-
-      <p className="w-24 shrink-0 text-right text-sm font-medium text-cream">
-        {formatPrice(line.price)}
-      </p>
-
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${line.name} from cart`}
-        className="shrink-0 rounded-full p-1 text-mist/50 transition-all hover:text-red-400 hover:scale-110 cursor-pointer"
-      >
-        <svg
-          className="h-4 w-4"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          aria-label={`Remove ${line.name} from cart`}
+          className="shrink-0 rounded-full p-1 text-mist/50 transition-all hover:text-red-400 hover:scale-110 cursor-pointer"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
-      </button>
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </Link>
     </li>
   );
 }
@@ -377,15 +388,18 @@ export default function Cart() {
       const saved = localStorage.getItem(COUPON_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && (parsed.discount !== undefined || parsed.couponCode !== undefined)) {
+        if (
+          parsed &&
+          (parsed.discount !== undefined || parsed.couponCode !== undefined)
+        ) {
           return {
             discount: parsed.discount || null,
-            couponCode: parsed.couponCode || null
+            couponCode: parsed.couponCode || null,
           };
         }
         return {
           discount: parsed,
-          couponCode: parsed.type === "coupon" ? parsed.code : null
+          couponCode: parsed.type === "coupon" ? parsed.code : null,
         };
       }
       return { discount: null, couponCode: null };
@@ -422,7 +436,7 @@ export default function Cart() {
           if (res && res.discount) {
             setDiscountData({
               discount: res.discount,
-              couponCode: res.couponApplied ? res.couponCode : null
+              couponCode: res.couponApplied ? res.couponCode : null,
             });
           } else {
             setDiscountData({ discount: null, couponCode: null });
@@ -466,7 +480,7 @@ export default function Cart() {
       if (res && res.discount) {
         setDiscountData({
           discount: res.discount,
-          couponCode: res.couponApplied ? res.couponCode : null
+          couponCode: res.couponApplied ? res.couponCode : null,
         });
         setCouponInput("");
       } else {
@@ -490,7 +504,7 @@ export default function Cart() {
       if (res && res.discount) {
         setDiscountData({
           discount: res.discount,
-          couponCode: null
+          couponCode: null,
         });
       } else {
         setDiscountData({ discount: null, couponCode: null });
@@ -512,8 +526,6 @@ export default function Cart() {
     }
     navigate("/checkout");
   };
-
-  const handleClearClick = () => setShowClearModal(true);
 
   const handleClearConfirm = () => {
     clear();
@@ -579,30 +591,7 @@ export default function Cart() {
                     <span className="text-xs font-medium uppercase tracking-wider text-mist/50">
                       {count} {count === 1 ? "item" : "items"}
                     </span>
-                    <button
-                      type="button"
-                      onClick={handleClearClick}
-                      className="text-xs font-medium text-mist/50 transition-all hover:text-red-400 cursor-pointer"
-                    >
-                      Clear all
-                    </button>
                   </div>
-                  <span className="flex items-center gap-1 text-[0.65rem] font-medium uppercase tracking-wider text-mist/40">
-                    Scroll
-                    <svg
-                      className="h-3 w-3"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                      />
-                    </svg>
-                  </span>
                 </div>
                 <ul className="max-h-[30rem] overflow-y-auto">
                   {items.map((line) => (
@@ -671,11 +660,13 @@ export default function Cart() {
                           </svg>
                         </button>
                       </div>
-                      {appliedDiscount && appliedDiscount.type === "automatic" && (
-                        <p className="text-[10px] font-light text-emerald-400/85 leading-tight">
-                          Note: The active {appliedDiscount.name} offers a better discount and is applied instead.
-                        </p>
-                      )}
+                      {appliedDiscount &&
+                        appliedDiscount.type === "automatic" && (
+                          <p className="text-[10px] font-light text-emerald-400/85 leading-tight">
+                            Note: The active {appliedDiscount.name} offers a
+                            better discount and is applied instead.
+                          </p>
+                        )}
                     </div>
                   ) : (
                     /* ── Input row ── */
@@ -905,7 +896,6 @@ export default function Cart() {
         )}
       </div>
 
-      {/* Login Modal */}
       {showLoginModal && (
         <LoginModal
           onDismiss={() => setShowLoginModal(false)}

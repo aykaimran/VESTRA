@@ -14,13 +14,10 @@ import {
 import { formatCount } from "../../utils/format";
 import { useQueryState } from "../../utils/useQueryState";
 import AdminLayout from "../../layouts/AdminLayout";
-import StatCard from "./StatCard";
-import ConfirmDialog from "./ConfirmDialog";
+import StatCard from "./shared/StatCard";
+import ConfirmDialog from "./shared/ConfirmDialog";
 import CategoryEditor from "./CategoryEditor";
-import Toggle from "./Toggle";
-
-const GRID =
-  "grid grid-cols-[minmax(0,2.5fr)_8rem_7rem_5rem] items-center gap-3";
+import Toggle from "./shared/Toggle";
 
 const STAT_ICON = {
   categories:
@@ -48,7 +45,6 @@ function StatusPill({ visible }) {
     </span>
   );
 }
-
 function CategoryRow({ category, onEdit, onToggle, onDelete }) {
   return (
     <li className="border-b border-white/5 last:border-b-0">
@@ -63,9 +59,9 @@ function CategoryRow({ category, onEdit, onToggle, onDelete }) {
           }
         }}
         aria-label={`Edit ${category.name}`}
-        className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
+        className="group flex cursor-pointer items-center gap-18 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
       >
-        <div className="min-w-0">
+        <div className="w-52 shrink-0 min-w-0">
           <p
             className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
             title={category.name}
@@ -80,18 +76,17 @@ function CategoryRow({ category, onEdit, onToggle, onDelete }) {
           </p>
         </div>
 
-        <p className="whitespace-nowrap text-xs font-light text-mist/60">
+        <p className="w-32 shrink-0 text-center text-xs font-light text-mist/60">
           <span className="text-sm text-cream tabular-nums">
             {formatCount(category.productCount)}
-          </span>{" "}
-          {category.productCount === 1 ? "product" : "products"}
+          </span>
         </p>
 
-        <div>
+        <div className="w-40 shrink-0 flex justify-center">
           <StatusPill visible={category.isVisible} />
         </div>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center gap-2  ml-auto">
           <button
             type="button"
             onClick={(event) => {
@@ -199,7 +194,6 @@ export default function AdminCategories() {
       );
       toast.success(`${created.name} created.`);
     }
-    setEditing(null);
   };
 
   const handleToggle = async (category, isVisible) => {
@@ -220,8 +214,19 @@ export default function AdminCategories() {
       toast.error(err.message);
     }
   };
-
   const handleDelete = async () => {
+    if (deleting && deleting.productCount > 0) {
+      const productCount = deleting.productCount;
+      const message =
+        productCount === 1
+          ? `Cannot delete "${deleting.name}" because it has 1 product. Please delete or reassign the product first.`
+          : `Cannot delete "${deleting.name}" because it has ${productCount} products. Please delete or reassign all products first.`;
+
+      setDeleteState({ busy: false, error: message });
+      toast.error(message);
+      return;
+    }
+
     setDeleteState({ busy: true, error: "" });
     try {
       await deleteCategory(deleting.id);
@@ -231,6 +236,7 @@ export default function AdminCategories() {
       setDeleteState({ busy: false, error: "" });
     } catch (err) {
       setDeleteState({ busy: false, error: err.message });
+      toast.error(err.message);
     }
   };
 
@@ -326,13 +332,11 @@ export default function AdminCategories() {
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div
-              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
-            >
-              <span>Category</span>
-              <span>Products</span>
-              <span>Status</span>
-              <span className="text-right">Visible</span>
+            <div className="flex items-center gap-18 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
+              <span className="w-52 shrink-0">Category</span>
+              <span className="w-32 shrink-0 text-center">Products</span>
+              <span className="w-40 shrink-0 text-center">Status</span>
+              <span className=" ml-auto">Visible</span>
             </div>
 
             {shown.length === 0 ? (
@@ -358,13 +362,6 @@ export default function AdminCategories() {
               </ul>
             )}
           </div>
-
-          <p className="mt-3 text-xs font-light text-mist/40">
-            Showing {shown.length}{" "}
-            {shown.length === 1 ? "category" : "categories"}. Turning Visible
-            off hides the category from the storefront without touching the
-            products in it.
-          </p>
         </>
       )}
 
@@ -381,7 +378,7 @@ export default function AdminCategories() {
       {deleting && (
         <ConfirmDialog
           title={`Delete ${deleting.name}?`}
-          body="This removes the category from the list. Products are only ever filed under a category by name, so none are deleted with it."
+          body="This removes the category from the list. If category contains products, reassign them to a new category first to delete this category"
           confirmLabel="Delete it"
           busy={deleteState.busy}
           error={deleteState.error}

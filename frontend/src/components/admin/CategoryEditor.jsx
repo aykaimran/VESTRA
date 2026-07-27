@@ -4,7 +4,7 @@
  * admin API's JSON.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import Toggle from "./Toggle";
+import Toggle from "./shared/Toggle";
 
 const FIELD =
   "w-full rounded-lg border border-white/10 bg-ink/60 px-3 py-2.5 text-sm text-cream placeholder-mist/40 transition-colors focus:border-sand/60 focus:outline-none";
@@ -28,6 +28,13 @@ export default function CategoryEditor({
     isVisible: category?.isVisible ?? true,
   }));
   const [status, setStatus] = useState({ saving: false, error: "" });
+  const [isClosing, setIsClosing] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  const handleClose = () => {
+    setIsClosing(true);
+    setTimeout(onDismiss, 280);
+  };
 
   const taken = useMemo(
     () => new Set(takenNames.map((name) => name.toLowerCase())),
@@ -35,6 +42,27 @@ export default function CategoryEditor({
   );
 
   const nameTaken = taken.has(values.name.trim().toLowerCase());
+
+  const checkForUnsavedChanges = () => {
+    if (!category) {
+      return (
+        values.name.trim() !== "" ||
+        values.description.trim() !== "" ||
+        values.isVisible !== true
+      );
+    }
+
+    const nameChanged = values.name.trim() !== (category.name ?? "");
+    const descriptionChanged =
+      values.description.trim() !== (category.description ?? "");
+    const visibilityChanged = values.isVisible !== category.isVisible;
+
+    return nameChanged || descriptionChanged || visibilityChanged;
+  };
+
+  useEffect(() => {
+    setHasUnsavedChanges(checkForUnsavedChanges());
+  }, [values, category]);
 
   useEffect(() => {
     firstFieldRef.current?.focus();
@@ -50,11 +78,11 @@ export default function CategoryEditor({
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape") onDismiss();
+      if (event.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  }, []);
 
   const set = (field, value) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -72,7 +100,9 @@ export default function CategoryEditor({
       return fail("Give the category a name of at least two characters.");
     if (taken.has(name.toLowerCase()))
       return fail(`There is already a category called ${name}. Pick another.`);
-
+    if (!values.description.trim()) {
+      return fail("Please provide a description for the category.");
+    }
     setStatus({ saving: true, error: "" });
 
     try {
@@ -81,18 +111,27 @@ export default function CategoryEditor({
         description: values.description.trim() || null,
         isVisible: values.isVisible,
       });
+      handleClose();
     } catch (error) {
       fail(error.message);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end bg-ink/60 backdrop-blur-sm">
+    <div
+      onClick={handleClose}
+      className={`fixed inset-0 z-[60] flex justify-end ${
+        isClosing ? "backdrop-out" : "backdrop-in"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="category-editor-title"
-        className="drawer-in flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50"
+        onClick={(e) => e.stopPropagation()}
+        className={`${
+          isClosing ? "drawer-out" : "drawer-in"
+        } flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50`}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 py-6">
           <div className="min-w-0">
@@ -102,18 +141,35 @@ export default function CategoryEditor({
             >
               {isEdit ? category.name : "New category"}
             </h2>
-            {isEdit && (
-              <p className="mt-1 text-sm font-light text-mist/60">
-                {category.productCount}{" "}
-                {category.productCount === 1 ? "product" : "products"} filed
-                here
-              </p>
-            )}
+            <div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
+              {isEdit ? (
+                <>
+                  <span>
+                    {category.productCount}{" "}
+                    {category.productCount === 1 ? "product" : "products"} filed
+                    here
+                  </span>
+                  {hasUnsavedChanges && (
+                    <span className="flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                      </span>
+                      <span className="text-[0.5rem] font-medium uppercase tracking-[0.08em] text-amber-300">
+                        Unsaved Changes
+                      </span>
+                    </span>
+                  )}
+                </>
+              ) : (
+                "Add a category to organise your products."
+              )}
+            </div>
           </div>
 
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={handleClose}
             aria-label="Close"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-mist transition-colors hover:border-white/25 hover:bg-white/5 hover:text-cream"
           >
@@ -134,7 +190,7 @@ export default function CategoryEditor({
           <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6">
             <div>
               <label className={LABEL} htmlFor="category-name">
-                Name
+                Name <span className="text-sand">*</span>
               </label>
               <input
                 id="category-name"
@@ -164,7 +220,7 @@ export default function CategoryEditor({
 
             <div className="mt-6">
               <label className={LABEL} htmlFor="category-description">
-                Description <span className={OPTIONAL}>(optional)</span>
+                Description <span className="text-sand">*</span>
               </label>
               <textarea
                 id="category-description"
@@ -172,7 +228,8 @@ export default function CategoryEditor({
                 value={values.description}
                 onChange={(e) => set("description", e.target.value)}
                 placeholder="Chanderi, banarsi and cotton unstitched fabrics."
-                className={`${FIELD} resize-y`}
+                className={`${FIELD} resize-none`}
+                required
               />
               <p className={HINT}>
                 A short note about what belongs in this group.
@@ -206,14 +263,14 @@ export default function CategoryEditor({
           <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-white/10 bg-ink/40 px-8 py-5 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={onDismiss}
+              onClick={handleClose}
               className="rounded-xl border border-white/15 px-6 py-2.5 text-sm font-medium text-mist transition-all hover:border-cream/40 hover:bg-white/5 hover:text-cream"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={status.saving}
+              disabled={status.saving || (isEdit && !hasUnsavedChanges)}
               className="rounded-xl bg-cream px-6 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
             >
               {status.saving

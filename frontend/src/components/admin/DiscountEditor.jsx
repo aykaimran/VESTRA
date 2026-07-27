@@ -3,8 +3,13 @@
  * type, value, limits and schedule. Field names match the admin API's JSON.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DISCOUNT_TYPES, VALUE_TYPES, toDateInput } from "./discountConstants";
-import Toggle from "./Toggle";
+import {
+  DISCOUNT_TYPES,
+  VALUE_TYPES,
+  toDateInput,
+  discountStatus,
+} from "./discountConstants";
+import Toggle from "./shared/Toggle";
 
 const FIELD =
   "w-full rounded-lg border border-white/10 bg-ink/60 px-3 py-2.5 text-sm text-cream placeholder-mist/40 transition-colors focus:border-sand/60 focus:outline-none";
@@ -18,6 +23,75 @@ const TYPE_ICON = {
     "M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z",
   automatic:
     "M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.746 3.746 0 0121 12z",
+};
+
+const MAX_AMOUNT = 100000;
+const MAX_PERCENTAGE = 100;
+
+const validateNumberInput = (value, options = {}) => {
+  const {
+    min = 0,
+    max = MAX_AMOUNT,
+    allowDecimal = true,
+    isPercentage = false,
+  } = options;
+  if (value === "") return "";
+
+  const regex = allowDecimal ? /^\d*\.?\d*$/ : /^\d*$/;
+  if (!regex.test(value)) return null;
+
+  const numValue = Number(value);
+  if (isNaN(numValue)) return null;
+
+  if (numValue < min) return String(min);
+  if (numValue > max) return String(max);
+
+  if (isPercentage && numValue > MAX_PERCENTAGE) {
+    return String(MAX_PERCENTAGE);
+  }
+
+  return value;
+};
+
+const createNumberHandler = (setField, options = {}) => {
+  const {
+    min = 0,
+    max = MAX_AMOUNT,
+    allowDecimal = true,
+    isPercentage = false,
+  } = options;
+
+  return (e) => {
+    const val = e.target.value;
+    const validated = validateNumberInput(val, {
+      min,
+      max,
+      allowDecimal,
+      isPercentage,
+    });
+    if (validated !== null) {
+      setField(validated);
+    }
+  };
+};
+
+const formatNumberOnBlur = (setField, options = {}) => {
+  const { min = 0, max = MAX_AMOUNT, allowDecimal = true } = options;
+
+  return (e) => {
+    const val = e.target.value;
+    if (val !== "") {
+      const num = Number(val);
+      if (!isNaN(num) && num >= min && num <= max) {
+        const formatted = allowDecimal ? String(num) : String(Math.floor(num));
+        setField(formatted);
+      } else if (num < min) {
+        setField(String(min));
+      } else if (num > max) {
+        setField(String(max));
+      }
+    }
+  };
 };
 
 const blankValues = () => ({
@@ -64,6 +138,13 @@ export default function DiscountEditor({
     discount ? toForm(discount) : blankValues(),
   );
   const [status, setStatus] = useState({ saving: false, error: "" });
+  const [isClosing, setIsClosing] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  const handleClose = () => {
+    setIsClosing(true);
+    setTimeout(onDismiss, 280);
+  };
 
   const taken = useMemo(
     () => new Set(takenCodes.map((code) => code.toUpperCase())),
@@ -72,9 +153,66 @@ export default function DiscountEditor({
 
   const codeTaken = values.type === "coupon" && taken.has(values.code);
 
+  const checkForUnsavedChanges = () => {
+    if (!discount) {
+      return (
+        values.name.trim() !== "" ||
+        values.description.trim() !== "" ||
+        values.code.trim() !== "" ||
+        values.value !== "" ||
+        values.minOrderAmount !== "" ||
+        values.usageLimit !== "" ||
+        values.startAt !== "" ||
+        values.endAt !== "" ||
+        values.isActive !== true
+      );
+    }
+
+    const nameChanged = values.name.trim() !== (discount.name ?? "");
+    const descriptionChanged =
+      values.description.trim() !== (discount.description ?? "");
+    const typeChanged = values.type !== discount.type;
+    const codeChanged =
+      values.code.trim().toUpperCase() !== (discount.code ?? "").toUpperCase();
+    const valueTypeChanged = values.valueType !== discount.valueType;
+    const valueChanged = Number(values.value) !== (discount.value ?? "");
+    const minOrderChanged =
+      (values.minOrderAmount === "" ? null : Number(values.minOrderAmount)) !==
+      discount.minOrderAmount;
+    const usageLimitChanged =
+      (values.usageLimit === "" ? null : Number(values.usageLimit)) !==
+      discount.usageLimit;
+    const startAtChanged = values.startAt !== toDateInput(discount.startAt);
+    const endAtChanged = values.endAt !== toDateInput(discount.endAt);
+    const isActiveChanged = values.isActive !== discount.isActive;
+
+    return (
+      nameChanged ||
+      descriptionChanged ||
+      typeChanged ||
+      codeChanged ||
+      valueTypeChanged ||
+      valueChanged ||
+      minOrderChanged ||
+      usageLimitChanged ||
+      startAtChanged ||
+      endAtChanged ||
+      isActiveChanged
+    );
+  };
+
+  useEffect(() => {
+    setHasUnsavedChanges(checkForUnsavedChanges());
+  }, [values, discount]);
+
   useEffect(() => {
     firstFieldRef.current?.focus();
   }, []);
+  useEffect(() => {
+    if (discount) {
+      setValues((prev) => ({ ...prev, isActive: discount.isActive }));
+    }
+  }, [discount?.isActive]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -86,11 +224,11 @@ export default function DiscountEditor({
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape") onDismiss();
+      if (event.key === "Escape") handleClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  }, []);
 
   const set = (field, value) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -106,7 +244,9 @@ export default function DiscountEditor({
     const code = values.code.trim().toUpperCase();
 
     if (name.length < 2)
-      return fail("Give the discount a name so it is recognisable in the list.");
+      return fail(
+        "Give the discount a name so it is recognisable in the list.",
+      );
 
     if (values.type === "coupon" && code.length < 3)
       return fail("A coupon needs a code for customers to enter at checkout.");
@@ -138,18 +278,27 @@ export default function DiscountEditor({
         endAt: values.endAt || null,
         isActive: values.isActive,
       });
+      handleClose();
     } catch (error) {
       fail(error.message);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end bg-ink/60 backdrop-blur-sm">
+    <div
+      onClick={handleClose}
+      className={`fixed inset-0 z-[60] flex justify-end ${
+        isClosing ? "backdrop-out" : "backdrop-in"
+      }`}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="discount-editor-title"
-        className="drawer-in flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50"
+        onClick={(e) => e.stopPropagation()}
+        className={`${
+          isClosing ? "drawer-out" : "drawer-in"
+        } flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50`}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 py-6">
           <div className="min-w-0">
@@ -159,17 +308,34 @@ export default function DiscountEditor({
             >
               {isEdit ? discount.name : "New discount"}
             </h2>
-            {isEdit && (
-              <p className="mt-1 text-sm font-light text-mist/60">
-                Used {discount.usageCount}{" "}
-                {discount.usageCount === 1 ? "time" : "times"}
-              </p>
-            )}
+            <div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
+              {isEdit ? (
+                <>
+                  <span>
+                    Used {discount.usageCount}{" "}
+                    {discount.usageCount === 1 ? "time" : "times"}
+                  </span>
+                  {hasUnsavedChanges && (
+                    <span className="flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                      </span>
+                      <span className="text-[0.5rem] font-medium uppercase tracking-[0.08em] text-amber-300">
+                        Unsaved Changes
+                      </span>
+                    </span>
+                  )}
+                </>
+              ) : (
+                "Set up a discount for your customers."
+              )}
+            </div>
           </div>
 
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={handleClose}
             aria-label="Close"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-mist transition-colors hover:border-white/25 hover:bg-white/5 hover:text-cream"
           >
@@ -201,7 +367,7 @@ export default function DiscountEditor({
                       aria-pressed={active}
                       className={`flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-xs font-light transition-colors ${
                         active
-                          ? "border-sand/60 bg-sand/10 text-cream"
+                          ? "border-emerald-400/60 bg-emerald-400/10 text-emerald-300"
                           : "border-white/10 bg-white/[0.02] text-mist hover:border-white/25 hover:text-cream"
                       }`}
                     >
@@ -258,7 +424,7 @@ export default function DiscountEditor({
                 value={values.description}
                 onChange={(e) => set("description", e.target.value)}
                 placeholder="What this discount is for"
-                className={`${FIELD} resize-y`}
+                className={`${FIELD} resize-none`}
               />
             </div>
 
@@ -283,9 +449,7 @@ export default function DiscountEditor({
                 <p
                   id="discount-code-hint"
                   className={
-                    codeTaken
-                      ? "mt-1.5 text-xs font-light text-red-400"
-                      : HINT
+                    codeTaken ? "mt-1.5 text-xs font-light text-red-400" : HINT
                   }
                 >
                   {codeTaken
@@ -324,11 +488,33 @@ export default function DiscountEditor({
                   type="number"
                   min="1"
                   step="0.01"
-                  max={values.valueType === "percentage" ? 100 : undefined}
+                  max={
+                    values.valueType === "percentage"
+                      ? MAX_PERCENTAGE
+                      : MAX_AMOUNT
+                  }
                   value={values.value}
-                  onChange={(e) => set("value", e.target.value)}
+                  onChange={createNumberHandler((val) => set("value", val), {
+                    min: 1,
+                    max:
+                      values.valueType === "percentage"
+                        ? MAX_PERCENTAGE
+                        : MAX_AMOUNT,
+                    allowDecimal: true,
+                    isPercentage: values.valueType === "percentage",
+                  })}
+                  onBlur={formatNumberOnBlur((val) => set("value", val), {
+                    min: 1,
+                    max:
+                      values.valueType === "percentage"
+                        ? MAX_PERCENTAGE
+                        : MAX_AMOUNT,
+                    allowDecimal: true,
+                  })}
                   aria-label="Discount value"
-                  placeholder={values.valueType === "percentage" ? "15" : "1000"}
+                  placeholder={
+                    values.valueType === "percentage" ? "15" : "1000"
+                  }
                   className={`${FIELD} tabular-nums`}
                 />
               </div>
@@ -345,7 +531,22 @@ export default function DiscountEditor({
                   min="0"
                   step="0.01"
                   value={values.minOrderAmount}
-                  onChange={(e) => set("minOrderAmount", e.target.value)}
+                  onChange={createNumberHandler(
+                    (val) => set("minOrderAmount", val),
+                    {
+                      min: 0,
+                      max: MAX_AMOUNT,
+                      allowDecimal: true,
+                    },
+                  )}
+                  onBlur={formatNumberOnBlur(
+                    (val) => set("minOrderAmount", val),
+                    {
+                      min: 0,
+                      max: MAX_AMOUNT,
+                      allowDecimal: true,
+                    },
+                  )}
                   placeholder="No minimum"
                   className={`${FIELD} tabular-nums`}
                 />
@@ -361,11 +562,23 @@ export default function DiscountEditor({
                   type="number"
                   min="1"
                   value={values.usageLimit}
-                  onChange={(e) => set("usageLimit", e.target.value)}
+                  onChange={createNumberHandler(
+                    (val) => set("usageLimit", val),
+                    {
+                      min: 1,
+                      max: MAX_AMOUNT,
+                      allowDecimal: false,
+                    },
+                  )}
+                  onBlur={formatNumberOnBlur((val) => set("usageLimit", val), {
+                    min: 1,
+                    max: MAX_AMOUNT,
+                    allowDecimal: false,
+                  })}
                   placeholder="Unlimited"
                   className={`${FIELD} tabular-nums`}
                 />
-                <p className={HINT}>Total redemptions allowed.</p>
+                <p className={HINT}>Total usage allowed.</p>
               </div>
             </div>
 
@@ -410,17 +623,33 @@ export default function DiscountEditor({
             </div>
 
             <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/10 pt-6">
-              <div>
-                <p className="text-sm font-light text-cream">Active</p>
-                <p className="mt-0.5 text-xs font-light text-mist/50">
-                  Turn on to make this live within its schedule.
-                </p>
-              </div>
-              <Toggle
-                checked={values.isActive}
-                onChange={(next) => set("isActive", next)}
-                label="Active"
-              />
+              {(() => {
+                const currentStatus = discount
+                  ? discountStatus(discount)
+                  : null;
+                const heldBySchedule =
+                  currentStatus === "expired" || currentStatus === "scheduled";
+                return (
+                  <>
+                    <div>
+                      <p className="text-sm font-light text-cream">Active</p>
+                      <p className="mt-0.5 text-xs font-light text-mist/50">
+                        {heldBySchedule
+                          ? currentStatus === "expired"
+                            ? "Expired — adjust the end date to reactivate."
+                            : "Scheduled — goes live automatically on its start date."
+                          : "Turn on to make this live within its schedule."}
+                      </p>
+                    </div>
+                    <Toggle
+                      checked={values.isActive}
+                      disabled={heldBySchedule}
+                      onChange={(next) => set("isActive", next)}
+                      label="Active"
+                    />
+                  </>
+                );
+              })()}
             </div>
 
             {status.error && (
@@ -436,14 +665,14 @@ export default function DiscountEditor({
           <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-white/10 bg-ink/40 px-8 py-5 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={onDismiss}
+              onClick={handleClose}
               className="rounded-xl border border-white/15 px-6 py-2.5 text-sm font-medium text-mist transition-all hover:border-cream/40 hover:bg-white/5 hover:text-cream"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={status.saving}
+              disabled={status.saving || (isEdit && !hasUnsavedChanges)}
               className="rounded-xl bg-cream px-6 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
             >
               {status.saving

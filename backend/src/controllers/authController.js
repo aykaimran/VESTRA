@@ -149,3 +149,101 @@ export const me = async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 };
+
+/**
+ * Updates the currently authenticated user's profile details.
+ */
+export const updateProfile = async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      phone,
+      address,
+      city,
+      state,
+      postalCode,
+      currentPassword,
+      newPassword,
+    } = req.body;
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      return res.status(401).json({ message: "Account no longer exists" });
+    }
+    if (user.isBlocked) {
+      return res.status(403).json({ message: BLOCKED_MESSAGE });
+    }
+
+    // Check if email changed and is taken
+    if (email && email !== user.email) {
+      const emailTaken = await User.findOne({ where: { email } });
+      if (emailTaken) {
+        return res.status(409).json({ message: "Email already in use" });
+      }
+      user.email = email;
+    }
+
+    if (name !== undefined) user.name = name;
+    if (phone !== undefined) user.phone = phone || null;
+    if (address !== undefined) user.address = address || null;
+    if (city !== undefined) user.city = city || null;
+    if (state !== undefined) user.state = state || null;
+    if (postalCode !== undefined) user.postalCode = postalCode || null;
+
+    // Password change logic
+    if (newPassword) {
+      if (user.password) {
+        if (!currentPassword) {
+          return res
+            .status(400)
+            .json({
+              message: "Current password is required to change password",
+            });
+        }
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
+        if (!isMatch) {
+          return res
+            .status(400)
+            .json({ message: "Incorrect current password" });
+        }
+      }
+
+      // Enforce strong password rules
+      const hasMinLength = newPassword.length >= 8;
+      const hasUpperCase = /[A-Z]/.test(newPassword);
+      const hasLowerCase = /[a-z]/.test(newPassword);
+      const hasNumber = /\d/.test(newPassword);
+      const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};:'"\\|,.<>\/?]/.test(
+        newPassword,
+      );
+
+      if (
+        !hasMinLength ||
+        !hasUpperCase ||
+        !hasLowerCase ||
+        !hasNumber ||
+        !hasSpecialChar
+      ) {
+        return res.status(400).json({
+          message:
+            "Password must be at least 8 characters and contain at least 1 uppercase, 1 lowercase, 1 number, and 1 special character",
+        });
+      }
+
+      user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
+    }
+
+    await user.save();
+
+    const { password: _pw, ...userWithoutPassword } = user.toJSON();
+
+    res.json({
+      message: "Profile updated successfully",
+      user: userWithoutPassword,
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};

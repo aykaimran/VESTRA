@@ -46,6 +46,45 @@ html:root {
   border-left: 3px solid var(--toastify-color-info);
 }
 
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(214, 211, 203, 0.2);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(214, 211, 203, 0.35);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: rgba(214, 211, 203, 0.5);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(214, 211, 203, 0.2) rgba(255, 255, 255, 0.03);
+}
+
 @keyframes hero-rise {
   from {
     opacity: 0;
@@ -80,13 +119,56 @@ html:root {
   }
 }
 
+@keyframes drawer-out {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    background-color: rgba(9, 9, 11, 0);
+    backdrop-filter: blur(0px);
+  }
+
+  to {
+    background-color: rgba(9, 9, 11, 0.6);
+    backdrop-filter: blur(4px);
+  }
+}
+
+@keyframes backdrop-out {
+  from {
+    background-color: rgba(9, 9, 11, 0.6);
+    backdrop-filter: blur(4px);
+  }
+
+  to {
+    background-color: rgba(9, 9, 11, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
 @layer utilities {
   .hero-rise {
     opacity: 0;
     animation: hero-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   .drawer-in {
-    animation: drawer-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: drawer-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .drawer-out {
+    animation: drawer-out 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .backdrop-in {
+    animation: backdrop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .backdrop-out {
+    animation: backdrop-out 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   .toast-rise {
@@ -104,14 +186,16 @@ html:root {
   @media (prefers-reduced-motion: reduce) {
     .hero-rise,
     .toast-rise,
-    .drawer-in {
+    .drawer-in,
+    .drawer-out,
+    .backdrop-in,
+    .backdrop-out {
       animation: none;
       opacity: 1;
       transform: none;
     }
   }
 }
-
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -135,5 +219,62 @@ html:root {
   input:focus-visible {
     outline: 1px solid var(--color-sand);
     outline-offset: 2px;
+  }
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield; /* Firefox */
+  appearance: textfield;
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  
+  body * {
+    visibility: hidden;
+  }
+  
+  #invoice-print,
+  #invoice-print * {
+    visibility: visible;
+  }
+  
+  #invoice-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    border: none !important;
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #invoice-print header button,
+  #invoice-print footer {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  
+  #invoice-print p,
+  #invoice-print span,
+  #invoice-print dt,
+  #invoice-print dd,
+  #invoice-print h2,
+  #invoice-print li {
+    color: black !important;
+    border-color: #e2e0da !important;
   }
 }

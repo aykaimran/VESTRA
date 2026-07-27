@@ -1,8 +1,5 @@
 /**
  * Admin user controllers: the account list and the block switch.
- *
- * Column names and table name match the seed.js schema:
- * Table: Users (plural), all columns lowercase camelCase.
  */
 
 import { QueryTypes } from "sequelize";
@@ -21,6 +18,7 @@ const USER_SELECT = `
     u.postalCode AS postalCode,
     u.role AS role,
     u.isBlocked AS isBlocked,
+    u.lastOrderDate AS lastOrderDate,
     COUNT(o.id) AS orderCount,
     COALESCE(SUM(o.totalAmount), 0) AS totalSpend
   FROM Users u
