@@ -11,6 +11,7 @@ import { IN_PROGRESS, STATUS_STYLES } from "../OrderStatus";
 import AdminLayout from "../../layouts/AdminLayout";
 import OrderInvoice from "./OrderInvoice";
 import StatCard from "./shared/StatCard";
+import CopyButton from "./shared/CopyButton";
 import { useQueryState } from "../../utils/useQueryState";
 
 const TABS = [
@@ -118,26 +119,12 @@ function OrderRow({
             >
               {order.orderNo}
             </p>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigator.clipboard.writeText(order.orderNo);
-                toast.success(`Order number ${order.orderNo} copied!`);
-              }}
-              title="Copy order number"
-              className="rounded p-0.5 text-mist/40 hover:bg-white/10 hover:text-cream transition-colors"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className="h-3.5 w-3.5"
-              >
-                <path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.078a3 3 0 00-3-3H8.5V3.5z" />
-                <path d="M5.5 4A1.5 1.5 0 004 5.5v11A1.5 1.5 0 005.5 18h6a1.5 1.5 0 001.5-1.5V11a1.5 1.5 0 00-1.5-1.5h-6A1.5 1.5 0 004 11v5.5z" />
-              </svg>
-            </button>
+            <CopyButton
+              text={order.orderNo}
+              toastMessage={`Order number ${order.orderNo} copied!`}
+              ariaLabel="Copy order number"
+              className="p-0.5"
+            />
           </div>
           <p className="mt-0.5 text-xs font-light text-mist/50">
             {formatDate(order.placedAt)}
@@ -309,9 +296,7 @@ export default function AdminOrders() {
     const customer = searchParams.get("customer");
     if (!customer) return;
 
-    setSearch(customer);
-    setTab("all");
-    setSearchParams({}, { replace: true }); //keep the deep link out of the history
+    setSearchParams({ search: customer, tab: "all" }, { replace: true });
   }, [searchParams, setSearchParams]);
 
   useEffect(() => {

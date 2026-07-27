@@ -93,7 +93,7 @@ const COLUMN_OF = {
 export const updateCategory = async (req, res) => {
   const { id } = req.params;
 
-  try {
+  try {5
     const existing = await readBack(id);
     if (!existing)
       return res.status(404).json({ message: "Category not found" });

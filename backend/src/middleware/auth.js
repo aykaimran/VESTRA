@@ -14,10 +14,17 @@ export const requireAuth = (req, res, next) => {
 
   try {
     const payload = verifyToken(token);
+
+    if (!payload.role) {
+      return res.status(401).json({
+        message: "Invalid token: role is missing. Please log in again.",
+      });
+    }
+
     req.user = {
       id: Number(payload.sub),
       email: payload.email,
-      role: payload.role ?? "customer",
+      role: payload.role,
     };
     next();
   } catch (error) {

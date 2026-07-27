@@ -14,8 +14,7 @@ export async function placeOrder({
   state,
   postalCode,
   items,
-  discountId,
-  discountAmount,
+  couponCode,
 }) {
   const data = await api.post("/api/orders", {
     name,
@@ -25,8 +24,7 @@ export async function placeOrder({
     state,
     postalCode,
     items,
-    discountId,
-    discountAmount,
+    couponCode,
   });
   return data.order;
 }

@@ -22,6 +22,8 @@ import StatCard from "./shared/StatCard";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import DiscountEditor from "./DiscountEditor";
 import Toggle from "./shared/Toggle";
+import FilterDropdown from "./shared/FilterDropdown";
+import CopyButton from "./shared/CopyButton";
 import {
   DISCOUNT_TYPES,
   STATUS_LABELS,
@@ -52,13 +54,15 @@ function Schedule({ discount }) {
     return <p className="text-xs font-light text-mist/40">Not scheduled</p>;
 
   return (
-    <p className="whitespace-nowrap text-xs font-light leading-snug tabular-nums text-mist/60">
-      <span className="block text-cream/80">
+    <p className="whitespace-nowrap text-xs font-light tabular-nums text-mist/60">
+      <span className="text-cream/80">
         {formatDate(discount.startAt)}
       </span>
-      <span className="block">
-        {discount.endAt ? `→ ${formatDate(discount.endAt)}` : "→ no end date"}
-      </span>
+      {discount.endAt ? (
+        <span> → {formatDate(discount.endAt)}</span>
+      ) : (
+        <span> → no end date</span>
+      )}
     </p>
   );
 }
@@ -113,17 +117,6 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
   const heldBySchedule =
     discount.isActive && (status === "scheduled" || status === "expired");
 
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyCode = (event) => {
-    event.stopPropagation();
-    if (discount.code) {
-      navigator.clipboard.writeText(discount.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
   return (
     <li className="border-b border-white/5 last:border-b-0">
       <div
@@ -137,9 +130,10 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           }
         }}
         aria-label={`Edit ${discount.name}`}
-        className="group flex min-w-[960px] cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
+        className="group flex min-w-[960px] cursor-pointer items-center gap-8 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
       >
-        <div className="w-40 min-w-0 shrink-0">
+        {/* Discount Name - More space */}
+        <div className="w-48 min-w-0 shrink-0">
           <p
             className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
             title={discount.name}
@@ -153,13 +147,16 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
             {discount.description || "No description"}
           </p>
         </div>
-        <div className="flex w-24 shrink-0 justify-center">
+
+        {/* Type - Wider */}
+        <div className="flex w-28 shrink-0 justify-center">
           <Pill tone={TYPE_TONES[discount.type]}>
             {typeLabel(discount.type)}
           </Pill>
         </div>
 
-        <div className="flex w-24 shrink-0 justify-center">
+        {/* Code - Wider */}
+        <div className="flex w-28 shrink-0 justify-center">
           {discount.code ? (
             <div className="group/code relative flex items-center gap-1">
               <span
@@ -168,45 +165,10 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
               >
                 {discount.code}
               </span>
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-mist/40 transition-colors hover:text-sand hover:bg-white/5"
-                aria-label={`Copy code ${discount.code}`}
-                title="Copy code"
-              >
-                {copied ? (
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    className="h-3 w-3 text-emerald-400"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M4.5 12.75l6 6 9-13.5"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    className="h-3 w-3"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"
-                    />
-                  </svg>
-                )}
-              </button>
+              <CopyButton
+                text={discount.code}
+                ariaLabel="Copy discount code"
+              />
             </div>
           ) : (
             <span
@@ -218,15 +180,17 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           )}
         </div>
 
+        {/* Value - Wider */}
         <p
-          className="w-24 shrink-0 truncate text-center text-sm font-light text-cream"
+          className="w-28 shrink-0 truncate text-center text-sm font-light text-cream"
           title={valueLabel(discount)}
         >
           {valueLabel(discount)}
         </p>
 
+        {/* Min Order - Wider */}
         <p
-          className="w-24 shrink-0 truncate text-center text-sm font-light text-cream"
+          className="w-28 shrink-0 truncate text-center text-sm font-light text-cream"
           title={
             discount.minOrderAmount
               ? `Min order amount: ${formatPrice(discount.minOrderAmount)}`
@@ -236,22 +200,25 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           {discount.minOrderAmount ? formatPrice(discount.minOrderAmount) : "—"}
         </p>
 
-        <div className="flex w-24 shrink-0 justify-center">
+        {/* Usage - Wider */}
+        <div className="flex w-28 shrink-0 justify-center">
           <UsageDisplay discount={discount} />
         </div>
 
-        <div className="flex w-24 shrink-0 justify-center">
+        {/* Status - Wider */}
+        <div className="flex w-28 shrink-0 justify-center">
           <Pill tone={STATUS_TONES[status]} dot>
             {STATUS_LABELS[status]}
           </Pill>
         </div>
 
-        <div className="flex w-32 shrink-0 justify-center">
+        {/* Dates - Wider */}
+        <div className="flex w-36 shrink-0 justify-center">
           <Schedule discount={discount} />
         </div>
 
-        <span className="w-16 shrink-0"></span>
-        <div className="flex shrink-0 items-center gap-2  pr-3">
+        {/* Actions - Pushed to the right with ml-auto */}
+        <div className="flex shrink-0 items-center gap-3 ml-auto pl-2">
           <button
             type="button"
             onClick={(event) => {
@@ -295,7 +262,6 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
     </li>
   );
 }
-
 export default function AdminDiscounts() {
   const [discounts, setDiscounts] = useState([]);
   const [summary, setSummary] = useState({ redemptions: 0, impact: 0 });
@@ -521,32 +487,17 @@ export default function AdminDiscounts() {
               <label className="sr-only" htmlFor="discount-type-filter">
                 Filter by type
               </label>
-              <select
+              <FilterDropdown
                 id="discount-type-filter"
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="appearance-none rounded-full border border-white/10 bg-white/[0.02] py-2 pl-4 pr-10 text-sm font-light text-cream transition-colors focus:border-sand/60 focus:outline-none cursor-pointer"
-              >
-                <option value="all" className="bg-ink text-cream">
-                  All types
-                </option>
-                {DISCOUNT_TYPES.map((type) => (
-                  <option
-                    key={type.key}
-                    value={type.key}
-                    className="bg-ink text-cream"
-                  >
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 12 12"
-                className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
-              >
-                <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
-              </svg>
+                onChange={setTypeFilter}
+                options={[
+                  { value: "all", label: "All types" },
+                  ...DISCOUNT_TYPES.map((type) => ({ value: type.key, label: type.label })),
+                ]}
+                placeholder="All types"
+                variant="filter"
+              />
             </div>
 
             {/* Search - Right */}
@@ -580,18 +531,17 @@ export default function AdminDiscounts() {
           </div>
 
           <div className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02]">
-            <div className="flex min-w-[960px] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-              <span className="w-40 shrink-0">Discount</span>
-              <span className="w-24 shrink-0 text-center">Type</span>
-              <span className="w-24 shrink-0 text-center">Code</span>
-              <span className="w-24 shrink-0 text-center">Value (Rs)</span>
-              <span className="w-24 shrink-0 text-center">Min Order</span>
-              <span className="w-24 shrink-0 text-center">Usage</span>
-              <span className="w-24 shrink-0 text-center">Status</span>
-              <span className="w-32 shrink-0 text-center">Dates</span>
-              <span className="w-16 shrink-0"></span>
-              <span className="w-16 shrink-0 text-center">Active</span>
-            </div>
+<div className="flex min-w-[960px] items-center gap-8 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
+  <span className="w-48 shrink-0">Discount</span>
+  <span className="w-28 shrink-0 text-center">Type</span>
+  <span className="w-28 shrink-0 text-center">Code</span>
+  <span className="w-28 shrink-0 text-center">Value (Rs)</span>
+  <span className="w-28 shrink-0 text-center">Min Order</span>
+  <span className="w-28 shrink-0 text-center">Usage</span>
+  <span className="w-28 shrink-0 text-center">Status</span>
+  <span className="w-36 shrink-0 text-center">Dates</span>
+  <span className="ml-auto pl-2">Actions</span>
+</div>
 
             {shown.length === 0 ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">

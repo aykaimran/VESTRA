@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatPrice } from "../../utils/format";
+import FilterDropdown from "./shared/FilterDropdown";
 
 const MAX_AMOUNT = 100000;
 
@@ -57,7 +58,7 @@ const formatNumberOnBlur = (setField, options = {}) => {
 
 const BLANK_VARIANT = { size: "", colour: "", stock: 0 };
 const MAX_PHOTOS = 5;
-const MAX_TAGS = 8;
+const MAX_TAGS = 4;
 const ACCEPT = "image/jpeg,image/png,image/webp,image/svg+xml";
 const SLOT = "relative h-24 w-20 shrink-0 overflow-hidden rounded-lg";
 const SIZE_OPTIONS = ["", "S", "M", "L"];
@@ -129,18 +130,11 @@ function TagsInput({ tags, onChange }) {
           placeholder={
             full
               ? `Maximum ${MAX_TAGS} tags`
-              : "Type a feature, e.g. Muslin — then press Enter"
+              : "Type a feature, e.g. Muslin, then press Enter"
           }
           className={`${FIELD} pr-20 disabled:opacity-50`}
         />
-        <button
-          type="button"
-          onClick={addTag}
-          disabled={full || !input.trim()}
-          className="absolute right-2 rounded border border-white/15 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.12em] text-mist/70 transition-colors hover:border-white/30 hover:text-cream disabled:cursor-not-allowed disabled:opacity-30"
-        >
-          Enter
-        </button>
+        
       </div>
 
       {tags.length > 0 && (
@@ -172,31 +166,19 @@ function TagsInput({ tags, onChange }) {
 }
 
 function SizeSelect({ value, onChange, placeholder, ariaLabel }) {
+  const options = [
+    { value: "", label: placeholder || "Select size" },
+    ...SIZE_OPTIONS.filter((opt) => opt !== "").map((size) => ({ value: size, label: size })),
+  ];
   return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={ariaLabel}
-        className={`${FIELD} cursor-pointer appearance-none pr-8`}
-      >
-        <option value="" className="bg-ink text-mist">
-          {placeholder || "Select size"}
-        </option>
-        {SIZE_OPTIONS.filter((opt) => opt !== "").map((size) => (
-          <option key={size} value={size} className="bg-ink text-cream">
-            {size}
-          </option>
-        ))}
-      </select>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 12 12"
-        className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
-      >
-        <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
-      </svg>
-    </div>
+    <FilterDropdown
+      value={value}
+      onChange={onChange}
+      options={options}
+      placeholder={placeholder || "Select size"}
+      ariaLabel={ariaLabel}
+      variant="form"
+    />
   );
 }
 
@@ -255,7 +237,7 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
       <div className="flex flex-wrap items-start gap-2">
         {previews.map((preview, index) => (
           <div
-            key={preview.url}
+            key={`${preview.url}-${index}`}
             className={`${SLOT} group border border-white/10 bg-ink/60`}
           >
             <img
@@ -483,7 +465,10 @@ export default function ProductEditor({
     );
   };
 
-  const addVariant = () => {
+ const addVariant = () => {
+  // Check if there are any variants
+  if (variants.length === 0) {
+    // If no variants, add the first one
     setVariants((prev) => [
       ...prev,
       {
@@ -495,7 +480,45 @@ export default function ProductEditor({
         files: [],
       },
     ]);
-  };
+    return;
+  }
+
+  // Get the last variant
+  const lastVariant = variants[variants.length - 1];
+  
+  // Check if the last variant is empty
+  const isEmpty = 
+    !lastVariant.size?.trim() && 
+    !lastVariant.colour?.trim() && 
+    lastVariant.stock === 0 &&
+    lastVariant.files.length === 0 &&
+    lastVariant.images.length === 0;
+
+  if (isEmpty) {
+    // Show an error or warning to the user
+    setStatus({
+      saving: false,
+      error: "Please fill in the current variant before adding a new one.",
+    });
+    return;
+  }
+
+  // If last variant has content, add a new one
+  setVariants((prev) => [
+    ...prev,
+    {
+      id: "temp-" + Date.now(),
+      size: "",
+      colour: "",
+      stock: 0,
+      images: [],
+      files: [],
+    },
+  ]);
+  
+  // Clear any previous error
+  setStatus((prev) => ({ ...prev, error: "" }));
+};
 
   const removeVariant = (index) => {
     const variantToRemove = variants[index];
@@ -507,6 +530,13 @@ export default function ProductEditor({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!values.categoryId) {
+      setStatus({
+        saving: false,
+        error: "Please choose a category.",
+      });
+      return;
+    }
     if (variants.length === 0) {
       setStatus({
         saving: false,
@@ -583,7 +613,7 @@ export default function ProductEditor({
         onClick={(e) => e.stopPropagation()}
         className={`${
           isClosing ? "drawer-out" : "drawer-in"
-        } flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50`}
+        } flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone to-ink shadow-2xl shadow-ink/50`}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 py-6">
           <div className="min-w-0">
@@ -593,30 +623,30 @@ export default function ProductEditor({
             >
               {isEdit ? product.name : "New product"}
             </h2>
-            <div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
-              {isEdit ? (
-                <>
-                  <span>{product.category} ·</span>
-                  <span>{formatPrice(product.price)} ·</span>
-                  <span className="flex items-center gap-1">
-                    {variantSummary}
-                    {hasUnsavedChanges && (
-                      <span className="flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5">
-                        <span className="relative flex h-1.5 w-1.5">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
-                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-                        </span>
-                        <span className="text-[0.5rem] font-medium uppercase tracking-[0.08em] text-amber-300">
-                          Unsaved Changes
-                        </span>
-                      </span>
-                    )}
-                  </span>
-                </>
-              ) : (
-                "Details, stock and at least one photo."
-              )}
-            </div>
+<div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
+  {isEdit ? (
+    <>
+      <span>{product.category} ·</span>
+      <span>{formatPrice(product.price)} ·</span>
+      <span className="inline-flex items-center gap-1">
+        {variantSummary}
+        {hasUnsavedChanges && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 align-middle">
+            <span className="relative flex h-1.5 w-1.5 shrink-0">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+            </span>
+            <span className="text-[0.5rem] font-medium uppercase tracking-[0.08em] text-amber-300 leading-none">
+              Unsaved Changes
+            </span>
+          </span>
+        )}
+      </span>
+    </>
+  ) : (
+    "Details, stock and at least one photo."
+  )}
+</div>
           </div>
 
           <button
@@ -663,37 +693,20 @@ export default function ProductEditor({
                 <label className={LABEL} htmlFor="product-category">
                   Category <span className="text-sand">*</span>
                 </label>
-                <div className="relative">
-                  <select
-                    id="product-category"
-                    value={values.categoryId}
-                    onChange={set("categoryId")}
-                    className={`${FIELD} cursor-pointer appearance-none pr-8`}
-                    required
-                  >
-                    <option value="" disabled className="bg-ink text-mist">
-                      {categoryOptions.length
-                        ? "Choose a category"
-                        : "No categories yet"}
-                    </option>
-                    {categoryOptions.map((category) => (
-                      <option
-                        key={category.id}
-                        value={category.id}
-                        className="bg-ink text-cream"
-                      >
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 12 12"
-                    className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
-                  >
-                    <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
-                  </svg>
-                </div>
+                <FilterDropdown
+                  id="product-category"
+                  value={values.categoryId}
+                  onChange={(val) => {
+                    setValues((prev) => ({ ...prev, categoryId: val }));
+                    setStatus((prev) => (prev.error ? { ...prev, error: "" } : prev));
+                  }}
+                  options={categoryOptions.map((category) => ({
+                    value: String(category.id),
+                    label: category.name,
+                  }))}
+                  placeholder={categoryOptions.length ? "Choose a category" : "No categories yet"}
+                  variant="form"
+                />
               </div>
 
               {/* Price */}
@@ -731,9 +744,18 @@ export default function ProductEditor({
 
               {/* Description */}
               <div className="sm:col-span-2">
-                <label className={LABEL} htmlFor="product-description">
-                  Description
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className={LABEL} htmlFor="product-description" style={{ marginBottom: 0 }}>
+                    Description
+                  </label>
+                  <button
+                    type="button"
+                    disabled
+                    className="rounded border border-white/15 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.12em] text-mist/70 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    Generate
+                  </button>
+                </div>
                 <textarea
                   id="product-description"
                   rows={3}

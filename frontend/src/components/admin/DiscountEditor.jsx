@@ -298,7 +298,7 @@ export default function DiscountEditor({
         onClick={(e) => e.stopPropagation()}
         className={`${
           isClosing ? "drawer-out" : "drawer-in"
-        } flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50`}
+        } flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone to-ink shadow-2xl shadow-ink/50`}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 py-6">
           <div className="min-w-0">

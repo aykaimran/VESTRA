@@ -22,6 +22,7 @@ import ConfirmDialog from "./shared/ConfirmDialog";
 import StatCard from "./shared/StatCard";
 import { useQueryState } from "../../utils/useQueryState";
 import { useSearchParams } from "react-router-dom";
+import FilterDropdown from "./shared/FilterDropdown";
 
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
@@ -241,6 +242,8 @@ export default function AdminProducts() {
 
     focused.current = wanted;
     setHighlighted(wanted);
+    setEditorTab("details");
+    setEditing(wanted);
     setSearchParams({}, { replace: true });
 
     const frame = requestAnimationFrame(() => {
@@ -503,28 +506,17 @@ export default function AdminProducts() {
                   <label className="sr-only" htmlFor="category-filter">
                     Filter by category
                   </label>
-                  <select
+                  <FilterDropdown
                     id="category-filter"
                     value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="cursor-pointer appearance-none rounded-full border border-white/10 bg-white/[0.02] py-2 pl-4 pr-8 text-sm font-light text-cream transition-colors focus:border-sand/60 focus:outline-none"
-                  >
-                    <option value="all" className="bg-ink">
-                      All categories
-                    </option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name} className="bg-ink">
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 12 12"
-                    className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
-                  >
-                    <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
-                  </svg>
+                    onChange={setCategoryFilter}
+                    options={[
+                      { value: "all", label: "All categories" },
+                      ...categories.map((c) => ({ value: c.name, label: c.name })),
+                    ]}
+                    placeholder="All categories"
+                    variant="filter"
+                  />
                 </div>
               )}
 

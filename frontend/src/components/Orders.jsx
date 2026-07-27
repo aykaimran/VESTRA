@@ -66,7 +66,6 @@ function OrderRow({ order }) {
       </div>
 
       <div className="text-right">
-        <p className="text-xs font-light text-mist/70">Total</p>
         <p className="text-sm font-medium tabular-nums text-cream">
           {formatPrice(order.total)}
         </p>

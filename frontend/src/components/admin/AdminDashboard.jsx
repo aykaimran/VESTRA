@@ -152,7 +152,7 @@ function RecentOrders({ orders }) {
     <section className={`${CARD} h-full`}>
       <div className={CARD_HEAD}>
         <h2 className={CARD_TITLE}>Recent orders</h2>
-        <span className={CARD_NOTE}>Latest 5</span>
+        <span className={CARD_NOTE}>Latest</span>
       </div>
 
       {orders.length === 0 ? (
@@ -231,9 +231,7 @@ function BestSellers({ products }) {
                   <p className="text-sm font-light tabular-nums text-cream">
                     {formatCount(product.unitsSold)}
                   </p>
-                  <p className="text-[0.65rem] uppercase tracking-[0.15em] text-mist/60">
-                    {product.unitsSold === 1 ? "unit" : "units"}
-                  </p>
+                
                 </div>
               </Link>
             </li>
@@ -379,7 +377,7 @@ export default function AdminDashboard() {
                 <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60">
                   Last 7 Days
                 </h2>
-                <span className="text-[0.6rem] uppercase tracking-[0.15em] text-mist/40 bg-white/5 px-3 py-1 rounded-full border border-white/5">
+                <span className="text-[0.6rem] uppercase tracking-[0.15em] text-white bg-white/5 px-3 py-1 rounded-full border border-white/5">
                   Fixed
                 </span>
               </div>
@@ -441,8 +439,8 @@ export default function AdminDashboard() {
                     <p className="text-xs font-light text-mist/60">
                       Most sold category
                     </p>
-                    <p className="text-xl font-light text-cream mt-0.5 capitalize">
-                      {stats.kpis.mostSoldCategory}
+                    <p className="text-xl font-light text-cream mt-0.5 lowercase">
+                      {stats.kpis.mostSoldCategory?.toLowerCase()}
                     </p>
                   </div>
                   <div className="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">

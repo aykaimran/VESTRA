@@ -65,6 +65,7 @@ const config = {
     title: "VESTRA API",
     version: "1.0.0",
     description: "Authentication and catalogue API for VESTRA clothing brand",
+    prefix: "/api",
   },
 };
 

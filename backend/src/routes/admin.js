@@ -6,8 +6,6 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
-
 import { Router } from "express";
 import multer from "multer";
 
@@ -93,7 +91,7 @@ const upload = multer({
       cb(null, filename); //it means accept the filename and write it to disk; the first argument is an error, which is null here
     },
   }),
-  
+
   limits: { fileSize: config.uploads.maxFileSize * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) =>
     cb(

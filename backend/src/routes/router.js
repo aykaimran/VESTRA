@@ -13,20 +13,22 @@ import orderRoutes from "./orders.js";
 import discountRoutes from "./discounts.js";
 import adminRoutes from "./admin.js";
 import swaggerSpec from "../config/swagger.js";
+import config from "../config/config.js";
 
 const router = Router();
+const API_PREFIX = config.api.prefix;
 
 router.get("/", (req, res) => {
   res.json({ status: "ok", service: "VESTRA auth backend" });
 });
 
-router.use("/api-docs", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
+router.use(`${API_PREFIX}/docs`, swaggerUI.serve, swaggerUI.setup(swaggerSpec));
 
-router.use("/api/auth", authRoutes);
-router.use("/api/products", productRoutes);
-router.use("/api/orders", orderRoutes);
-router.use("/api/discounts", discountRoutes);
-router.use("/api/admin", adminRoutes);
+router.use(`${API_PREFIX}/auth`, authRoutes);
+router.use(`${API_PREFIX}/products`, productRoutes);
+router.use(`${API_PREFIX}/orders`, orderRoutes);
+router.use(`${API_PREFIX}/discounts`, discountRoutes);
+router.use(`${API_PREFIX}/admin`, adminRoutes);
 
 router.use((req, res) => {
   res.status(404).json({ message: "Route not found" });

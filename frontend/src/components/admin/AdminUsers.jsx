@@ -13,6 +13,7 @@ import StatCard from "./shared/StatCard";
 import UserDetails from "./UserDetails";
 import Toggle from "./shared/Toggle";
 import { useAuth } from "../../context/AuthContext";
+import FilterDropdown from "./shared/FilterDropdown";
 const STAT_ICON = {
   users:
     "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z",
@@ -55,9 +56,9 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
           }
         }}
         aria-label={`View ${user.name}`}
-        className="group flex cursor-pointer items-center gap-6 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
+        className="group flex cursor-pointer items-center gap-10 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
       >
-        <div className="w-48 min-w-0 shrink-0">
+        <div className="w-56 min-w-0 shrink-0">
           <div className="flex items-center gap-2">
             <p
               className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
@@ -78,7 +79,7 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
             {user.email}
           </p>
         </div>
-        <div className="flex w-24 shrink-0 justify-center">
+        <div className="flex w-32 shrink-0 justify-center">
           <Pill
             tone={
               user.role === "admin"
@@ -90,15 +91,15 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
           </Pill>
         </div>
 
-        <p className="w-20 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+        <p className="w-32 shrink-0 text-center text-sm font-light tabular-nums text-cream">
           {isAdmin ? "—" : formatCount(user.orderCount)}
         </p>
 
-        <p className="w-28 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+        <p className="w-45 shrink-0 text-center text-sm font-light tabular-nums text-cream">
           {isAdmin ? "—" : formatPlainPrice(user.totalSpend)}
         </p>
 
-        <p className="w-28 shrink-0 text-center text-xs font-light tabular-nums text-cream">
+        <p className="w-45 shrink-0 text-center text-xs font-light tabular-nums text-cream">
           {isAdmin || !user.lastOrderDate
             ? "—"
             : new Date(user.lastOrderDate).toLocaleDateString(undefined, {
@@ -108,7 +109,7 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
               })}
         </p>
 
-        <div className="flex w-24 shrink-0 justify-center">
+        <div className="flex w-32 shrink-0 justify-center">
           <Pill
             dot
             tone={
@@ -280,29 +281,18 @@ export default function AdminUsers() {
               <label className="sr-only" htmlFor="user-role-filter">
                 Filter by role
               </label>
-              <select
+              <FilterDropdown
                 id="user-role-filter"
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-                className="appearance-none rounded-full border border-white/10 bg-white/[0.02] py-2 pl-4 pr-10 text-sm font-light text-cream transition-colors focus:border-sand/60 focus:outline-none cursor-pointer"
-              >
-                <option value="all" className="bg-ink text-cream">
-                  All roles
-                </option>
-                <option value="admin" className="bg-ink text-cream">
-                  Admins
-                </option>
-                <option value="customer" className="bg-ink text-cream">
-                  Customers
-                </option>
-              </select>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 12 12"
-                className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 fill-none stroke-current stroke-[1.5] text-mist/50"
-              >
-                <path d="M2.5 4.5 6 8l3.5-3.5" strokeLinecap="round" />
-              </svg>
+                onChange={setRoleFilter}
+                options={[
+                  { value: "all", label: "All roles" },
+                  { value: "admin", label: "Admins" },
+                  { value: "customer", label: "Customers" },
+                ]}
+                placeholder="All roles"
+                variant="filter"
+              />
             </div>
 
             <div className="relative flex-1 max-w-sm">
@@ -335,13 +325,13 @@ export default function AdminUsers() {
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div className="flex items-center gap-6 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-              <span className="w-48 shrink-0">User</span>
-              <span className="w-24 shrink-0 text-center">Role</span>
-              <span className="w-20 shrink-0 text-center">Orders</span>
-              <span className="w-28 shrink-0 text-center">Spend (rs)</span>
-              <span className="w-28 shrink-0 text-center">Last Order</span>
-              <span className="w-24 shrink-0 text-center">Status</span>
+            <div className="flex items-center gap-10 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
+              <span className="w-56 shrink-0">User</span>
+              <span className="w-32 shrink-0 text-center">Role</span>
+              <span className="w-32 shrink-0 text-center">Orders</span>
+              <span className="w-45 shrink-0 text-center">Spend (rs)</span>
+              <span className="w-45 shrink-0 text-center">Last Order</span>
+              <span className="w-32 shrink-0 text-center">Status</span>
               <span className="flex-1" />
               <span className="shrink-0">Block</span>
             </div>

@@ -6,14 +6,14 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  Heart,
-  ChevronLeft,
-  ChevronRight,
-  Scissors,
-  Shirt,
-  PenLine,
-  Feather,
-} from "lucide-react";
+  FiHeart,
+  FiChevronLeft,
+  FiChevronRight,
+  FiScissors,
+  FiFeather,
+  FiEdit3,
+} from "react-icons/fi";
+import { FaTshirt } from "react-icons/fa";
 import { getProduct } from "../api/products";
 import { useCart } from "../context/CartContext";
 import { toast } from "react-toastify";
@@ -50,17 +50,17 @@ const swatchColour = (colour = "") =>
   SWATCH_HEX[colour.trim().toLowerCase()] ?? "#A8A29A";
 
 const TAG_ICONS = {
-  muslin: Shirt,
-  unstitched: PenLine,
-  floral: Feather,
-  cotton: Shirt,
-  silk: Shirt,
-  premium: Feather,
-  trending: Feather,
-  arrival: Feather,
-  luxe: Feather,
-  limited: Feather,
-  summer: Feather,
+  muslin: FaTshirt,
+  unstitched: FiEdit3,
+  floral: FiFeather,
+  cotton: FaTshirt,
+  silk: FaTshirt,
+  premium: FiFeather,
+  trending: FiFeather,
+  arrival: FiFeather,
+  luxe: FiFeather,
+  limited: FiFeather,
+  summer: FiFeather,
 };
 
 const getTagIcon = (label = "") => {
@@ -68,7 +68,7 @@ const getTagIcon = (label = "") => {
   for (const [key, icon] of Object.entries(TAG_ICONS)) {
     if (clean.includes(key)) return icon;
   }
-  return Shirt;
+  return FaTshirt;
 };
 
 function PageSkeleton() {
@@ -267,7 +267,7 @@ export default function ProductDetail() {
                     aria-label="Previous image"
                     className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-ink/70 p-1.5 text-cream backdrop-blur-sm transition-colors hover:bg-ink"
                   >
-                    <ChevronLeft className="h-4 w-4" />
+                    <FiChevronLeft className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
@@ -275,7 +275,7 @@ export default function ProductDetail() {
                     aria-label="Next image"
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-ink/70 p-1.5 text-cream backdrop-blur-sm transition-colors hover:bg-ink"
                   >
-                    <ChevronRight className="h-4 w-4" />
+                    <FiChevronRight className="h-4 w-4" />
                   </button>
                 </>
               )}
@@ -285,7 +285,7 @@ export default function ProductDetail() {
               <div className="mt-2 flex items-center justify-center gap-2 w-full">
                 {images.map((src, index) => (
                   <button
-                    key={src}
+                    key={`${src}-${index}`}
                     type="button"
                     onClick={() => handleDotClick(index)}
                     aria-label={`View image ${index + 1} of ${images.length}`}
@@ -302,10 +302,10 @@ export default function ProductDetail() {
           </div>
 
           {/* Product Details */}
-          <div className="flex flex-col space-y-2">
+          <div className="flex flex-col space-y-4">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/30 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand">
-                <Scissors className="h-3 w-3" />
+                <FiScissors className="h-3 w-3" />
                 {product.category || "Uncategorized"}
               </span>
               <h1 className="mt-1.5 font-sans text-xl sm:text-2xl font-extralight leading-tight tracking-tight text-cream">
@@ -344,41 +344,41 @@ export default function ProductDetail() {
                 </div>
               )}
 
-            {colours.length > 0 && (
-              <fieldset>
-                <div className="flex items-baseline justify-between">
-                  <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
-                    Colour
-                  </legend>
-                  {selected?.colour ? (
-                    <span className="text-[0.6rem] uppercase tracking-[0.2em] text-cream">
-                      {selected.colour}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {colours.map((colour) => (
-                    <button
-                      key={colour}
-                      type="button"
-                      onClick={() => selectColour(colour)}
-                      aria-pressed={selected?.colour === colour}
-                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-light transition-colors ${
-                        selected?.colour === colour
-                          ? "border-cream text-cream"
-                          : "border-white/15 text-sand hover:border-cream/60"
-                      }`}
-                    >
-                      <span
-                        className="h-3 w-3 rounded-full border border-white/20"
-                        style={{ backgroundColor: swatchColour(colour) }}
-                      />
-                      {colour}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            )}
+         {colours.length > 0 && (
+  <fieldset className="pt-4 border-t border-white/10">
+    <div className="flex items-baseline justify-between">
+      <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
+        Colour
+      </legend>
+      {selected?.colour ? (
+        <span className="text-[0.6rem] uppercase tracking-[0.2em] text-cream">
+          {selected.colour}
+        </span>
+      ) : null}
+    </div>
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {colours.map((colour) => (
+        <button
+          key={colour}
+          type="button"
+          onClick={() => selectColour(colour)}
+          aria-pressed={selected?.colour === colour}
+          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-light transition-colors ${
+            selected?.colour === colour
+              ? "border-cream text-cream"
+              : "border-white/15 text-sand hover:border-cream/60"
+          }`}
+        >
+          <span
+            className="h-3 w-3 rounded-full border border-white/20"
+            style={{ backgroundColor: swatchColour(colour) }}
+          />
+          {colour}
+        </button>
+      ))}
+    </div>
+  </fieldset>
+)}
 
             {sizes.length > 0 && (
               <fieldset>
@@ -474,7 +474,7 @@ export default function ProductDetail() {
                   title="Wishlist coming soon"
                   className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/15 text-mist/40"
                 >
-                  <Heart className="h-4 w-4" />
+                  <FiHeart className="h-4 w-4" />
                 </button>
               </div>
             ) : (
@@ -494,7 +494,7 @@ export default function ProductDetail() {
                   title="Wishlist coming soon"
                   className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-white/15 text-mist/40"
                 >
-                  <Heart className="h-4 w-4" />
+                  <FiHeart className="h-4 w-4" />
                 </button>
               </div>
             )}

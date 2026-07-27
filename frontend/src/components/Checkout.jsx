@@ -436,16 +436,16 @@ export function Confirmation({ order }) {
         </div>
 
         <div className="flex items-center justify-between gap-4 border-t border-white/10 px-6 py-4">
-          <div className="flex items-center gap-2">
-            <span className="font-light text-mist/60">Pay on delivery</span>
-            <span className="rounded-full border border-sand/30 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-sand text-center">
-              Cash
-            </span>
-          </div>
-          <span className="text-lg font-medium tabular-nums text-cream">
-            {formatPrice(order.total)}
-          </span>
-        </div>
+  <div className="flex items-center gap-2">
+    <span className="font-light text-mist/60">Pay on delivery</span>
+    <span className="rounded-full border border-sand/30 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-sand text-center">
+      Cash
+    </span>
+  </div>
+  <span className="text-lg font-medium tabular-nums text-cream">
+    {formatPrice(order.total)}
+  </span>
+</div>
       </div>
 
       <div className="mt-6 w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-left">
@@ -501,8 +501,7 @@ export function Confirmation({ order }) {
             <div>
               <p className="text-sm font-medium text-cream">Out for delivery</p>
               <p className="mt-0.5 text-xs font-light text-mist/50">
-                Arrives in 2–3 working days. Pay {formatPrice(order.total)} in
-                cash on arrival.
+                Arrives in 2–3 working days.
               </p>
             </div>
           </li>
@@ -770,6 +769,13 @@ export default function Checkout() {
     setStatus({ loading: true, error: "" });
 
     try {
+      const savedCoupon = localStorage.getItem(COUPON_STORAGE_KEY);
+      let couponCode = null;
+      if (savedCoupon) {
+        const parsed = JSON.parse(savedCoupon);
+        couponCode = parsed?.couponCode || null;
+      }
+
       const placed = await placeOrder({
         name: values.fullName.trim(),
         phone: values.phone.trim(),
@@ -777,8 +783,7 @@ export default function Checkout() {
         city: values.city.trim(),
         state: values.state.trim(),
         postalCode: values.postalCode.trim(),
-        discountId: appliedDiscountId,
-        discountAmount: discountAmount,
+        couponCode,
         items: items.map((line) => ({
           variantId: line.variantId,
           quantity: line.quantity,

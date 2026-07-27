@@ -115,7 +115,7 @@ function NavItem({ item, expanded }) {
         className={`${ROW} cursor-not-allowed text-mist/30`}
       >
         <Glyph path={item.icon} />
-        <Label text={`${item.label}, coming soon`} expanded={expanded} />
+        <Label text={`${item.label}`} expanded={expanded} />
         {expanded && (
           <span className="ml-auto text-[0.55rem] uppercase tracking-[0.15em] text-mist/30 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
             Soon
@@ -175,7 +175,7 @@ function LogoutButton({ expanded, onLogout }) {
   );
 }
 
-export default function AdminLayout({ title, subtitle, action, children }) {
+export default function AdminLayout({ title, subtitle, action, children, titleSuffix  }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [expanded, setExpanded] = useState(
@@ -239,9 +239,12 @@ export default function AdminLayout({ title, subtitle, action, children }) {
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-sans text-3xl font-light tracking-tight text-cream sm:text-4xl">
-              {title}
-            </h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="font-sans text-3xl font-light tracking-tight text-cream sm:text-4xl">
+                {title}
+              </h1>
+              {titleSuffix && titleSuffix}
+            </div>
             {subtitle && (
               <p className="mt-1 text-sm font-light text-mist/70">{subtitle}</p>
             )}

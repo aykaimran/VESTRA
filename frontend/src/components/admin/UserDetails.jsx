@@ -77,7 +77,7 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
         onClick={(e) => e.stopPropagation()}
         className={`${
           isClosing ? "drawer-out" : "drawer-in"
-        } flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone/95 to-ink/95 shadow-2xl shadow-ink/50`}
+        } flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-white/10 bg-gradient-to-b from-stone to-ink shadow-2xl shadow-ink/50`}
       >
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-8 py-6">
           <div className="min-w-0">
@@ -88,7 +88,7 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
               {user.name}
             </h2>
             <p className="mt-1 truncate text-sm font-light text-mist/60">
-              {user.role === "admin" ? "Administrator" : "Customer"} ·{" "}
+              {user.role === "admin" ? "Admin" : "Customer"} ·{" "}
               {user.email}
             </p>
           </div>
@@ -166,7 +166,7 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
             <Field label="Phone" value={user.phone} />
             <Field
               label="Role"
-              value={user.role === "admin" ? "Administrator" : "Customer"}
+              value={user.role === "admin" ? "Admin" : "Customer"}
             />
             <Field label="Address" value={address} span />
           </div>
@@ -175,12 +175,12 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
             Account details are shown as the customer entered them and cannot be
             changed here.
           </p>
-
+{user.role !== "admin" && (
           <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/10 pt-6">
             <div className="min-w-0">
               <p className="text-sm font-light text-cream">Blocked</p>
               <p className="mt-0.5 text-xs font-light text-mist/50">
-                A blocked account cannot sign in and is signed out at once.
+                A blocked account cannot sign in.
               </p>
             </div>
             <Toggle
@@ -190,6 +190,7 @@ export default function UserDetails({ user, onToggleBlock, onDismiss }) {
               label={`${user.isBlocked ? "Unblock" : "Block"} ${user.name}`}
             />
           </div>
+)}
         </div>
 
         <footer className="flex shrink-0 justify-end border-t border-white/10 bg-ink/40 px-8 py-5">

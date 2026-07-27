@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { getAutomaticDiscount } from "../api/discounts";
 import { formatPrice } from "../utils/format";
-import { X } from "lucide-react";
+import { IoMdClose } from "react-icons/io";
 
 export default function DiscountBanner({ onHeightChange }) {
   const [discount, setDiscount] = useState(null);
@@ -42,7 +42,7 @@ export default function DiscountBanner({ onHeightChange }) {
   const handleDismiss = () => {
     setDismissed(true);
     localStorage.setItem("discount_banner_dismissed", "true");
-    if (onHeightChange) { //telling parent that banner is gone so readjust the navbar
+    if (onHeightChange) {
       onHeightChange(0);
     }
   };
@@ -65,8 +65,9 @@ export default function DiscountBanner({ onHeightChange }) {
       className="fixed inset-x-0 top-0 z-[49] bg-gradient-to-r from-emerald-900/90 via-emerald-800/80 to-emerald-900/90 border-b border-emerald-700/30"
       data-discount-banner
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
         <div className="flex items-center justify-between py-2.5 gap-4">
+          {/* Left content - centered */}
           <div className="flex-1 flex items-center justify-center gap-2 text-sm text-emerald-100/90">
             <span className="hidden sm:inline-flex items-center gap-2">
               <svg
@@ -91,19 +92,16 @@ export default function DiscountBanner({ onHeightChange }) {
                 {discountText}
               </span>
               <span className="text-emerald-100/80"> {minOrderText}</span>
-              {/* {discount.description && (
-                <span className="hidden sm:inline text-emerald-100/60 ml-2">
-                  — {discount.description}
-                </span>
-              )} */}
             </span>
           </div>
+
+          {/* Close button - pushed to extreme right with ml-auto */}
           <button
             onClick={handleDismiss}
-            className="shrink-0 rounded-full p-1 text-emerald-300/60 transition-colors hover:bg-emerald-700/30 hover:text-emerald-200"
+            className="ml-auto shrink-0 rounded-full p-1 text-emerald-300/60 transition-colors hover:bg-emerald-700/30 hover:text-emerald-200"
             aria-label="Dismiss discount banner"
           >
-            <X className="h-4 w-4" />
+            <IoMdClose className="h-4 w-4" />
           </button>
         </div>
       </div>

@@ -138,7 +138,7 @@ export default function Navbar({ bannerHeight = 0 }) {
           transition: "top 0.3s ease",
         }}
       >
-        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 lg:px-10">
+        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between lg:px-10">
           <Link
             to="/"
             className="font-display text-xl font-semibold tracking-[0.25em] text-cream md:text-2xl"

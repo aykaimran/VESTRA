@@ -28,6 +28,8 @@ const STAT_ICON = {
     "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z",
 };
 
+const GRID = "grid grid-cols-[1fr_6rem_8rem_9rem] items-center gap-12";
+
 function StatusPill({ visible }) {
   return (
     <span
@@ -59,9 +61,9 @@ function CategoryRow({ category, onEdit, onToggle, onDelete }) {
           }
         }}
         aria-label={`Edit ${category.name}`}
-        className="group flex cursor-pointer items-center gap-18 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
+        className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
       >
-        <div className="w-52 shrink-0 min-w-0">
+        <div className="min-w-0">
           <p
             className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
             title={category.name}
@@ -76,17 +78,17 @@ function CategoryRow({ category, onEdit, onToggle, onDelete }) {
           </p>
         </div>
 
-        <p className="w-32 shrink-0 text-center text-xs font-light text-mist/60">
+        <p className="text-center text-xs font-light text-mist/60">
           <span className="text-sm text-cream tabular-nums">
             {formatCount(category.productCount)}
           </span>
         </p>
 
-        <div className="w-40 shrink-0 flex justify-center">
+        <div className="flex justify-center">
           <StatusPill visible={category.isVisible} />
         </div>
 
-        <div className="flex shrink-0 items-center gap-2  ml-auto">
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={(event) => {
@@ -94,7 +96,7 @@ function CategoryRow({ category, onEdit, onToggle, onDelete }) {
               onDelete();
             }}
             aria-label={`Delete ${category.name}`}
-            className="rounded-md p-1 text-mist/40 opacity-0 transition-all hover:text-red-400 focus-visible:opacity-100 group-hover:opacity-100"
+            className="rounded-md p-1.5 text-mist/40 opacity-0 transition-all hover:text-red-400 hover:bg-red-400/10 focus-visible:opacity-100 group-hover:opacity-100"
           >
             <svg
               aria-hidden="true"
@@ -121,7 +123,6 @@ function CategoryRow({ category, onEdit, onToggle, onDelete }) {
     </li>
   );
 }
-
 export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
@@ -331,14 +332,13 @@ export default function AdminCategories() {
             </div>
           </div>
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div className="flex items-center gap-18 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-              <span className="w-52 shrink-0">Category</span>
-              <span className="w-32 shrink-0 text-center">Products</span>
-              <span className="w-40 shrink-0 text-center">Status</span>
-              <span className=" ml-auto">Visible</span>
+<div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+            <div className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}>
+              <span>Category</span>
+              <span className="text-center">Products</span>
+              <span className="text-center">Status</span>
+              <span className="text-right">Visible</span>
             </div>
-
             {shown.length === 0 ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
                 {categories.length === 0

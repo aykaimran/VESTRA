@@ -1,0 +1,103 @@
+import { Products, ProductVariants, Categories } from "../models/index.js";
+import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
+
+const CATEGORY_INCLUDE = {
+  model: Categories,
+  as: "Category",
+  attributes: ["id", "name", "isVisible"],
+  where: { isVisible: true },
+  required: true,
+};
+
+const VARIANT_INCLUDE = [
+  CATEGORY_INCLUDE,
+  {
+    model: ProductVariants,
+    attributes: ["id", "size", "colour", "stockQuantity", "images"],
+  },
+];
+
+const VARIANT_ORDER = [[ProductVariants, "id", "ASC"]];
+
+const variantImages = (variant) => {
+  const imgs = variant?.images ?? [];
+  return (Array.isArray(imgs) ? imgs : []).map((img) =>
+    toAbsoluteImageUrl(img?.imageUrl),
+  );
+};
+
+const toCard = (row) => {
+  const product = row.toJSON();
+  const variants = product.ProductVariants ?? [];
+  const primaryVariant = variants[0] ?? null;
+  const images = primaryVariant ? variantImages(primaryVariant) : [];
+
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    categoryId: product.categoryId,
+    category: product.Category?.name ?? null,
+    price: Number(product.price),
+    image: images[0] ?? null,
+    colour: primaryVariant?.colour ?? null,
+    size: primaryVariant?.size ?? null,
+    stock: variants.reduce(
+      (total, variant) => total + (variant.stockQuantity ?? 0),
+      0,
+    ),
+  };
+};
+
+const toDetail = (row) => {
+  const product = row.toJSON();
+  const variants = product.ProductVariants ?? [];
+
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    categoryId: product.categoryId,
+    category: product.Category?.name ?? null,
+    price: Number(product.price),
+    details: product.details ?? null,
+    variants: variants.map((variant) => ({
+      id: variant.id,
+      size: variant.size,
+      colour: variant.colour,
+      stock: variant.stockQuantity ?? 0,
+      images: variantImages(variant),
+    })),
+  };
+};
+
+export const getProducts = async () => {
+  const products = await Products.findAll({
+    attributes: ["id", "name", "description", "categoryId", "price"],
+    include: VARIANT_INCLUDE,
+    order: [["id", "ASC"], ...VARIANT_ORDER],
+  });
+
+  return products.map(toCard);
+};
+
+export const getProductById = async (id) => {
+  const product = await Products.findByPk(id, {
+    attributes: [
+      "id",
+      "name",
+      "description",
+      "categoryId",
+      "price",
+      "details",
+    ],
+    include: VARIANT_INCLUDE,
+    order: VARIANT_ORDER,
+  });
+
+  if (!product) {
+    return null;
+  }
+
+  return toDetail(product);
+};
