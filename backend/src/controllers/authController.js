@@ -1,64 +1,59 @@
-import * as authService from "../services/authService.js";
+/**
+ * Authentication controllers handling user registration, login operations,
+ * and profile detail retrieval and modification.
+ */
+
+import {
+  signup as registerUser,
+  login as authenticateUser,
+  getProfile as fetchProfile,
+  updateProfile as modifyProfile,
+} from "../services/authService.js";
+import { handleError } from "../services/errorService.js";
 
 export const signup = async (req, res) => {
   try {
-    const user = await authService.signup(req.body);
+    const user = await registerUser(req.body);
     res.status(201).json({
       message: "Signup successful",
       user,
     });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Signup error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Signup");
   }
 };
 
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const data = await authService.login(email, password);
+    const data = await authenticateUser(email, password);
     res.json({
       message: "Login successful",
       token: data.token,
       user: data.user,
     });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Login error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Login");
   }
 };
 
 export const me = async (req, res) => {
   try {
-    const user = await authService.getProfile(req.user.id);
+    const user = await fetchProfile(req.user.id);
     res.json({ user });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Fetch profile error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Fetch profile");
   }
 };
 
 export const updateProfile = async (req, res) => {
   try {
-    const user = await authService.updateProfile(req.user.id, req.body);
+    const user = await modifyProfile(req.user.id, req.body);
     res.json({
       message: "Profile updated successfully",
       user,
     });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Update profile error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Update profile");
   }
 };

@@ -59,7 +59,9 @@ export const updateProfileSchema = Joi.object({
     "string.min": "Full name must be at least {#limit} characters",
     "string.empty": "Full name is required",
   }),
-  email: email.optional(), 
+  email: Joi.any().forbidden().messages({
+    "any.unknown": "Email cannot be updated",
+  }), 
   phone: Joi.string().trim().max(50).allow("").allow(null),
   address: Joi.string().trim().max(255).allow("").allow(null),
   city: Joi.string().trim().max(100).allow("").allow(null),

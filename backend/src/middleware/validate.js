@@ -14,7 +14,7 @@ export const validate = (schema, property = "body") => {
         stripUnknown: true, // silently drop fields the schema doesn't declare
       }));
     } catch (err) {
-      return next(err);
+      throw err;
     }
 
     if (error) {

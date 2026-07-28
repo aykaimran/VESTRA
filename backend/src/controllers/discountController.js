@@ -1,34 +1,42 @@
-import * as discountService from "../services/discountService.js";
+/**
+ * Discount controllers managing CRUD operations for coupon and automatic 
+ * discounts, as well as checking code applicability for carts.
+ */
+
+import {
+  getDiscounts as fetchDiscounts,
+  createDiscount as insertDiscount,
+  updateDiscount as modifyDiscount,
+  deleteDiscount as removeDiscount,
+  validateDiscount as checkDiscount,
+  getAutomaticDiscount as fetchAutomaticDiscount,
+} from "../services/discountService.js";
+import { handleError } from "../services/errorService.js";
 
 export const getDiscounts = async (req, res) => {
   try {
-    const data = await discountService.getDiscounts();
+    const data = await fetchDiscounts();
     res.json(data);
   } catch (error) {
-    console.error("Fetch discounts error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Fetch discounts");
   }
 };
 
 export const createDiscount = async (req, res) => {
   try {
-    const discount = await discountService.createDiscount(req.body);
+    const discount = await insertDiscount(req.body);
     res.status(201).json({
       message: "Discount created",
       discount,
     });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Create discount error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Create discount");
   }
 };
 
 export const updateDiscount = async (req, res) => {
   try {
-    const discount = await discountService.updateDiscount(
+    const discount = await modifyDiscount(
       req.params.id,
       req.body,
     );
@@ -37,57 +45,50 @@ export const updateDiscount = async (req, res) => {
       discount,
     });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Update discount error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Update discount");
   }
 };
 
 export const deleteDiscount = async (req, res) => {
   try {
-    await discountService.deleteDiscount(req.params.id);
+    await removeDiscount(req.params.id);
     res.json({ message: "Discount deleted" });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Delete discount error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Delete discount");
   }
 };
 
 export const validateDiscount = async (req, res) => {
-  const { couponCode, cartTotal } = req.body;
+  const { couponCode, items } = req.body;
   try {
-    const data = await discountService.validateDiscount(couponCode, cartTotal);
+    const data = await checkDiscount(couponCode, items);
     if (!data) {
       return res.json({ discount: null });
     }
     res.json(data);
   } catch (error) {
+    // Note: the original had a custom error mapper to return { discount: null }, 
+    // but the error handler will correctly return error.status response
+    // if the discount is invalid or expired. To keep exact format if error.status:
     if (error.status) {
       return res.status(error.status).json({
         message: error.message,
         discount: null,
       });
     }
-    console.error("Validate discount error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Validate discount");
   }
 };
 
 export const getAutomaticDiscount = async (req, res) => {
   const cartTotal = Number(req.query.cartTotal) || 0;
   try {
-    const data = await discountService.getAutomaticDiscount(cartTotal);
+    const data = await fetchAutomaticDiscount(cartTotal);
     if (!data) {
       return res.json({ discount: null });
     }
     res.json(data);
   } catch (error) {
-    console.error("Get automatic discount error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Get automatic discount");
   }
 };

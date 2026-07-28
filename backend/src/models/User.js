@@ -76,4 +76,22 @@ const User = sequelize.define(
   },
 );
 
+User.prototype.toJSON = function () {
+  const values = { ...this.get() };
+  delete values.password;
+  values.isActive = !values.isBlocked;
+  
+  if (values.createdAt) {
+    values.createdAt = values.createdAt.toISOString();
+  }
+  if (values.updatedAt) {
+    values.updatedAt = values.updatedAt.toISOString();
+  }
+  if (values.lastOrderDate) {
+    values.lastOrderDate = values.lastOrderDate.toISOString();
+  }
+  
+  return values;
+};
+
 export default User;

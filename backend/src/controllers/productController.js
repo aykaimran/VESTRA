@@ -1,25 +1,31 @@
-import * as productService from "../services/productService.js";
+/**
+ * Product controllers for public-facing catalogue views, allowing users
+ * to retrieve all visible products or fetch a specific product's details.
+ */
+
+import {
+  getProducts as fetchProducts,
+  getProductById as fetchProductById,
+} from "../services/productService.js";
+import { handleError } from "../services/errorService.js";
 
 export const getProducts = async (req, res) => {
   try {
-    const role = req.user?.role || "customer";
-    const products = await productService.getProducts(role);
+    const products = await fetchProducts(req.user?.role);
     res.json({ products });
   } catch (error) {
-    console.error("Fetch products error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Fetch products");
   }
 };
 
 export const getProductById = async (req, res) => {
   try {
-    const product = await productService.getProductById(req.params.id);
+    const product = await fetchProductById(req.params.id);
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
     }
     res.json({ product });
   } catch (error) {
-    console.error("Fetch product error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Fetch product");
   }
 };

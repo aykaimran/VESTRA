@@ -63,6 +63,22 @@ export const updateProductSchema = Joi.object({
   price,
   description: Joi.string().trim().max(5000).allow("", null),
   details: Joi.object().allow(null),
+  variants: Joi.array().items(
+    Joi.object({
+      id: Joi.number().integer().positive(),
+      size: Joi.string().trim().max(50).allow("", null).default(null),
+      colour: Joi.string().trim().max(50).allow("", null).default(null),
+      stock: Joi.number().integer().min(0).messages({
+        "number.min": "Stock cannot be negative",
+      }),
+      images: Joi.array().items(
+        Joi.object({
+          imageUrl: Joi.string().required(),
+        }),
+      ),
+      _destroy: Joi.boolean(),
+    }),
+  ),
 })
   .min(1)
   .messages({ "object.min": "Send at least one field to change" });

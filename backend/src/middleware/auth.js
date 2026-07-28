@@ -1,22 +1,22 @@
 /**
- * Global and route guards authentication & authorization middleware.
+ * Authentication & Authorization Middleware
+ * Parses JWT tokens and enforces role-based access control for protected routes.
+ * Routes are protected based on role mappings defined in ROUTE_ROLE_MAP.
  */
 
 import { verifyToken } from "../config/jwt.js";
-import config from "../config/config.js";
 
-const API_PREFIX = config.api.prefix;
 const ROUTE_ROLE_MAP = {
-  [`${API_PREFIX}/admin`]: ["admin"],
-  [`${API_PREFIX}/orders`]: ["customer", "admin"],
-  [`${API_PREFIX}/auth/me`]: ["customer", "admin"],
+  "/admin": ["admin"],
+  "/orders": ["customer", "admin"],
+  "/auth/me": ["customer", "admin"],
 };
 
 export const authParser = (req, res, next) => {
-  const [scheme, token] = (req.headers.authorization || "").split(" ");
+  try {
+    const [scheme, token] = (req.headers.authorization || "").split(" ");
 
-  if (scheme === "Bearer" && token) {
-    try {
+    if (scheme === "Bearer" && token) {
       const payload = verifyToken(token);
       if (payload.role) {
         req.user = {
@@ -25,37 +25,35 @@ export const authParser = (req, res, next) => {
           role: payload.role,
         };
       }
-    } catch (error) {
-      req.tokenError = error;
     }
+    next();
+  } catch (error) {
+    throw error;
   }
-  next();
+};
+
+const getApiPath = (url) => {
+  const path = url.split("?")[0];
+  const apiIndex = path.indexOf("/api");
+  return apiIndex !== -1 ? path.slice(apiIndex) : path;
 };
 
 export const authorize = (req, res, next) => {
-  const path = req.originalUrl.split("?")[0]; //remove the parameters
-  const matchedPrefix = Object.keys(ROUTE_ROLE_MAP).find(
-    (prefix) => path === prefix || path.startsWith(prefix + "/"),
-  );
+  try {
+    const path = getApiPath(req.originalUrl);
+    const matchedPrefix = Object.keys(ROUTE_ROLE_MAP).find(
+      (prefix) => path === prefix || path.startsWith(prefix + "/"),
+    );
 
-  if (matchedPrefix) {
-    if (req.tokenError) {
-      const message =
-        req.tokenError.name === "TokenExpiredError"
-          ? "Session expired, please log in again"
-          : "Invalid token";
-      return res.status(401).json({ message });
+    if (matchedPrefix) {
+      const allowedRoles = ROUTE_ROLE_MAP[matchedPrefix];
+      if (!allowedRoles.includes(req.user.role)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
     }
+    next();
 
-    if (!req.user) {
-      return res.status(401).json({ message: "Authentication required" });
-    }
-
-    const allowedRoles = ROUTE_ROLE_MAP[matchedPrefix];
-    if (!allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({ message: "Access denied" });
-    }
+  } catch (error) {
+    throw error;
   }
-
-  next();
 };

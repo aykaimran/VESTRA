@@ -2,15 +2,15 @@
  * Admin user controllers: the account list and the block switch.
  */
 
-import * as userService from "../services/userService.js";
+import { getUsers as fetchUsers, updateUser as modifyUser } from "../services/userService.js";
+import { handleError } from "../services/errorService.js";
 
 export const getUsers = async (req, res) => {
   try {
-    const users = await userService.getUsers();
+    const users = await fetchUsers();
     res.json({ users });
   } catch (error) {
-    console.error("Fetch users error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Fetch users");
   }
 };
 
@@ -19,16 +19,12 @@ export const updateUser = async (req, res) => {
   const { isBlocked } = req.body;
 
   try {
-    const user = await userService.updateUser(id, isBlocked, req.user.id);
+    const user = await modifyUser(id, isBlocked, req.user.id);
     res.json({
       message: isBlocked ? "User blocked" : "User unblocked",
       user,
     });
   } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error("Update user error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return handleError(res, error, "Update user");
   }
 };

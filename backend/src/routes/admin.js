@@ -95,6 +95,13 @@ router.patch(
   updateProduct,
 );
 
+router.put(
+  "/products/:id",
+  validate(productIdSchema, "params"),
+  validate(updateProductSchema),
+  updateProduct,
+);
+
 router.delete(
   "/products/:id",
   validate(productIdSchema, "params"),

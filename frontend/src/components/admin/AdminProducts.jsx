@@ -137,9 +137,9 @@ function ProductRow({ product, onEdit, onDelete, highlighted }) {
         className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
       >
         <div className="h-12 w-11 overflow-hidden rounded border border-white/10 bg-stone/60">
-          {product.variants[0]?.images[0] ? (
+          {product.variants?.[0]?.images?.[0] ? (
             <img
-              src={product.variants[0].images[0].url}
+              src={product.variants[0].images[0].url || product.variants[0].images[0]}
               alt=""
               className="h-full w-full object-cover"
             />
@@ -299,29 +299,44 @@ export default function AdminProducts() {
   };
 
   const handleUpdate = async (id, payload, variantChanges) => {
-    const updated = await updateProduct(id, payload);
+    const deletedVariants = (variantChanges.deletedIds || []).map((vid) => ({
+      id: vid,
+      _destroy: true,
+    }));
 
-    if (variantChanges.deletedIds?.length) {
-      await Promise.all(
-        variantChanges.deletedIds.map((vid) => deleteProductVariant(vid)),
-      );
-    }
+    const updatedVariants = (variantChanges.updated || []).map((v) => {
+      const relativeImages = (v.images || []).map((img, idx) => ({
+        imageUrl: img.url.startsWith("http")
+          ? new URL(img.url).pathname
+          : img.url,
+        displayOrder: idx,
+      }));
+      return {
+        id: v.id,
+        size: v.size.trim(),
+        colour: v.colour.trim(),
+        stock: Number(v.stock) || 0,
+        images: relativeImages,
+      };
+    });
+
+    const addedVariants = (variantChanges.added || []).map((v) => ({
+      size: v.size.trim(),
+      colour: v.colour.trim(),
+      stock: Number(v.stock) || 0,
+      images: [],
+    }));
+
+    const fullPayload = {
+      ...payload,
+      variants: [...updatedVariants, ...deletedVariants, ...addedVariants],
+    };
+
+    const updated = await updateProduct(id, fullPayload);
+
     if (variantChanges.updated?.length) {
       await Promise.all(
         variantChanges.updated.map(async (v) => {
-          const relativeImages = v.images.map((img, idx) => ({
-            imageUrl: img.url.startsWith("http")
-              ? new URL(img.url).pathname
-              : img.url,
-            displayOrder: idx,
-          }));
-
-          await updateProductVariant(v.id, {
-            size: v.size,
-            colour: v.colour,
-            stock: v.stock,
-            images: relativeImages,
-          });
           if (v.files?.length) {
             const startIdx = v.images.length;
             for (let i = 0; i < v.files.length; i++) {
@@ -339,19 +354,23 @@ export default function AdminProducts() {
     if (variantChanges.added?.length) {
       await Promise.all(
         variantChanges.added.map(async (v) => {
-          const createdVar = await createVariant(id, {
-            size: v.size,
-            colour: v.colour,
-            stock: v.stock,
-          });
-
           if (v.files?.length) {
-            for (let i = 0; i < v.files.length; i++) {
-              await uploadVariantImage({
-                variantId: createdVar.id,
-                displayOrder: i,
-                file: v.files[i],
-              });
+            const sizeNorm = v.size.trim().toLowerCase();
+            const colourNorm = v.colour.trim().toLowerCase();
+            const matched = updated.variants?.find(
+              (uv) =>
+                (uv.size || "").trim().toLowerCase() === sizeNorm &&
+                (uv.colour || "").trim().toLowerCase() === colourNorm,
+            );
+
+            if (matched) {
+              for (let i = 0; i < v.files.length; i++) {
+                await uploadVariantImage({
+                  variantId: matched.id,
+                  displayOrder: i,
+                  file: v.files[i],
+                });
+              }
             }
           }
         }),

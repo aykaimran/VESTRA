@@ -1,5 +1,11 @@
+/**
+ * User service containing database operations for retrieving user accounts,
+ * fetching details of a user by ID, and blocking/unblocking accounts.
+ */
+
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
+import { throwError } from "./errorService.js";
 
 const USER_SELECT = `
   SELECT
@@ -30,13 +36,7 @@ const shape = (row) => ({
   totalSpend: Number(row.totalSpend),
 });
 
-const fail = (status, message) => {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-};
-
-export const getUserById = async (id) => {
+const getUserById = async (id) => {
   const [row] = await sequelize.query(ONE_SQL, {
     replacements: { id },
     type: QueryTypes.SELECT,
@@ -44,17 +44,17 @@ export const getUserById = async (id) => {
   return row ? shape(row) : null;
 };
 
-export const getUsers = async () => {
+const getUsers = async () => {
   const rows = await sequelize.query(LIST_SQL, { type: QueryTypes.SELECT });
   return rows.map(shape);
 };
 
-export const updateUser = async (id, isBlocked, currentUserId) => {
+const updateUser = async (id, isBlocked, currentUserId) => {
   const existing = await getUserById(id);
-  if (!existing) throw fail(404, "User not found");
+  if (!existing) throwError(404, "User not found");
 
   if (Number(id) === currentUserId) {
-    throw fail(409, "You cannot block your own account");
+    throwError(409, "You cannot block your own account");
   }
 
   await sequelize.query(
@@ -66,4 +66,10 @@ export const updateUser = async (id, isBlocked, currentUserId) => {
   );
 
   return await getUserById(id);
+};
+
+export {
+  getUserById,
+  getUsers,
+  updateUser,
 };

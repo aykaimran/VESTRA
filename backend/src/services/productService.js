@@ -1,8 +1,15 @@
+/**
+ * Product service containing database query operations for public catalogue
+ * views, including retrieving products and fetching specific product details.
+ */
+
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
 import { Products, ProductVariants, Categories } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
+import config from "../config/config.js";
 
+const DEFAULT_ROLE = config.roles.default;
 const CATEGORY_INCLUDE = {
   model: Categories,
   as: "Category",
@@ -73,7 +80,7 @@ const toDetail = (row) => {
   };
 };
 
-export const getProducts = async (role = "customer") => {
+const getProducts = async (role = DEFAULT_ROLE) => {
   if (role === "admin") {
     const OVERVIEW_SQL = `
       SELECT p.id AS productId, p.name AS name, p.price AS price,
@@ -160,7 +167,7 @@ export const getProducts = async (role = "customer") => {
   }
 };
 
-export const getProductById = async (id) => {
+const getProductById = async (id) => {
   const product = await Products.findByPk(id, {
     attributes: ["id", "name", "description", "categoryId", "price", "details"],
     include: VARIANT_INCLUDE,
@@ -172,4 +179,9 @@ export const getProductById = async (id) => {
   }
 
   return toDetail(product);
+};
+
+export {
+  getProducts,
+  getProductById,
 };

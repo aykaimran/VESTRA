@@ -430,7 +430,10 @@ export default function Cart() {
       try {
         const res = await validateDiscount({
           couponCode: current.couponCode || null,
-          cartTotal: subtotal,
+          items: items.map((item) => ({
+            variantId: item.variantId,
+            quantity: item.quantity,
+          })),
         });
         if (active) {
           if (res && res.discount) {
@@ -475,7 +478,10 @@ export default function Cart() {
     try {
       const res = await validateDiscount({
         couponCode: code,
-        cartTotal: subtotal,
+        items: items.map((item) => ({
+          variantId: item.variantId,
+          quantity: item.quantity,
+        })),
       });
       if (res && res.discount) {
         setDiscountData({
@@ -499,7 +505,10 @@ export default function Cart() {
     try {
       const res = await validateDiscount({
         couponCode: null,
-        cartTotal: subtotal,
+        items: items.map((item) => ({
+          variantId: item.variantId,
+          quantity: item.quantity,
+        })),
       });
       if (res && res.discount) {
         setDiscountData({

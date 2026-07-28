@@ -67,6 +67,16 @@ const config = {
     description: "Authentication and catalogue API for VESTRA clothing brand",
     prefix: "/api",
   },
+
+  roles: {
+    default: process.env.DEFAULT_ROLE || "customer",
+    admin: "admin",
+    customer: "customer",
+  },
+
+  auth: {
+    saltRounds: Number(process.env.SALT_ROUNDS) || 10,
+  },
 };
 
 export default config;

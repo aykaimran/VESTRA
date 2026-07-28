@@ -12,7 +12,7 @@ export const createProduct = (product) =>
   api.post("/api/admin/products", product).then((data) => data.product);
 
 export const updateProduct = (id, changes) =>
-  api.patch(`/api/admin/products/${id}`, changes).then((data) => data.product);
+  api.put(`/api/admin/products/${id}`, changes).then((data) => data.product);
 
 export const deleteProduct = (id) => api.delete(`/api/admin/products/${id}`);
 

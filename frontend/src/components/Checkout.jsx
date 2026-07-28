@@ -655,7 +655,10 @@ export default function Checkout() {
 
         const res = await validateDiscount({
           couponCode: storedCouponCode,
-          cartTotal: subtotal,
+          items: items.map((item) => ({
+            variantId: item.variantId,
+            quantity: item.quantity,
+          })),
         });
 
         if (active) {

@@ -1,3 +1,8 @@
+/**
+ * Order service containing database query operations for managing orders,
+ * including order history retrieval, placement, and cancellation logic.
+ */
+
 import {
   User,
   Orders,
@@ -7,17 +12,12 @@ import {
   Discounts,
 } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
+import { throwError } from "./errorService.js";
 import {
   calculateSaving,
   isDiscountEligible,
   validateDiscount,
 } from "./discountService.js";
-
-const fail = (status, message) => {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-};
 
 const CANCELLABLE = new Set(["pending", "confirmed", "processing", "shipped"]);
 
@@ -77,7 +77,7 @@ const toHistoryOrder = (row) => {
   };
 };
 
-export const getLastOrder = async (userId) => {
+const getLastOrder = async (userId) => {
   const order = await Orders.findOne({
     where: { userId },
     order: [["id", "DESC"]],
@@ -105,12 +105,11 @@ export const getLastOrder = async (userId) => {
   };
 };
 
-export const createOrder = async (
+const createOrder = async (
   userId,
   { name, phone, address, city, state, postalCode, items, couponCode },
 ) => {
   const user = await User.findByPk(userId);
-  if (!user) throw fail(401, "Account no longer exists");
 
   const variants = await ProductVariants.findAll({
     where: { id: items.map((item) => item.variantId) },
@@ -128,9 +127,9 @@ export const createOrder = async (
     const product = variant && productById.get(variant.productId);
 
     if (!product)
-      throw fail(409, "An item in your cart is no longer available");
+      throwError(409, "An item in your cart is no longer available");
     if (variant.stockQuantity < item.quantity) {
-      throw fail(
+      throwError(
         409,
         variant.stockQuantity === 0
           ? `${product.name} is out of stock`
@@ -165,7 +164,7 @@ export const createOrder = async (
     }
   } catch (err) {
     if (couponCode) {
-      throw fail(409, err.message || "Coupon is invalid or expired");
+      throwError(409, err.message || "Coupon is invalid or expired");
     }
   }
 
@@ -222,7 +221,7 @@ export const createOrder = async (
   };
 };
 
-export const getOrders = async (role, userId) => {
+const getOrders = async (role, userId) => {
   const where = role === "admin" ? {} : { userId };
 
   const orders = await Orders.findAll({
@@ -274,7 +273,7 @@ export const getOrders = async (role, userId) => {
   }
 };
 
-export const getOrderById = async (orderId, userId) => {
+const getOrderById = async (orderId, userId) => {
   const order = await Orders.findOne({
     where: { id: orderId, userId },
     include: HISTORY_INCLUDE,
@@ -285,7 +284,7 @@ export const getOrderById = async (orderId, userId) => {
   return toHistoryOrder(order);
 };
 
-export const cancelOrder = async (orderId, userId) => {
+const cancelOrder = async (orderId, userId) => {
   const order = await Orders.findOne({
     where: { id: orderId, userId },
     include: [
@@ -293,11 +292,11 @@ export const cancelOrder = async (orderId, userId) => {
     ],
   });
 
-  if (!order) throw fail(404, "Order not found");
+  if (!order) throwError(404, "Order not found");
   if (order.status === "cancelled")
-    throw fail(409, "This order is already cancelled");
+    throwError(409, "This order is already cancelled");
   if (!CANCELLABLE.has(order.status)) {
-    throw fail(409, `A ${order.status} order cannot be cancelled`);
+    throwError(409, `A ${order.status} order cannot be cancelled`);
   }
 
   await order.update({ status: "cancelled" });
@@ -322,4 +321,12 @@ export const cancelOrder = async (orderId, userId) => {
     orderNo: order.orderNo,
     status: order.status,
   };
+};
+
+export {
+  getLastOrder,
+  createOrder,
+  getOrders,
+  getOrderById,
+  cancelOrder,
 };

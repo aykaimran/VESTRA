@@ -9,7 +9,6 @@ import path from "node:path";
 import express from "express";
 import cors from "cors";
 import router from "./routes/router.js";
-import errorHandler from "./middleware/errorHandler.js";
 import config from "./config/config.js";
 import { sequelize } from "./models/index.js";
 
@@ -26,7 +25,6 @@ app.use(
 );
 
 app.use(router);
-app.use(errorHandler);
 
 const PORT = config.server.port;
 

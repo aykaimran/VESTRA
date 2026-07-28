@@ -1,18 +1,19 @@
+/**
+ * Authentication service containing business logic for user signup,
+ * login operations, fetching profiles, and updating profile details.
+ */
+
 import bcrypt from "bcryptjs";
 import { User } from "../models/index.js";
+import config from "../config/config.js";
+import { throwError } from "./errorService.js";
 import { signToken } from "../config/jwt.js";
 
 const SALT_ROUNDS = 10;
 const BLOCKED_MESSAGE =
-  "Your account has been blocked. Please contact support.";
+  "Your account has been blocked. Please contact support for assistance.";
 
-const fail = (status, message) => {
-  const error = new Error(message);
-  error.status = status;
-  throw error;
-};
-
-export const signup = async ({
+const signup = async ({
   name,
   email,
   password,
@@ -22,14 +23,14 @@ export const signup = async ({
   state,
   postalCode,
 }) => {
-  const existingUser = await User.findOne({ where: { email } });
-  if (existingUser) {
-    throw fail(409, "Email already registered");
+  const emailTaken = await User.findOne({ where: { email } });
+  if (emailTaken) {
+    throwError(409, "Email already in use");
   }
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-  const created = await User.create({
+  const user = await User.create({
     name,
     email,
     password: hashedPassword,
@@ -41,62 +42,51 @@ export const signup = async ({
     role: "customer",
   });
 
-  return {
-    id: created.id,
-    name,
-    email,
-    role: created.role,
-    phone: phone || null,
-    address: address || null,
-    city: city || null,
-    state: state || null,
-    postalCode: postalCode || null,
-  };
+  const json = user.toJSON();
+  delete json.password;
+  return json;
 };
 
-export const login = async (email, password) => {
+const login = async (email, password) => {
   const user = await User.findOne({ where: { email } });
   if (!user) {
-    throw fail(401, "Invalid email or password");
+    throwError(401, "Incorrect email or password");
   }
 
   if (user.isBlocked) {
-    throw fail(403, BLOCKED_MESSAGE);
+    throwError(403, BLOCKED_MESSAGE);
   }
 
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) {
-    throw fail(401, "Invalid email or password");
+    throwError(401, "Incorrect email or password");
   }
 
-  const { password: _pw, ...userWithoutPassword } = user.toJSON();
+  const token = signToken(user);
 
-  return {
-    token: signToken(user),
-    user: userWithoutPassword,
-  };
+  const json = user.toJSON();
+  delete json.password;
+
+  return { token, user: json };
 };
 
-export const getProfile = async (userId) => {
-  const user = await User.findByPk(userId, {
-    attributes: { exclude: ["password"] },
-  });
-
+const getProfile = async (userId) => {
+  const user = await User.findByPk(userId);
   if (!user) {
-    throw fail(401, "Account no longer exists");
-  }
-  if (user.isBlocked) {
-    throw fail(403, BLOCKED_MESSAGE);
+    throwError(404, "User not found");
   }
 
-  return user;
+  if (user.isBlocked) {
+    throwError(403, BLOCKED_MESSAGE);
+  }
+
+  return user.toJSON();
 };
 
-export const updateProfile = async (
+const updateProfile = async (
   userId,
   {
     name,
-    email,
     phone,
     address,
     city,
@@ -108,22 +98,14 @@ export const updateProfile = async (
 ) => {
   const user = await User.findByPk(userId);
   if (!user) {
-    throw fail(
+    throwError(
       401,
       "We couldn't find your account. It may have been deleted. Please contact support if you need help.",
     );
   }
 
   if (user.isBlocked) {
-    throw fail(403, BLOCKED_MESSAGE);
-  }
-
-  if (email && email !== user.email) {
-    const emailTaken = await User.findOne({ where: { email } });
-    if (emailTaken) {
-      throw fail(409, "Email already in use");
-    }
-    user.email = email;
+    throwError(403, BLOCKED_MESSAGE);
   }
 
   const fieldsToUpdate = { name, phone, address, city, state, postalCode };
@@ -136,13 +118,18 @@ export const updateProfile = async (
   if (newPassword) {
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
-      throw fail(400, "Incorrect current password");
+      throwError(400, "Incorrect current password");
     }
     user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
   }
 
   await user.save();
+  return user.toJSON();
+};
 
-  const { password: _pw, ...userWithoutPassword } = user.toJSON();
-  return userWithoutPassword;
+export {
+  signup,
+  login,
+  getProfile,
+  updateProfile,
 };

@@ -108,9 +108,13 @@ export const updateDiscountSchema = Joi.object({
 
 export const validateDiscountSchema = Joi.object({
   couponCode: Joi.string().trim().uppercase().allow(null, "").default(null),
-  cartTotal: Joi.number().greater(0).required().messages({
-    "number.base": "Cart total must be a number",
-    "number.greater": "Cart total must be greater than zero",
-    "any.required": "Cart total is required",
+  items: Joi.array().items(
+    Joi.object({
+      variantId: Joi.number().integer().positive().required(),
+      quantity: Joi.number().integer().positive().required(),
+    })
+  ).min(1).required().messages({
+    "array.min": "Cart items cannot be empty",
+    "any.required": "Cart items are required",
   }),
 });

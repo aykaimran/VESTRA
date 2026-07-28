@@ -1,5 +1,11 @@
+/**
+ * Discount service containing database query operations for shop discounts,
+ * including creating, updating, deleting, and validating discount coupons.
+ */
+
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
+import { throwError } from "./errorService.js";
 
 const DISCOUNT_COLUMNS = `
   id AS id, name, description, type, code,
@@ -35,17 +41,13 @@ const shape = (row) => ({
   isActive: Boolean(row.isActive),
 });
 
-const fail = (status, message) => {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-};
+
 
 const isDuplicateCode = (error) =>
   error?.original?.code === "ER_DUP_ENTRY" ||
   error?.parent?.code === "ER_DUP_ENTRY";
 
-export const calculateSaving = (discount, cartTotal) => {
+const calculateSaving = (discount, cartTotal) => {
   if (!discount) return 0;
 
   if (discount.valueType === "percentage") {
@@ -54,7 +56,7 @@ export const calculateSaving = (discount, cartTotal) => {
   return Math.min(Number(discount.value), cartTotal);
 };
 
-export const isDiscountEligible = (discount, cartTotal, date = new Date()) => {
+const isDiscountEligible = (discount, cartTotal, date = new Date()) => {
   if (!discount || !discount.isActive) return false;
 
   const startValid = !discount.startAt || new Date(discount.startAt) <= date;
@@ -70,7 +72,7 @@ export const isDiscountEligible = (discount, cartTotal, date = new Date()) => {
   return startValid && endValid && limitValid && minOrderValid;
 };
 
-export const getDiscounts = async () => {
+const getDiscounts = async () => {
   const [rows, [totals]] = await Promise.all([
     sequelize.query(LIST_SQL, { type: QueryTypes.SELECT }),
     sequelize.query(IMPACT_SQL, { type: QueryTypes.SELECT }),
@@ -87,7 +89,7 @@ export const getDiscounts = async () => {
   };
 };
 
-export const readDiscount = async (id) => {
+const readDiscount = async (id) => {
   const [row] = await sequelize.query(ONE_SQL, {
     replacements: { id },
     type: QueryTypes.SELECT,
@@ -95,7 +97,7 @@ export const readDiscount = async (id) => {
   return row ? shape(row) : null;
 };
 
-export const createDiscount = async (body) => {
+const createDiscount = async (body) => {
   try {
     const [id] = await sequelize.query(
       `INSERT INTO Discounts
@@ -125,7 +127,7 @@ export const createDiscount = async (body) => {
     return await readDiscount(id);
   } catch (error) {
     if (isDuplicateCode(error)) {
-      throw fail(409, `The code ${body.code} is already in use`);
+      throwError(409, `The code ${body.code} is already in use`);
     }
     throw error;
   }
@@ -145,18 +147,18 @@ const COLUMN_OF = {
   isActive: "isActive",
 };
 
-export const updateDiscount = async (id, body) => {
+const updateDiscount = async (id, body) => {
   const existing = await readDiscount(id);
-  if (!existing) throw fail(404, "Discount not found");
+  if (!existing) throwError(404, "Discount not found");
 
   const merged = { ...existing, ...body };
 
   if (merged.valueType === "percentage" && Number(merged.value) > 100) {
-    throw fail(400, "A percentage discount cannot be more than 100%");
+    throwError(400, "A percentage discount cannot be more than 100%");
   }
 
   if (merged.type === "coupon" && !merged.code) {
-    throw fail(400, "A coupon needs a code");
+    throwError(400, "A coupon needs a code");
   }
 
   const changes = { ...body };
@@ -164,7 +166,7 @@ export const updateDiscount = async (id, body) => {
 
   const fields = Object.keys(changes).filter((key) => key in COLUMN_OF);
   if (fields.length === 0) {
-    throw fail(400, "Send at least one field to change");
+    throwError(400, "Send at least one field to change");
   }
 
   try {
@@ -181,15 +183,15 @@ export const updateDiscount = async (id, body) => {
     return await readDiscount(id);
   } catch (error) {
     if (isDuplicateCode(error)) {
-      throw fail(409, `The code ${body.code} is already in use`);
+      throwError(409, `The code ${body.code} is already in use`);
     }
     throw error;
   }
 };
 
-export const deleteDiscount = async (id) => {
+const deleteDiscount = async (id) => {
   const existing = await readDiscount(id);
-  if (!existing) throw fail(404, "Discount not found");
+  if (!existing) throwError(404, "Discount not found");
 
   await sequelize.query(`DELETE FROM Discounts WHERE id = :id`, {
     replacements: { id },
@@ -197,7 +199,35 @@ export const deleteDiscount = async (id) => {
   });
 };
 
-export const validateDiscount = async (couponCode, cartTotal) => {
+const validateDiscount = async (couponCode, itemsOrTotal) => {
+  let cartTotal;
+  if (Array.isArray(itemsOrTotal)) {
+    if (itemsOrTotal.length === 0) {
+      throwError(400, "Cart is empty");
+    }
+    const variantIds = itemsOrTotal.map((item) => item.variantId);
+    const rows = await sequelize.query(
+      `SELECT v.id AS id, p.price AS price
+       FROM ProductVariants v
+       JOIN Products p ON p.id = v.productId
+       WHERE v.id IN (:ids)`,
+      {
+        replacements: { ids: variantIds },
+        type: QueryTypes.SELECT,
+      },
+    );
+    const priceMap = new Map(rows.map((r) => [r.id, Number(r.price)]));
+    cartTotal = 0;
+    for (const item of itemsOrTotal) {
+      const price = priceMap.get(item.variantId);
+      if (price === undefined) {
+        throwError(400, "One of the items in your cart is invalid");
+      }
+      cartTotal += price * item.quantity;
+    }
+  } else {
+    cartTotal = Number(itemsOrTotal);
+  }
   const automaticRows = await sequelize.query(
     `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
      WHERE type = 'automatic' AND ${ELIGIBLE_COND}
@@ -218,7 +248,7 @@ export const validateDiscount = async (couponCode, cartTotal) => {
     : [];
 
   if (couponCode && couponRows.length === 0) {
-    throw fail(404, "Coupon is invalid");
+    throwError(404, "Coupon is invalid");
   }
 
   const bestAutomatic =
@@ -260,7 +290,7 @@ export const validateDiscount = async (couponCode, cartTotal) => {
   };
 };
 
-export const getAutomaticDiscount = async (cartTotal) => {
+const getAutomaticDiscount = async (cartTotal) => {
   const rows = await sequelize.query(
     `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
      WHERE type = 'automatic' 
@@ -292,4 +322,16 @@ export const getAutomaticDiscount = async (cartTotal) => {
       discountedTotal: Math.round((cartTotal - best.amount) * 100) / 100,
     },
   };
+};
+
+export {
+  calculateSaving,
+  isDiscountEligible,
+  getDiscounts,
+  readDiscount,
+  createDiscount,
+  updateDiscount,
+  deleteDiscount,
+  validateDiscount,
+  getAutomaticDiscount,
 };

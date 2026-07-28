@@ -1,3 +1,8 @@
+/**
+ * Upload service configuration using multer to handle file upload limits, 
+ * directory organization, and uniqueness verification for images.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 import multer from "multer";
@@ -41,7 +46,7 @@ const upload = multer({
     ),
 });
 
-export const receiveImage = (req, res, next) =>
+const receiveImage = (req, res, next) =>
   upload.single("image")(req, res, (error) => {
     if (!error) return next();
 
@@ -53,7 +58,7 @@ export const receiveImage = (req, res, next) =>
     });
   });
 
-export const discardOnFailure = (req, res, next) => {
+const discardOnFailure = (req, res, next) => {
   res.once("finish", () => {
     //listens to finish event and check if the file was uploaded with error
     if (req.file && res.statusCode >= 400) {
@@ -61,4 +66,10 @@ export const discardOnFailure = (req, res, next) => {
     }
   });
   next();
+};
+
+
+export{
+  discardOnFailure,
+  receiveImage
 };

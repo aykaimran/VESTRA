@@ -6,11 +6,11 @@
 
 import api from "./axios";
 
-export async function validateDiscount({ couponCode = null, cartTotal }) {
+export async function validateDiscount({ couponCode = null, items }) {
   try {
     const data = await api.post("/api/discounts/validate", {
       couponCode: couponCode || null,
-      cartTotal,
+      items,
     });
     return data;
   } catch (error) {

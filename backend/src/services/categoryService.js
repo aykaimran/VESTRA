@@ -1,5 +1,11 @@
+/**
+ * Category service containing database query operations for shop categories,
+ * including creating, updating, listing, and deleting category items.
+ */
+
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
+import { throwError } from "./errorService.js";
 
 const CATEGORY_SELECT = `
   SELECT
@@ -23,17 +29,11 @@ const shape = (row) => ({
   productCount: Number(row.productCount),
 });
 
-const fail = (status, message) => {
-  const error = new Error(message);
-  error.status = status;
-  return error;
-};
-
 const isDuplicateName = (error) =>
   error?.original?.code === "ER_DUP_ENTRY" ||
   error?.parent?.code === "ER_DUP_ENTRY";
 
-export const getCategoryById = async (id) => {
+const getCategoryById = async (id) => {
   const [row] = await sequelize.query(ONE_SQL, {
     replacements: { id },
     type: QueryTypes.SELECT,
@@ -41,12 +41,12 @@ export const getCategoryById = async (id) => {
   return row ? shape(row) : null;
 };
 
-export const getCategories = async () => {
+const getCategories = async () => {
   const rows = await sequelize.query(LIST_SQL, { type: QueryTypes.SELECT });
   return rows.map(shape);
 };
 
-export const createCategory = async (body) => {
+const createCategory = async (body) => {
   try {
     const [id] = await sequelize.query(
       `INSERT INTO Categories (name, description, isVisible)
@@ -63,7 +63,7 @@ export const createCategory = async (body) => {
     return await getCategoryById(id);
   } catch (error) {
     if (isDuplicateName(error)) {
-      throw fail(409, `There is already a category called ${body.name}`);
+      throwError(409, `There is already a category called ${body.name}`);
     }
     throw error;
   }
@@ -75,12 +75,12 @@ const COLUMN_OF = {
   isVisible: "isVisible",
 };
 
-export const updateCategory = async (id, body) => {
+const updateCategory = async (id, body) => {
   const existing = await getCategoryById(id);
-  if (!existing) throw fail(404, "Category not found");
+  if (!existing) throwError(404, "Category not found");
 
   const fields = Object.keys(body).filter((key) => key in COLUMN_OF);
-  if (fields.length === 0) throw fail(400, "Send at least one field to change");
+  if (fields.length === 0) throwError(400, "Send at least one field to change");
 
   try {
     await sequelize.query(
@@ -95,18 +95,18 @@ export const updateCategory = async (id, body) => {
     return await getCategoryById(id);
   } catch (error) {
     if (isDuplicateName(error)) {
-      throw fail(409, `There is already a category called ${body.name}`);
+      throwError(409, `There is already a category called ${body.name}`);
     }
     throw error;
   }
 };
 
-export const deleteCategory = async (id) => {
+const deleteCategory = async (id) => {
   const existing = await getCategoryById(id);
-  if (!existing) throw fail(404, "Category not found");
+  if (!existing) throwError(404, "Category not found");
 
   if (existing.productCount > 0) {
-    throw fail(
+    throwError(
       409,
       `${existing.name} still has ${existing.productCount} ` +
         `${existing.productCount === 1 ? "product" : "products"} in it. ` +
@@ -120,4 +120,12 @@ export const deleteCategory = async (id) => {
   });
 
   return true;
+};
+
+export {
+  getCategoryById,
+  getCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
 };

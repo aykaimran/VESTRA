@@ -44,7 +44,6 @@ export default function Settings() {
 
   const hasUnsavedChanges =
     values.name.trim() !== (user?.name || "") ||
-    values.email.trim() !== (user?.email || "") ||
     values.phone.trim() !== (user?.phone || "") ||
     values.address.trim() !== (user?.address || "") ||
     values.city.trim() !== (user?.city || "") ||
@@ -78,11 +77,7 @@ export default function Settings() {
     else if (values.name.trim().length < 2)
       next.name = "Full name must be at least 2 characters.";
 
-    if (!values.email.trim()) {
-      next.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      next.email = "Enter a valid email address.";
-    }
+
 
     if (values.newPassword) {
       const pwdError = validatePasswordStrength(values.newPassword);
@@ -116,7 +111,6 @@ export default function Settings() {
     try {
       const res = await updateProfile({
         name: values.name.trim(),
-        email: values.email.trim(),
         phone: values.phone.trim() || null,
         address: values.address.trim() || null,
         city: values.city.trim() || null,
@@ -165,13 +159,14 @@ export default function Settings() {
         />
         <TextField
           id="email"
-          label="Email Address"
+          label="Email Address (not editable)"
           type="email"
           value={values.email}
           onChange={handleChange}
           error={errors.email}
-          disabled={busy}
+          disabled={true}
         />
+        
       </div>
 
       <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60 border-b border-white/10 pb-3 mt-8 mb-4">
