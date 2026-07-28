@@ -6,7 +6,6 @@ s */
 import { Router } from "express";
 
 import { validateDiscount } from "../controllers/discountController.js";
-import { requireAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { validateDiscountSchema } from "../schema/discount.js";
 import { getAutomaticDiscount } from "../controllers/discountController.js";

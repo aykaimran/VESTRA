@@ -28,7 +28,8 @@ export const createOrder = async (req, res) => {
 
 export const getOrders = async (req, res) => {
   try {
-    const orders = await orderService.getOrders(req.user.id);
+    const role = req.user.role;
+    const orders = await orderService.getOrders(role, req.user.id);
     res.json({ orders });
   } catch (error) {
     console.error("Fetch orders error:", error);

@@ -3,7 +3,8 @@ import { User } from "../models/index.js";
 import { signToken } from "../config/jwt.js";
 
 const SALT_ROUNDS = 10;
-const BLOCKED_MESSAGE = "Your account has been blocked. Please contact support.";
+const BLOCKED_MESSAGE =
+  "Your account has been blocked. Please contact support.";
 
 const fail = (status, message) => {
   const error = new Error(message);

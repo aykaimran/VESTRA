@@ -1,3 +1,5 @@
+import { QueryTypes } from "sequelize";
+import sequelize from "../config/db.js";
 import { Products, ProductVariants, Categories } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
@@ -71,26 +73,96 @@ const toDetail = (row) => {
   };
 };
 
-export const getProducts = async () => {
-  const products = await Products.findAll({
-    attributes: ["id", "name", "description", "categoryId", "price"],
-    include: VARIANT_INCLUDE,
-    order: [["id", "ASC"], ...VARIANT_ORDER],
-  });
+export const getProducts = async (role = "customer") => {
+  if (role === "admin") {
+    const OVERVIEW_SQL = `
+      SELECT p.id AS productId, p.name AS name, p.price AS price,
+             p.description AS description, p.details AS details,
+             p.categoryId AS categoryId, c.name AS category,
+             v.id AS variantId, v.size AS size, v.colour AS colour,
+             v.stockQuantity AS stock, v.images AS imagesJson
+      FROM Products p
+      LEFT JOIN Categories c ON c.id = p.categoryId
+      LEFT JOIN ProductVariants v ON v.productId = p.id
+      ORDER BY p.id, v.id
+    `;
 
-  return products.map(toCard);
+    const rows = await sequelize.query(OVERVIEW_SQL, {
+      type: QueryTypes.SELECT,
+    });
+
+    const parseImages = (imagesJson) => {
+      try {
+        const imgs =
+          typeof imagesJson === "string"
+            ? JSON.parse(imagesJson)
+            : (imagesJson ?? []);
+        return Array.isArray(imgs) ? imgs : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const products = new Map();
+    const variants = new Map();
+
+    for (const row of rows) {
+      if (!products.has(row.productId)) {
+        let details = null;
+        try {
+          details =
+            typeof row.details === "string"
+              ? JSON.parse(row.details)
+              : (row.details ?? null);
+        } catch {
+          details = null;
+        }
+        products.set(row.productId, {
+          id: row.productId,
+          name: row.name,
+          categoryId: row.categoryId,
+          category: row.category,
+          price: Number(row.price),
+          description: row.description,
+          details,
+          stock: 0,
+          variants: [],
+        });
+      }
+      const product = products.get(row.productId);
+
+      if (row.variantId && !variants.has(row.variantId)) {
+        const imgs = parseImages(row.imagesJson);
+        const variant = {
+          id: row.variantId,
+          size: row.size,
+          colour: row.colour,
+          stock: row.stock ?? 0,
+          images: imgs.map((img) => ({
+            url: toAbsoluteImageUrl(img?.imageUrl),
+          })),
+        };
+        variants.set(row.variantId, variant);
+        product.variants.push(variant);
+        product.stock += variant.stock;
+      }
+    }
+
+    return [...products.values()];
+  } else {
+    const products = await Products.findAll({
+      attributes: ["id", "name", "description", "categoryId", "price"],
+      include: VARIANT_INCLUDE,
+      order: [["id", "ASC"], ...VARIANT_ORDER],
+    });
+
+    return products.map(toCard);
+  }
 };
 
 export const getProductById = async (id) => {
   const product = await Products.findByPk(id, {
-    attributes: [
-      "id",
-      "name",
-      "description",
-      "categoryId",
-      "price",
-      "details",
-    ],
+    attributes: ["id", "name", "description", "categoryId", "price", "details"],
     include: VARIANT_INCLUDE,
     order: VARIANT_ORDER,
   });

@@ -10,43 +10,6 @@ import sequelize from "../config/db.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import config from "../config/config.js";
 
-const OVERVIEW_SQL = `
-  SELECT p.id AS productId, p.name AS name, p.price AS price,
-         p.description AS description, p.details AS details,
-         p.categoryId AS categoryId, c.name AS category,
-         v.id AS variantId, v.size AS size, v.colour AS colour,
-         v.stockQuantity AS stock, v.images AS imagesJson
-  FROM Products p
-  LEFT JOIN Categories c ON c.id = p.categoryId
-  LEFT JOIN ProductVariants v ON v.productId = p.id
-  ORDER BY p.id, v.id
-`;
-
-const ORDERS_SQL = `
-  SELECT o.id AS id, o.orderNo AS orderNo, o.totalAmount AS total, o.status AS status,
-         o.createdAt AS placedAt, o.address AS address, o.city AS city, o.state AS state,
-         o.postalCode AS postalCode, o.phone AS phone, o.details AS details,
-         u.email AS customerEmail, u.name AS customerName,
-         COUNT(oi.id) AS lineCount,
-         COALESCE(SUM(oi.quantity), 0) AS unitCount
-  FROM Orders o
-  LEFT JOIN Users u ON u.id = o.userId
-  LEFT JOIN OrderItems oi ON oi.orderId = o.id
-  GROUP BY o.id, u.email, u.name
-  ORDER BY o.id DESC
-`;
-
-const ORDER_ITEMS_SQL = `
-  SELECT oi.orderId AS orderId, oi.id AS id, oi.quantity AS quantity, oi.price AS price,
-         p.id AS productId, p.name AS name,
-         v.size AS size, v.colour AS colour,
-         v.images AS imagesJson
-  FROM OrderItems oi
-  LEFT JOIN Products p ON p.id = oi.productId
-  LEFT JOIN ProductVariants v ON v.id = oi.productVariantId
-  ORDER BY oi.id
-`;
-
 const VARIANT_SQL = `
   SELECT id AS id, productId AS productId, size, colour, stockQuantity AS stock
   FROM ProductVariants
@@ -64,73 +27,6 @@ const parseImages = (imagesJson) => {
     return [];
   }
 };
-
-const firstImageUrl = (imagesJson) => {
-  const imgs = parseImages(imagesJson);
-  return imgs[0]?.imageUrl ?? null;
-};
-
-const groupRows = (rows) => {
-  const products = new Map();
-  const variants = new Map();
-
-  for (const row of rows) {
-    if (!products.has(row.productId)) {
-      let details = null;
-      try {
-        details =
-          typeof row.details === "string"
-            ? JSON.parse(row.details)
-            : (row.details ?? null);
-      } catch {
-        details = null;
-      }
-      products.set(row.productId, {
-        id: row.productId,
-        name: row.name,
-        categoryId: row.categoryId,
-        category: row.category,
-        price: Number(row.price),
-        description: row.description,
-        details,
-        stock: 0,
-        variants: [],
-      });
-    }
-    const product = products.get(row.productId);
-
-    if (row.variantId && !variants.has(row.variantId)) {
-      const imgs = parseImages(row.imagesJson);
-      const variant = {
-        id: row.variantId,
-        size: row.size,
-        colour: row.colour,
-        stock: row.stock ?? 0,
-        images: imgs.map((img, idx) => ({
-          url: toAbsoluteImageUrl(img?.imageUrl),
-        })),
-      };
-      variants.set(row.variantId, variant);
-      product.variants.push(variant);
-      product.stock += variant.stock;
-    }
-  }
-
-  return [...products.values()];
-};
-
-export const getStockOverview = async (req, res) => {
-  try {
-    const rows = await sequelize.query(OVERVIEW_SQL, {
-      type: QueryTypes.SELECT,
-    });
-    res.json({ products: groupRows(rows) });
-  } catch (error) {
-    console.error("Fetch stock overview error:", error);
-    res.status(500).json({ message: "Internal server error" });
-  }
-};
-
 
 export const addVariantImage = async (req, res) => {
   try {
@@ -404,56 +300,6 @@ export const deleteProduct = async (req, res) => {
     res.json({ message: "Product deleted", id: Number(id) });
   } catch (error) {
     console.error("Delete product error:", error);
-    res.status(500).json({ message: "Internal server error" });
-  }
-};
-
-export const getOrders = async (req, res) => {
-  try {
-    const [orders, items] = await Promise.all([
-      sequelize.query(ORDERS_SQL, { type: QueryTypes.SELECT }),
-      sequelize.query(ORDER_ITEMS_SQL, { type: QueryTypes.SELECT }),
-    ]);
-
-    const byOrder = new Map();
-    for (const item of items) {
-      if (!byOrder.has(item.orderId)) byOrder.set(item.orderId, []);
-      byOrder.get(item.orderId).push({
-        id: item.id,
-        productId: item.productId,
-        name: item.name ?? "(product removed)",
-        size: item.size,
-        colour: item.colour,
-        quantity: item.quantity,
-        price: Number(item.price),
-        image: (() => {
-          const url = firstImageUrl(item.imagesJson);
-          return url ? toAbsoluteImageUrl(url) : null;
-        })(),
-      });
-    }
-
-    res.json({
-      orders: orders.map((order) => ({
-        id: order.id,
-        orderNo: order.orderNo,
-        total: Number(order.total),
-        status: order.status,
-        placedAt: order.placedAt,
-        customerName: order.customerName || "—",
-        customerEmail: order.customerEmail ?? "(account deleted)",
-        phone: order.phone || "",
-        city: order.city,
-        address: [order.address, order.city, order.state, order.postalCode]
-          .filter(Boolean)
-          .join(", "),
-        lineCount: Number(order.lineCount),
-        unitCount: Number(order.unitCount),
-        items: byOrder.get(order.id) ?? [],
-      })),
-    });
-  } catch (error) {
-    console.error("Fetch admin orders error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -760,7 +606,7 @@ export const updateProductVariant = async (req, res) => {
             const urlObj = new URL(pathStr);
             pathStr = urlObj.pathname;
           } catch {
-            // fallback
+            //fallback
           }
         }
         const cleanKey = pathStr

@@ -6,7 +6,7 @@
 import api from "./axios";
 
 export const fetchStockOverview = () =>
-  api.get("/api/admin/products").then((data) => data.products ?? []);
+  api.get("/api/products").then((data) => data.products ?? []);
 
 export const createProduct = (product) =>
   api.post("/api/admin/products", product).then((data) => data.product);
@@ -22,7 +22,7 @@ export const createVariant = (productId, variant) =>
     .then((data) => data.variant);
 
 export const fetchOrders = () =>
-  api.get("/api/admin/orders").then((data) => data.orders ?? []);
+  api.get("/api/orders").then((data) => data.orders ?? []);
 
 export const fetchStats = (range) =>
   api.get("/api/admin/stats", { params: { range } });

@@ -1,0 +1,64 @@
+import fs from "node:fs";
+import path from "node:path";
+import multer from "multer";
+import config from "../config/config.js";
+
+const getUniqueFilename = (dir, originalName) => {
+  const ext = path.extname(originalName);
+  const name = path.basename(originalName, ext);
+
+  let filename = `${name}${ext}`;
+  let counter = 1;
+  while (fs.existsSync(path.join(dir, filename))) {
+    filename = `${name}${counter}${ext}`;
+    counter++;
+  }
+
+  return filename;
+};
+
+const uploadDir = path.join(config.uploads.dir, "clothes");
+fs.mkdirSync(uploadDir, { recursive: true });
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadDir),
+    filename: (req, file, cb) => {
+      const filename = getUniqueFilename(uploadDir, file.originalname);
+      cb(null, filename);
+    },
+  }),
+  limits: { fileSize: config.uploads.maxFileSize * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) =>
+    cb(
+      config.uploads.allowedTypes[file.mimetype]
+        ? null
+        : Object.assign(
+            new Error("Only JPEG, PNG and SVG images are allowed"),
+            { status: 400 },
+          ),
+      true,
+    ),
+});
+
+export const receiveImage = (req, res, next) =>
+  upload.single("image")(req, res, (error) => {
+    if (!error) return next();
+
+    const tooBig = error.code === "LIMIT_FILE_SIZE";
+    const limitMb = Math.round(config.uploads.maxFileSize);
+
+    res.status(tooBig ? 413 : (error.status ?? 400)).json({
+      message: tooBig ? `Image must be under ${limitMb} MB` : error.message,
+    });
+  });
+
+export const discardOnFailure = (req, res, next) => {
+  res.once("finish", () => {
+    //listens to finish event and check if the file was uploaded with error
+    if (req.file && res.statusCode >= 400) {
+      fs.promises.unlink(req.file.path).catch(() => {});
+    }
+  });
+  next();
+};

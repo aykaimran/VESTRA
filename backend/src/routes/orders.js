@@ -12,28 +12,25 @@ import {
   getOrderById,
   cancelOrder,
 } from "../controllers/orderController.js";
-import { requireAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { checkoutSchema, orderIdSchema } from "../schema/order.js";
 
 const router = Router();
 
-router.get("/", requireAuth, getOrders);
+router.get("/", getOrders);
 
-router.get("/last", requireAuth, getLastOrder);
+router.get("/last", getLastOrder);
 
-router.post("/", requireAuth, validate(checkoutSchema), createOrder);
+router.post("/", validate(checkoutSchema), createOrder);
 
 router.get(
   "/:id",
-  requireAuth,
   validate(orderIdSchema, "params"),
   getOrderById,
 );
 
 router.patch(
   "/:id/cancel",
-  requireAuth,
   validate(orderIdSchema, "params"),
   cancelOrder,
 );

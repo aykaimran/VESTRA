@@ -14,9 +14,13 @@ import discountRoutes from "./discounts.js";
 import adminRoutes from "./admin.js";
 import swaggerSpec from "../config/swagger.js";
 import config from "../config/config.js";
+import { authParser, authorize } from "../middleware/auth.js";
 
 const router = Router();
 const API_PREFIX = config.api.prefix;
+
+router.use(authParser);
+router.use(authorize);
 
 router.get("/", (req, res) => {
   res.json({ status: "ok", service: "VESTRA auth backend" });

@@ -7,7 +7,11 @@ import {
   Discounts,
 } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
-import { calculateSaving, isDiscountEligible, validateDiscount } from "./discountService.js";
+import {
+  calculateSaving,
+  isDiscountEligible,
+  validateDiscount,
+} from "./discountService.js";
 
 const fail = (status, message) => {
   const error = new Error(message);
@@ -103,16 +107,7 @@ export const getLastOrder = async (userId) => {
 
 export const createOrder = async (
   userId,
-  {
-    name,
-    phone,
-    address,
-    city,
-    state,
-    postalCode,
-    items,
-    couponCode,
-  },
+  { name, phone, address, city, state, postalCode, items, couponCode },
 ) => {
   const user = await User.findByPk(userId);
   if (!user) throw fail(401, "Account no longer exists");
@@ -125,12 +120,8 @@ export const createOrder = async (
     attributes: ["id", "name", "price"],
   });
 
-  const variantById = new Map(
-    variants.map((variant) => [variant.id, variant]),
-  );
-  const productById = new Map(
-    products.map((product) => [product.id, product]),
-  );
+  const variantById = new Map(variants.map((variant) => [variant.id, variant]));
+  const productById = new Map(products.map((product) => [product.id, product]));
 
   const lines = items.map((item) => {
     const variant = variantById.get(item.variantId);
@@ -231,14 +222,56 @@ export const createOrder = async (
   };
 };
 
-export const getOrders = async (userId) => {
+export const getOrders = async (role, userId) => {
+  const where = role === "admin" ? {} : { userId };
+
   const orders = await Orders.findAll({
-    where: { userId },
-    include: HISTORY_INCLUDE,
+    where,
+    include: [
+      ...HISTORY_INCLUDE,
+      { model: User, attributes: ["name", "email"] },
+    ],
     order: [["id", "DESC"]],
   });
 
-  return orders.map(toHistoryOrder);
+  if (role === "admin") {
+    return orders.map((order) => {
+      const o = order.toJSON();
+      const lineCount = o.OrderItems ? o.OrderItems.length : 0;
+      const unitCount = o.OrderItems
+        ? o.OrderItems.reduce((sum, item) => sum + item.quantity, 0)
+        : 0;
+
+      return {
+        id: o.id,
+        orderNo: o.orderNo,
+        total: Number(o.totalAmount),
+        status: o.status,
+        placedAt: o.createdAt,
+        customerName: o.User?.name || "—",
+        customerEmail: o.User?.email ?? "(account deleted)",
+        phone: o.phone || "",
+        city: o.city,
+        address: [o.address, o.city, o.state, o.postalCode]
+          .filter(Boolean)
+          .join(", "),
+        lineCount,
+        unitCount,
+        items: (o.OrderItems ?? []).map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          name: item.Product?.name ?? "(product removed)",
+          size: item.ProductVariant?.size ?? null,
+          colour: item.ProductVariant?.colour ?? null,
+          quantity: item.quantity,
+          price: Number(item.price),
+          image: primaryImage(item.ProductVariant),
+        })),
+      };
+    });
+  } else {
+    return orders.map(toHistoryOrder);
+  }
 };
 
 export const getOrderById = async (orderId, userId) => {

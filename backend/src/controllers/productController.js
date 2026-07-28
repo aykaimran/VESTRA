@@ -2,7 +2,8 @@ import * as productService from "../services/productService.js";
 
 export const getProducts = async (req, res) => {
   try {
-    const products = await productService.getProducts();
+    const role = req.user?.role || "customer";
+    const products = await productService.getProducts(role);
     res.json({ products });
   } catch (error) {
     console.error("Fetch products error:", error);

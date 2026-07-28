@@ -61,8 +61,7 @@ export const isDiscountEligible = (discount, cartTotal, date = new Date()) => {
   const endValid = !discount.endAt || new Date(discount.endAt) >= date;
 
   const limitValid =
-    discount.usageLimit === null ||
-    discount.usageCount < discount.usageLimit;
+    discount.usageLimit === null || discount.usageCount < discount.usageLimit;
 
   const minOrderValid =
     discount.minOrderAmount === null ||
