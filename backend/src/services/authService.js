@@ -4,6 +4,9 @@
  */
 
 import bcrypt from "bcryptjs";
+import fs from "node:fs/promises";
+import path from "node:path";
+import axios from "axios";
 import { User } from "../models/index.js";
 import config from "../config/config.js";
 import { throwError } from "./errorService.js";
@@ -128,14 +131,48 @@ const updateProfile = async (
 };
 
 
+const downloadProfileImage = async (url, googleId) => {
+  if (!url) return null;
+  try {
+    const profileDir = path.join(config.uploads.dir, "profile");
+    await fs.mkdir(profileDir, { recursive: true });
+
+    const filename = `profile-${googleId}-${Date.now()}.jpg`;
+    const filepath = path.join(profileDir, filename);
+
+    const response = await axios({
+      url,
+      method: "GET",
+      responseType: "arraybuffer", //binary buffer
+    });
+
+    await fs.writeFile(filepath, response.data);
+    return `/api/auth/profile/${filename}`;
+  } catch (error) {
+    console.error("Failed to download profile image:", error.message);
+    return null;
+  }
+};
+
 const findOrCreateGoogleUser = async (googleUserData) => {
   const { googleId, email, name, picture, emailVerified } = googleUserData;
   let user = await User.findOne({ where: { googleId } });
+
+  let localPicturePath = null;
+  if (picture) {
+    localPicturePath = await downloadProfileImage(picture, googleId);
+  }
 
   if (user) {
     const updates = {};
     if (user.name !== name) updates.name = name;
     if (user.email !== email) updates.email = email;
+    if (localPicturePath) {
+      const details = user.details || {};
+      details.profileImage = localPicturePath;
+      user.changed("details", true);
+      updates.details = details;
+    }
     
     if (Object.keys(updates).length > 0) {
       await user.update(updates);
@@ -145,7 +182,14 @@ const findOrCreateGoogleUser = async (googleUserData) => {
   const existingUser = await User.findOne({ where: { email } });
 
   if (existingUser) {
-    await existingUser.update({ googleId });
+    const updates = { googleId };
+    if (localPicturePath) {
+      const details = existingUser.details || {};
+      details.profileImage = localPicturePath;
+      existingUser.changed("details", true);
+      updates.details = details;
+    }
+    await existingUser.update(updates);
     return existingUser;
   }
   user = await User.create({
@@ -156,7 +200,7 @@ const findOrCreateGoogleUser = async (googleUserData) => {
     role: config.roles.default || "customer",
     isBlocked: false,
     details: {
-      // googlePicture: picture || null,
+      profileImage: localPicturePath,
       provider: "google",
     },
   });

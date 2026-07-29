@@ -5,6 +5,7 @@
 
 import { DataTypes } from "sequelize";
 import sequelize from "../config/db.js";
+import config from "../config/config.js";
 
 const User = sequelize.define(
   "User",
@@ -89,6 +90,12 @@ User.prototype.toJSON = function () {
   }
   if (values.lastOrderDate) {
     values.lastOrderDate = values.lastOrderDate.toISOString();
+  }
+  
+  if (values.details && values.details.profileImage) {
+    if (!/^https?:\/\//i.test(values.details.profileImage)) {
+      values.details.profileImage = `${config.server.publicUrl}${values.details.profileImage.startsWith("/") ? "" : "/"}${values.details.profileImage}`;
+    }
   }
   
   return values;

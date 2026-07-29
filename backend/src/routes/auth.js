@@ -3,7 +3,8 @@
  * Their OpenAPI documentation lives in ../docs/paths/auth.yml.
  */
 
-import { Router } from "express";
+import express, { Router } from "express";
+import path from "node:path";
 import {
   signup,
   login,
@@ -17,8 +18,19 @@ import {
   loginSchema,
   updateProfileSchema,
 } from "../schema/auth.js";
+import config from "../config/config.js";
 
 const router = Router();
+
+router.use(
+  "/profile",
+  express.static(path.join(config.uploads.dir, "profile"), {
+    maxAge: "7d",
+    setHeaders: (res) => {
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+  }),
+);
 
 router.post("/signup", validate(signupSchema), signup);
 
