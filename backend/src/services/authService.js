@@ -131,7 +131,6 @@ const updateProfile = async (
   return user.toJSON();
 };
 
-
 //if existingFilename is provided, overwrite that file (same UUID, no new file created). otherwise generate a new UUID filename.
 const downloadProfileImage = async (url, existingFilename = null) => {
   if (!url) return null;
@@ -167,65 +166,43 @@ const deleteProfileImage = async (filename) => {
 };
 
 const findOrCreateGoogleUser = async (googleUserData) => {
-  const { googleId, email, name, picture, emailVerified } = googleUserData;
-  let user = await User.findOne({ where: { googleId } });
+  const { googleId, email, name, picture } = googleUserData;
+  let imageFilename = null;
+  if (picture) {
+    imageFilename = await downloadProfileImage(picture);
+  }
+  let user = await User.findOne({ where: { email } });
 
   if (user) {
 
-    const existingFilename = user.details?.profileImage ?? null; //reusing same path so db values not chnaged
-    if (picture) {
-      await downloadProfileImage(picture, existingFilename);
+    const oldImageFilename = user.details?.profileImage;
+    if (oldImageFilename) {
+      await deleteProfileImage(oldImageFilename);
     }
-    const updates = { name, email };
-    if (!existingFilename && picture) {
-      const newFilename = await downloadProfileImage(picture); //first time image present
-      if (newFilename) {
-        const details = { ...(user.details || {}), profileImage: newFilename };
-        user.changed("details", true);
-        updates.details = details;
-      }
+    const updates = {
+      name,
+    };
+
+    if (imageFilename) {
+      updates.details = {
+        ...(user.details || {}),
+        profileImage: imageFilename,
+      };
     }
 
     await user.update(updates);
     return user;
   }
 
-  const existingUser = await User.findOne({ where: { email } });
-
-  if (existingUser) {
-    const existingFilename = existingUser.details?.profileImage ?? null;
-    if (picture) {
-      await downloadProfileImage(picture, existingFilename);
-    }
-
-    const updates = { googleId, name, email };
-    if (!existingFilename && picture) {
-      const newFilename = await downloadProfileImage(picture);
-      if (newFilename) {
-        const details = { ...(existingUser.details || {}), profileImage: newFilename };
-        existingUser.changed("details", true);
-        updates.details = details;
-      }
-    }
-
-    await existingUser.update(updates);
-    return existingUser;
-  }
-
-  let newFilename = null;
-  if (picture) {
-    newFilename = await downloadProfileImage(picture);
-  }
-
   user = await User.create({
     name: name || email.split("@")[0],
-    email: email,
-    googleId: googleId,
+    email,
+    googleId,
     password: null,
     role: config.roles.default || "customer",
     isBlocked: false,
     details: {
-      profileImage: newFilename,
+      profileImage: imageFilename,
       provider: "google",
     },
   });
@@ -240,14 +217,11 @@ const validateUserStatus = (user) => {
   return user;
 };
 
-
 export {
   signup,
   login,
   getProfile,
   updateProfile,
   validateUserStatus,
-  findOrCreateGoogleUser
+  findOrCreateGoogleUser,
 };
-
-
