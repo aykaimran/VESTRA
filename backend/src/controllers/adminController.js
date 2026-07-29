@@ -15,6 +15,7 @@ import {
   deleteProductVariant as removeProductVariant,
 } from "../services/adminService.js";
 import { handleError } from "../services/errorService.js";
+import { generateProductDescription } from "../services/aiService.js";
 
 export const addVariantImage = async (req, res) => {
   try {
@@ -118,5 +119,14 @@ export const deleteProductVariant = async (req, res) => {
     res.json({ message: "Variant deleted", id: deletedId });
   } catch (error) {
     return handleError(res, error, "Delete variant");
+  }
+};
+
+export const generateDescription = async (req, res) => {
+  try {
+    const description = await generateProductDescription(req.body);
+    res.json({ description });
+  } catch (error) {
+    return handleError(res, error, "Generate description");
   }
 };

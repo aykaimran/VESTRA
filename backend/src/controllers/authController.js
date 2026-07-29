@@ -8,11 +8,14 @@ import {
   login as authenticateUser,
   getProfile as fetchProfile,
   updateProfile as modifyProfile,
-  findOrCreateGoogleUser,
+  GetOrCreateGoogleUser,
   validateUserStatus,
 } from "../services/authService.js";
 import { handleError, throwError } from "../services/errorService.js";
-import { exchangeCodeForTokens, getGoogleUserInfo } from "../services/googleAuthService.js";
+import {
+  exchangeCodeForTokens,
+  getGoogleUserInfo,
+} from "../services/googleAuthService.js";
 import { signToken } from "../config/jwt.js";
 
 export const signup = async (req, res) => {
@@ -62,7 +65,6 @@ export const updateProfile = async (req, res) => {
   }
 };
 
-
 export const googleAuth = async (req, res) => {
   try {
     const { code } = req.body;
@@ -73,16 +75,16 @@ export const googleAuth = async (req, res) => {
     const tokenData = await exchangeCodeForTokens(code); //exchange code with token from google
     //tokenData = { access_token, id_token, refresh_token, expires_in }
 
-    const googleUser = await getGoogleUserInfo(tokenData.access_token);//get userinfo
+    const googleUser = await getGoogleUserInfo(tokenData.access_token); //get userinfo
     //googleUser = { id, email, name, picture, verified_email }
-    const user = await findOrCreateGoogleUser({//find or create user in database
+    const user = await GetOrCreateGoogleUser({
+      //find or create user in database
       googleId: googleUser.id,
       email: googleUser.email,
       name: googleUser.name,
       picture: googleUser.picture,
-      emailVerified: googleUser.verified_email,
     });
-    validateUserStatus(user);//check if user is blocked
+    validateUserStatus(user); //check if user is blocked
 
     const jwtToken = signToken(user);
     const userData = user.toJSON();
@@ -92,7 +94,6 @@ export const googleAuth = async (req, res) => {
       token: jwtToken,
       user: userData,
     });
-
   } catch (error) {
     return handleError(res, error, "Google Auth");
   }

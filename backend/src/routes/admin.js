@@ -15,6 +15,7 @@ import {
   getStats,
   updateProductVariant,
   deleteProductVariant,
+  generateDescription,
 } from "../controllers/adminController.js";
 
 import {
@@ -54,7 +55,11 @@ import {
   updateCategorySchema,
 } from "../schema/category.js";
 import { userIdSchema, updateUserSchema } from "../schema/user.js";
-import { receiveImage, discardOnFailure, uploadAny } from "../services/uploadService.js";
+import {
+  receiveImage,
+  discardOnFailure,
+  uploadAny,
+} from "../services/uploadService.js";
 import { parseProductCreation } from "../middleware/parseProductCreation.js";
 
 const router = Router();
@@ -87,6 +92,8 @@ router.post(
   validate(createProductSchema),
   createProduct,
 );
+
+router.post("/products/generate-description", generateDescription);
 
 router.post(
   "/products/:id/variants",

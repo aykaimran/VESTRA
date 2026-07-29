@@ -132,13 +132,13 @@ const updateProfile = async (
 };
 
 //if existingFilename is provided, overwrite that file (same UUID, no new file created). otherwise generate a new UUID filename.
-const downloadProfileImage = async (url, existingFilename = null) => {
+const downloadProfileImage = async (url) => {
   if (!url) return null;
   try {
     const profileDir = path.join(config.uploads.dir, "profile");
     await fs.mkdir(profileDir, { recursive: true });
 
-    const filename = existingFilename ?? `${crypto.randomUUID()}.jpg`;
+    const filename = `${crypto.randomUUID()}.jpg`;
     const filepath = path.join(profileDir, filename);
 
     const response = await axios({
@@ -165,7 +165,7 @@ const deleteProfileImage = async (filename) => {
   }
 };
 
-const findOrCreateGoogleUser = async (googleUserData) => {
+const GetOrCreateGoogleUser = async (googleUserData) => {
   const { googleId, email, name, picture } = googleUserData;
   let imageFilename = null;
   if (picture) {
@@ -174,7 +174,6 @@ const findOrCreateGoogleUser = async (googleUserData) => {
   let user = await User.findOne({ where: { email } });
 
   if (user) {
-
     const oldImageFilename = user.details?.profileImage;
     if (oldImageFilename) {
       await deleteProfileImage(oldImageFilename);
@@ -223,5 +222,5 @@ export {
   getProfile,
   updateProfile,
   validateUserStatus,
-  findOrCreateGoogleUser,
+  GetOrCreateGoogleUser,
 };

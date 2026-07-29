@@ -91,5 +91,6 @@ export const uploadVariantImage = ({ variantId, file }) => {
 };
 
 export const generateDescription = (data) =>
-  api.post("/api/admin/products/generate-description", data)
-    .then((response) => response.data.description);
+  api
+    .post("/api/admin/products/generate-description", data)
+    .then((res) => res.description);
