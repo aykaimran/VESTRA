@@ -6,6 +6,7 @@
 import bcrypt from "bcryptjs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import crypto from "node:crypto";
 import axios from "axios";
 import { User } from "../models/index.js";
 import config from "../config/config.js";
@@ -131,26 +132,37 @@ const updateProfile = async (
 };
 
 
-const downloadProfileImage = async (url, googleId) => {
+//if existingFilename is provided, overwrite that file (same UUID, no new file created). otherwise generate a new UUID filename.
+const downloadProfileImage = async (url, existingFilename = null) => {
   if (!url) return null;
   try {
     const profileDir = path.join(config.uploads.dir, "profile");
     await fs.mkdir(profileDir, { recursive: true });
 
-    const filename = `profile-${googleId}-${Date.now()}.jpg`;
+    const filename = existingFilename ?? `${crypto.randomUUID()}.jpg`;
     const filepath = path.join(profileDir, filename);
 
     const response = await axios({
       url,
       method: "GET",
-      responseType: "arraybuffer", //binary buffer
+      responseType: "arraybuffer",
     });
 
     await fs.writeFile(filepath, response.data);
-    return `/api/auth/profile/${filename}`;
+    return filename;
   } catch (error) {
     console.error("Failed to download profile image:", error.message);
     return null;
+  }
+};
+
+const deleteProfileImage = async (filename) => {
+  if (!filename) return;
+  try {
+    const filepath = path.join(config.uploads.dir, "profile", filename);
+    await fs.unlink(filepath);
+  } catch {
+    // ignore if file doesn't exist
   }
 };
 
@@ -158,49 +170,62 @@ const findOrCreateGoogleUser = async (googleUserData) => {
   const { googleId, email, name, picture, emailVerified } = googleUserData;
   let user = await User.findOne({ where: { googleId } });
 
-  let localPicturePath = null;
-  if (picture) {
-    localPicturePath = await downloadProfileImage(picture, googleId);
-  }
-
   if (user) {
-    const updates = {};
-    if (user.name !== name) updates.name = name;
-    if (user.email !== email) updates.email = email;
-    if (localPicturePath) {
-      const details = user.details || {};
-      details.profileImage = localPicturePath;
-      user.changed("details", true);
-      updates.details = details;
+
+    const existingFilename = user.details?.profileImage ?? null; //reusing same path so db values not chnaged
+    if (picture) {
+      await downloadProfileImage(picture, existingFilename);
     }
-    
-    if (Object.keys(updates).length > 0) {
-      await user.update(updates);
+    const updates = { name, email };
+    if (!existingFilename && picture) {
+      const newFilename = await downloadProfileImage(picture); //first time image present
+      if (newFilename) {
+        const details = { ...(user.details || {}), profileImage: newFilename };
+        user.changed("details", true);
+        updates.details = details;
+      }
     }
+
+    await user.update(updates);
     return user;
   }
+
   const existingUser = await User.findOne({ where: { email } });
 
   if (existingUser) {
-    const updates = { googleId };
-    if (localPicturePath) {
-      const details = existingUser.details || {};
-      details.profileImage = localPicturePath;
-      existingUser.changed("details", true);
-      updates.details = details;
+    const existingFilename = existingUser.details?.profileImage ?? null;
+    if (picture) {
+      await downloadProfileImage(picture, existingFilename);
     }
+
+    const updates = { googleId, name, email };
+    if (!existingFilename && picture) {
+      const newFilename = await downloadProfileImage(picture);
+      if (newFilename) {
+        const details = { ...(existingUser.details || {}), profileImage: newFilename };
+        existingUser.changed("details", true);
+        updates.details = details;
+      }
+    }
+
     await existingUser.update(updates);
     return existingUser;
   }
+
+  let newFilename = null;
+  if (picture) {
+    newFilename = await downloadProfileImage(picture);
+  }
+
   user = await User.create({
     name: name || email.split("@")[0],
     email: email,
     googleId: googleId,
-    password: null, 
+    password: null,
     role: config.roles.default || "customer",
     isBlocked: false,
     details: {
-      profileImage: localPicturePath,
+      profileImage: newFilename,
       provider: "google",
     },
   });

@@ -29,6 +29,7 @@ const config = {
       ? path.resolve(backendRoot, process.env.UPLOADS_DIR)
       : path.join(backendRoot, "uploads"),
     route: "/clothes",
+    profileRoute: "/profile",
     maxFileSize: Number(process.env.UPLOAD_MAX_BYTES) || 5,
     allowedTypes: {
       "image/jpeg": ".jpeg",

@@ -27,6 +27,16 @@ app.use(
   }),
 );
 
+app.use(
+  config.uploads.profileRoute,
+  express.static(path.join(config.uploads.dir, "profile"), {
+    maxAge: "7d",
+    setHeaders: (res) => {
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+  }),
+);
+
 app.use(router);
 
 const PORT = config.server.port;

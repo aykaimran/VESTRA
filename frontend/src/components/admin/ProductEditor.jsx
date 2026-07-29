@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatPrice } from "../../utils/format";
 import FilterDropdown from "./shared/FilterDropdown";
-
+import { generateDescription } from "../../api/admin";
 const MAX_AMOUNT = 100000;
 
 const validateNumberInput = (value, options = {}) => {
@@ -351,6 +351,8 @@ export default function ProductEditor({
     ];
   });
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+ const [generating, setGenerating] = useState(false);
+  const [hasGenerated, setHasGenerated] = useState(false);
 
   const checkForUnsavedChanges = () => {
     const nameChanged = values.name.trim() !== (product?.name ?? "");
@@ -468,10 +470,44 @@ export default function ProductEditor({
     );
   };
 
+    const handleGenerateDescription = async () => {
+    // Validate required fields
+    if (!values.name.trim()) {
+      toast.error("Please enter a product name first");
+      return;
+    }
+
+    if (!values.categoryId) {
+      toast.error("Please select a category first");
+      return;
+    }
+
+    setGenerating(true);
+    try {
+      const description = await generateDescription({
+        name: values.name.trim(),
+        categoryId: Number(values.categoryId),
+        price: Number(values.price) || 0,
+        tags: tags,
+        variants: variants.map((v) => ({
+          size: v.size || null,
+          colour: v.colour || null,
+          stock: v.stock || 0,
+        })),
+      });
+
+      setValues((prev) => ({ ...prev, description }));
+      setHasGenerated(true);
+      toast.success("Description generated successfully!");
+    } catch (error) {
+      toast.error(error.message || "Failed to generate description");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const addVariant = () => {
-    // Check if there are any variants
     if (variants.length === 0) {
-      // If no variants, add the first one
       setVariants((prev) => [
         ...prev,
         {
@@ -601,6 +637,7 @@ export default function ProductEditor({
     const activeCount = variants.length;
     return `${activeCount} variant${activeCount === 1 ? "" : "s"}`;
   }, [variants, isEdit]);
+  const canGenerate = !generating && values.name.trim() && values.categoryId;
 
   return (
     <div
@@ -760,14 +797,54 @@ export default function ProductEditor({
                     style={{ marginBottom: 0 }}
                   >
                     Description
+                    {hasGenerated && (
+                      <span className="ml-2 text-[0.5rem] uppercase tracking-[0.08em] text-emerald-400">
+                        AI Generated
+                      </span>
+                    )}
                   </label>
-                  <button
-                    type="button"
-                    disabled
-                    className="rounded border border-white/15 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.12em] text-mist/70 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-                  >
-                    Generate
-                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {hasGenerated && values.description && (
+                      <button
+                        type="button"
+                        onClick={handleGenerateDescription}
+                        disabled={generating}
+                        className={`rounded border px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.12em] transition-colors ${
+                          generating
+                            ? "border-white/15 text-mist/70 cursor-not-allowed disabled:opacity-30"
+                            : "border-emerald-400/30 text-emerald-400 hover:border-emerald-400/60 hover:bg-emerald-400/10 cursor-pointer"
+                        }`}
+                      >
+                        {generating ? "Generating..." : "Regenerate"}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleGenerateDescription}
+                      disabled={!canGenerate || generating}
+                      className={`rounded border px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.12em] transition-colors ${
+                        !canGenerate || generating
+                          ? "border-white/15 text-mist/70 cursor-not-allowed disabled:opacity-30"
+                          : hasGenerated && values.description
+                            ? "border-sand/30 text-sand/60"
+                            : "border-sand/30 text-sand hover:border-sand/60 hover:bg-white/5 cursor-pointer"
+                      }`}
+                    >
+                      {generating ? (
+                        <span className="flex items-center gap-1">
+                          <span className="inline-block h-2 w-2 animate-spin rounded-full border border-sand border-t-transparent" />
+                          Generating...
+                        </span>
+                      ) : hasGenerated && values.description ? (
+                        "Generated"
+                      ) : (
+                        "Generate"
+                      )}
+                    </button>
+                  </div>
+
                 </div>
                 <textarea
                   id="product-description"

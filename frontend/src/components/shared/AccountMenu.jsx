@@ -9,17 +9,19 @@ import { Link } from "react-router-dom";
 function readUser(user) {
   const name = (user?.Name ?? user?.name ?? "").trim();
   const email = (user?.Email ?? user?.email ?? "").trim();
+  const profileImage = user?.details?.profileImage ?? null;
   return {
     name: name || "Your account",
     email,
     initial: (name || email || "?").charAt(0).toUpperCase(),
+    profileImage,
   };
 }
 
 export default function AccountMenu({ user, onLogout }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
-  const { name, email, initial } = readUser(user);
+  const { name, email, initial, profileImage } = readUser(user);
 
   useEffect(() => {
     if (!open) return;
@@ -49,9 +51,18 @@ export default function AccountMenu({ user, onLogout }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account menu for ${name}`}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-cream/40 bg-white/5 text-sm font-medium text-cream transition-colors duration-200 hover:border-cream hover:bg-cream hover:text-ink"
+        className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-cream/40 bg-white/5 text-sm font-medium text-cream transition-colors duration-200 hover:border-cream hover:bg-cream hover:text-ink"
       >
-        {initial}
+        {profileImage ? (
+          <img
+            src={profileImage}
+            alt={name}
+            crossOrigin="anonymous"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          initial
+        )}
       </button>
 
       {open && (
@@ -59,13 +70,27 @@ export default function AccountMenu({ user, onLogout }) {
           role="menu"
           className="absolute right-0 top-full z-50 mt-2 w-56 animate-in fade-in zoom-in-95 duration-150 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-ink/50"
         >
-          <div className="border-b border-white/10 px-4 py-3">
-            <p className="truncate text-sm font-medium text-cream">{name}</p>
-            {email && (
-              <p className="mt-0.5 truncate text-xs font-light text-mist/70">
-                {email}
-              </p>
+          <div className="border-b border-white/10 px-4 py-3 flex items-center gap-3">
+            {profileImage ? (
+              <img
+                src={profileImage}
+                alt={name}
+                crossOrigin="anonymous"
+                className="h-8 w-8 rounded-full object-cover flex-shrink-0 border border-white/10"
+              />
+            ) : (
+              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-medium text-cream border border-white/10">
+                {initial}
+              </div>
             )}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-cream">{name}</p>
+              {email && (
+                <p className="mt-0.5 truncate text-xs font-light text-mist/70">
+                  {email}
+                </p>
+              )}
+            </div>
           </div>
           <Link
             to={user?.role === "admin" ? "/admin/settings" : "/settings"}

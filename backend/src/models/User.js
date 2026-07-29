@@ -81,7 +81,8 @@ const User = sequelize.define(
 User.prototype.toJSON = function () {
   const values = { ...this.get() };
   delete values.password;
-  
+  delete values.googleId;
+
   if (values.createdAt) {
     values.createdAt = values.createdAt.toISOString();
   }
@@ -91,13 +92,13 @@ User.prototype.toJSON = function () {
   if (values.lastOrderDate) {
     values.lastOrderDate = values.lastOrderDate.toISOString();
   }
-  
+
   if (values.details && values.details.profileImage) {
     if (!/^https?:\/\//i.test(values.details.profileImage)) {
-      values.details.profileImage = `${config.server.publicUrl}${values.details.profileImage.startsWith("/") ? "" : "/"}${values.details.profileImage}`;
+      values.details.profileImage = `${config.server.publicUrl}/profile/${values.details.profileImage}`;
     }
   }
-  
+
   return values;
 };
 
