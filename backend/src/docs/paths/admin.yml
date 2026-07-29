@@ -89,9 +89,6 @@
 
 
       JPEG, PNG, WebP and SVG only, 5 MB by default (UPLOAD_MAX_BYTES).
-      `displayOrder` is 0-4 and must be free on that variant: the column has a
-      CHECK constraint on that range, and two images at the same position
-      would make "which photo shows first" a matter of row order.
     tags:
       - Admin
     security:
@@ -102,7 +99,7 @@
         multipart/form-data:
           schema:
             type: object
-            required: [image, variantId, displayOrder]
+            required: [image, variantId]
             properties:
               image:
                 type: string
@@ -110,11 +107,6 @@
               variantId:
                 type: integer
                 example: 1
-              displayOrder:
-                type: integer
-                minimum: 0
-                maximum: 4
-                example: 0
     responses:
       201:
         description: The stored image

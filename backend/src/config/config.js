@@ -77,6 +77,23 @@ const config = {
   auth: {
     saltRounds: Number(process.env.SALT_ROUNDS) || 10,
   },
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    redirectUri: process.env.GOOGLE_REDIRECT_URI, 
+    authUri: "https://accounts.google.com/o/oauth2/auth",
+    tokenUri: "https://oauth2.googleapis.com/token",
+    userInfoUri: "https://www.googleapis.com/oauth2/v2/userinfo",
+    certUri: "https://www.googleapis.com/oauth2/v1/certs",
+    javascriptOrigins: ["http://localhost:5173"],
+
+    scopes: [
+      "openid",
+      "email",
+      "profile",
+    ],
+
+  },
 };
 
 export default config;

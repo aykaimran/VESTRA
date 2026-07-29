@@ -196,6 +196,7 @@ function OrderSummary({ items, subtotal, discountAmount }) {
                 <img
                   src={line.image}
                   alt=""
+                  crossOrigin="anonymous"
                   className="h-12 w-12 shrink-0 rounded-lg object-cover"
                 />
               ) : (

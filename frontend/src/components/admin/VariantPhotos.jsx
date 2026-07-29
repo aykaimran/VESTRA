@@ -16,9 +16,7 @@ export default function VariantPhotos({ variant, label, onImageAdded }) {
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
-  const taken = new Set(variant.images.map((image) => image.displayOrder));
-  const nextPosition = POSITIONS.find((slot) => !taken.has(slot));
-  const full = nextPosition === undefined;
+  const full = variant.images.length >= POSITIONS.length;
 
   const upload = async (file) => {
     if (!file || full || uploading) return;
@@ -28,7 +26,6 @@ export default function VariantPhotos({ variant, label, onImageAdded }) {
     try {
       const image = await uploadVariantImage({
         variantId: variant.id,
-        displayOrder: nextPosition,
         file,
       });
       onImageAdded(image);
@@ -40,9 +37,7 @@ export default function VariantPhotos({ variant, label, onImageAdded }) {
     }
   };
 
-  const ordered = [...variant.images].sort(
-    (a, b) => a.displayOrder - b.displayOrder,
-  );
+  const ordered = [...variant.images];
   const rest = full ? 0 : POSITIONS.length - ordered.length - 1;
 
   return (
@@ -56,6 +51,7 @@ export default function VariantPhotos({ variant, label, onImageAdded }) {
             <img
               src={image.url}
               alt=""
+              crossOrigin="anonymous"
               className="h-full w-full object-cover"
             />
             {index === 0 && (

@@ -343,14 +343,6 @@ const swaggerDefinition = {
             description: "Absolute and ready to put in an <img src>",
             example: "http://localhost:5000/clothes/2_piece_suits.jpeg",
           },
-          displayOrder: {
-            type: "integer",
-            minimum: 0,
-            maximum: 4,
-            description:
-              "Position among the variant's photos; 0 shows first. At most one image per position.",
-            example: 0,
-          },
         },
       },
 

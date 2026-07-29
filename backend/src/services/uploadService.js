@@ -46,6 +46,27 @@ const upload = multer({
     ),
 });
 
+const uploadAny = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadDir),
+    filename: (req, file, cb) => {
+      const filename = getUniqueFilename(uploadDir, file.originalname);
+      cb(null, filename);
+    },
+  }),
+  limits: { fileSize: config.uploads.maxFileSize * 1024 * 1024 },
+  fileFilter: (req, file, cb) =>
+    cb(
+      config.uploads.allowedTypes[file.mimetype]
+        ? null
+        : Object.assign(
+            new Error("Only JPEG, PNG and SVG images are allowed"),
+            { status: 400 },
+          ),
+      true,
+    ),
+}).any();
+
 const receiveImage = (req, res, next) =>
   upload.single("image")(req, res, (error) => {
     if (!error) return next();
@@ -68,8 +89,8 @@ const discardOnFailure = (req, res, next) => {
   next();
 };
 
-
-export{
+export {
   discardOnFailure,
-  receiveImage
+  receiveImage,
+  uploadAny,
 };

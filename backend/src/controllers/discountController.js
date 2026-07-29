@@ -67,9 +67,6 @@ export const validateDiscount = async (req, res) => {
     }
     res.json(data);
   } catch (error) {
-    // Note: the original had a custom error mapper to return { discount: null }, 
-    // but the error handler will correctly return error.status response
-    // if the discount is invalid or expired. To keep exact format if error.status:
     if (error.status) {
       return res.status(error.status).json({
         message: error.message,

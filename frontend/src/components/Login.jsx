@@ -8,9 +8,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
 import TextField from "./shared/TextField";
 import GoogleButton from "./GoogleButton";
-import { login } from "../api/auth";
 import { useAuth } from "../context/AuthContext";
 import { BRAND_NAME } from "../config";
+import { login, googleAuth } from "../api/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -64,6 +64,30 @@ export default function Login() {
     } catch (err) {
       setStatus({ loading: false, error: err.message });
     }
+  };
+
+  const handleGoogleSuccess = async (code) => {
+    setStatus({ loading: true, error: "" });
+    try {
+      const data = await googleAuth({ code });
+      setAuthUser(data.user, data.token);
+      setStatus({ loading: false, error: "" });
+      navigate(from, {
+        replace: true,
+      });
+    } catch (err) {
+      setStatus({ loading: false, error: err.message });
+      toast.error(err.message || "Google sign-in failed");
+    }
+  };
+
+  const handleGoogleError = (error) => {
+    setStatus({
+      loading: false,
+      error: "Google sign-in failed. Please try again.",
+    });
+    toast.error("Google sign-in failed");
+    console.error("Google login error:", error);
   };
 
   return (
@@ -131,7 +155,11 @@ export default function Login() {
         <span className="h-px flex-1 bg-white/10" />
       </div>
 
-      <GoogleButton label="Sign in with Google" />
+      <GoogleButton
+        label="Sign in with Google"
+        onSuccess={handleGoogleSuccess}
+        onError={handleGoogleError}
+      />
 
       <p className="mt-8 text-center text-sm font-light text-mist">
         Don&apos;t have an account?{" "}

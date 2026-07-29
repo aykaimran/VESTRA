@@ -181,6 +181,7 @@ function OrderRow({
                     <img
                       src={item.image}
                       alt=""
+                      crossOrigin="anonymous"
                       onClick={() => onPreviewImage(item.image)}
                       className="h-12 w-10 shrink-0 rounded object-cover cursor-pointer hover:opacity-80 transition-opacity"
                     />
@@ -541,6 +542,7 @@ export default function AdminOrders() {
           <img
             src={previewImage}
             alt="Preview"
+            crossOrigin="anonymous"
             className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
           />
         </div>

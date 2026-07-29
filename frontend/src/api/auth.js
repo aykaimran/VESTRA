@@ -23,3 +23,6 @@ export function me() {
 export function updateProfile(data) {
   return api.put("/api/auth/me", data);
 }
+
+export const googleAuth = (payload) =>
+  api.post("/api/auth/google", payload, PUBLIC).then((data) => data);

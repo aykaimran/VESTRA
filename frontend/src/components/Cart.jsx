@@ -97,6 +97,7 @@ function CartLine({ line, onChange, onRemove }) {
             <img
               src={line.image}
               alt={line.name}
+              crossOrigin="anonymous"
               className="h-full w-full object-cover transition-transform hover:scale-105"
             />
           ) : (

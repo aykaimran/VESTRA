@@ -134,7 +134,6 @@ function TagsInput({ tags, onChange }) {
           }
           className={`${FIELD} pr-20 disabled:opacity-50`}
         />
-        
       </div>
 
       {tags.length > 0 && (
@@ -168,7 +167,10 @@ function TagsInput({ tags, onChange }) {
 function SizeSelect({ value, onChange, placeholder, ariaLabel }) {
   const options = [
     { value: "", label: placeholder || "Select size" },
-    ...SIZE_OPTIONS.filter((opt) => opt !== "").map((size) => ({ value: size, label: size })),
+    ...SIZE_OPTIONS.filter((opt) => opt !== "").map((size) => ({
+      value: size,
+      label: size,
+    })),
   ];
   return (
     <FilterDropdown
@@ -243,6 +245,7 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
             <img
               src={preview.url}
               alt=""
+              crossOrigin="anonymous"
               className="h-full w-full object-cover"
             />
             {index === 0 && (
@@ -465,10 +468,45 @@ export default function ProductEditor({
     );
   };
 
- const addVariant = () => {
-  // Check if there are any variants
-  if (variants.length === 0) {
-    // If no variants, add the first one
+  const addVariant = () => {
+    // Check if there are any variants
+    if (variants.length === 0) {
+      // If no variants, add the first one
+      setVariants((prev) => [
+        ...prev,
+        {
+          id: "temp-" + Date.now(),
+          size: "",
+          colour: "",
+          stock: 0,
+          images: [],
+          files: [],
+        },
+      ]);
+      return;
+    }
+
+    // Get the last variant
+    const lastVariant = variants[variants.length - 1];
+
+    // Check if the last variant is empty
+    const isEmpty =
+      !lastVariant.size?.trim() &&
+      !lastVariant.colour?.trim() &&
+      lastVariant.stock === 0 &&
+      lastVariant.files.length === 0 &&
+      lastVariant.images.length === 0;
+
+    if (isEmpty) {
+      // Show an error or warning to the user
+      setStatus({
+        saving: false,
+        error: "Please fill in the current variant before adding a new one.",
+      });
+      return;
+    }
+
+    // If last variant has content, add a new one
     setVariants((prev) => [
       ...prev,
       {
@@ -480,45 +518,10 @@ export default function ProductEditor({
         files: [],
       },
     ]);
-    return;
-  }
 
-  // Get the last variant
-  const lastVariant = variants[variants.length - 1];
-  
-  // Check if the last variant is empty
-  const isEmpty = 
-    !lastVariant.size?.trim() && 
-    !lastVariant.colour?.trim() && 
-    lastVariant.stock === 0 &&
-    lastVariant.files.length === 0 &&
-    lastVariant.images.length === 0;
-
-  if (isEmpty) {
-    // Show an error or warning to the user
-    setStatus({
-      saving: false,
-      error: "Please fill in the current variant before adding a new one.",
-    });
-    return;
-  }
-
-  // If last variant has content, add a new one
-  setVariants((prev) => [
-    ...prev,
-    {
-      id: "temp-" + Date.now(),
-      size: "",
-      colour: "",
-      stock: 0,
-      images: [],
-      files: [],
-    },
-  ]);
-  
-  // Clear any previous error
-  setStatus((prev) => ({ ...prev, error: "" }));
-};
+    // Clear any previous error
+    setStatus((prev) => ({ ...prev, error: "" }));
+  };
 
   const removeVariant = (index) => {
     const variantToRemove = variants[index];
@@ -623,30 +626,30 @@ export default function ProductEditor({
             >
               {isEdit ? product.name : "New product"}
             </h2>
-<div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
-  {isEdit ? (
-    <>
-      <span>{product.category} ·</span>
-      <span>{formatPrice(product.price)} ·</span>
-      <span className="inline-flex items-center gap-1">
-        {variantSummary}
-        {hasUnsavedChanges && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 align-middle">
-            <span className="relative flex h-1.5 w-1.5 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400"></span>
-            </span>
-            <span className="text-[0.5rem] font-medium uppercase tracking-[0.08em] text-amber-300 leading-none">
-              Unsaved Changes
-            </span>
-          </span>
-        )}
-      </span>
-    </>
-  ) : (
-    "Details, stock and at least one photo."
-  )}
-</div>
+            <div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
+              {isEdit ? (
+                <>
+                  <span>{product.category} ·</span>
+                  <span>{formatPrice(product.price)} ·</span>
+                  <span className="inline-flex items-center gap-1">
+                    {variantSummary}
+                    {hasUnsavedChanges && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 align-middle">
+                        <span className="relative flex h-1.5 w-1.5 shrink-0">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-400"></span>
+                        </span>
+                        <span className="text-[0.5rem] font-medium uppercase tracking-[0.08em] text-amber-300 leading-none">
+                          Unsaved Changes
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                </>
+              ) : (
+                "Details, stock and at least one photo."
+              )}
+            </div>
           </div>
 
           <button
@@ -698,13 +701,19 @@ export default function ProductEditor({
                   value={values.categoryId}
                   onChange={(val) => {
                     setValues((prev) => ({ ...prev, categoryId: val }));
-                    setStatus((prev) => (prev.error ? { ...prev, error: "" } : prev));
+                    setStatus((prev) =>
+                      prev.error ? { ...prev, error: "" } : prev,
+                    );
                   }}
                   options={categoryOptions.map((category) => ({
                     value: String(category.id),
                     label: category.name,
                   }))}
-                  placeholder={categoryOptions.length ? "Choose a category" : "No categories yet"}
+                  placeholder={
+                    categoryOptions.length
+                      ? "Choose a category"
+                      : "No categories yet"
+                  }
                   variant="form"
                 />
               </div>
@@ -745,7 +754,11 @@ export default function ProductEditor({
               {/* Description */}
               <div className="sm:col-span-2">
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className={LABEL} htmlFor="product-description" style={{ marginBottom: 0 }}>
+                  <label
+                    className={LABEL}
+                    htmlFor="product-description"
+                    style={{ marginBottom: 0 }}
+                  >
                     Description
                   </label>
                   <button

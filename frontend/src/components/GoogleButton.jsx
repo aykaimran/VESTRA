@@ -2,14 +2,25 @@
  * The "Continue with Google" button and mark.
  * Disabled for now: there is no OAuth flow behind it yet.
  */
+import { useGoogleLogin } from "@react-oauth/google";
 
-export default function GoogleButton({ label = "Continue with Google" }) {
+export default function GoogleButton({ label = "Continue with Google", onSuccess, onError}) {
+  const login = useGoogleLogin({
+    onSuccess: (response) => {
+      onSuccess?.(response.code); //it gets code, scope(space separated list of permissions my app requested from user)
+    },
+    onError: (error) => {
+      console.error("Google login error:", error);
+      onError?.(error);
+    },
+    flow: "auth-code",  //tells to use oauth2.0 flow
+  });
+
   return (
     <button
       type="button"
-      disabled
-      aria-disabled="true"
-      className="flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-lg border border-white/15 bg-cream/5 px-4 py-3 text-sm font-medium text-cream opacity-60 transition-colors duration-200"
+      onClick={() => login()}
+      className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/15 bg-cream/5 px-4 py-3 text-sm font-medium text-cream transition-colors duration-200 hover:bg-white/10 hover:border-white/30 cursor-pointer"
     >
       <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
         <path

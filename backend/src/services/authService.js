@@ -127,9 +127,58 @@ const updateProfile = async (
   return user.toJSON();
 };
 
+
+const findOrCreateGoogleUser = async (googleUserData) => {
+  const { googleId, email, name, picture, emailVerified } = googleUserData;
+  let user = await User.findOne({ where: { googleId } });
+
+  if (user) {
+    const updates = {};
+    if (user.name !== name) updates.name = name;
+    if (user.email !== email) updates.email = email;
+    
+    if (Object.keys(updates).length > 0) {
+      await user.update(updates);
+    }
+    return user;
+  }
+  const existingUser = await User.findOne({ where: { email } });
+
+  if (existingUser) {
+    await existingUser.update({ googleId });
+    return existingUser;
+  }
+  user = await User.create({
+    name: name || email.split("@")[0],
+    email: email,
+    googleId: googleId,
+    password: null, 
+    role: config.roles.default || "customer",
+    isBlocked: false,
+    details: {
+      // googlePicture: picture || null,
+      provider: "google",
+    },
+  });
+
+  return user;
+};
+
+const validateUserStatus = (user) => {
+  if (user.isBlocked) {
+    throwError(403, "Your account has been blocked. Please contact support.");
+  }
+  return user;
+};
+
+
 export {
   signup,
   login,
   getProfile,
   updateProfile,
+  validateUserStatus,
+  findOrCreateGoogleUser
 };
+
+

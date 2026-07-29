@@ -50,6 +50,7 @@ const User = sequelize.define(
     googleId: {
       type: DataTypes.STRING(255),
       allowNull: true,
+      unique: true, 
     },
     role: {
       type: DataTypes.ENUM("customer", "admin"),
@@ -79,7 +80,6 @@ const User = sequelize.define(
 User.prototype.toJSON = function () {
   const values = { ...this.get() };
   delete values.password;
-  values.isActive = !values.isBlocked;
   
   if (values.createdAt) {
     values.createdAt = values.createdAt.toISOString();

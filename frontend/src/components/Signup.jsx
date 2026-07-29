@@ -8,9 +8,10 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
 import TextField from "./shared/TextField";
 import GoogleButton from "./GoogleButton";
-import { signup } from "../api/auth";
 import { toast } from "react-toastify";
 import { BRAND_NAME } from "../config";
+import { signup, googleAuth } from "../api/auth";
+import { useAuth } from "../context/AuthContext";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,6 +26,7 @@ export default function Signup() {
   });
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ loading: false, error: "" });
+  const { login: setAuthUser } = useAuth();
 
   const validate = ({ fullName, email, password, confirmPassword }) => {
     const next = {};
@@ -97,6 +99,27 @@ export default function Signup() {
     }
   };
 
+  const handleGoogleSuccess = async (code) => {
+    setStatus({ loading: true, error: "" });
+    try {
+      const data = await googleAuth({ code });
+      setAuthUser(data.user, data.token);
+      setStatus({ loading: false, error: "" });
+      navigate(data.user?.role === "admin" ? "/admin" : "/", {
+        replace: true,
+      });
+    } catch (err) {
+      setStatus({ loading: false, error: err.message });
+      toast.error(err.message || "Google sign-up failed");
+    }
+  };
+
+  const handleGoogleError = (error) => {
+    setStatus({ loading: false, error: "Google sign-up failed. Please try again." });
+    toast.error("Google sign-up failed");
+    console.error("Google signup error:", error);
+  };
+
   return (
     <AuthLayout
       title="Create your account"
@@ -166,7 +189,11 @@ export default function Signup() {
         <span className="h-px flex-1 bg-white/10" />
       </div>
 
-      <GoogleButton label="Sign up with Google" />
+     <GoogleButton 
+        label="Sign up with Google" 
+        onSuccess={handleGoogleSuccess}
+        onError={handleGoogleError}
+      />
 
       <p className="mt-8 text-center text-sm font-light text-mist">
         Already have an account?{" "}

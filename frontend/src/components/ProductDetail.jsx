@@ -244,6 +244,7 @@ export default function ProductDetail() {
                   <img
                     src={activeImage}
                     alt={product.name}
+                    crossOrigin="anonymous"
                     className="h-full w-full object-cover"
                   />
                 ) : (

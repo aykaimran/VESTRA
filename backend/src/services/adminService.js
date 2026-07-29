@@ -48,11 +48,10 @@ const addVariantImage = async (variantId, file) => {
   return {
     variantId,
     url: toAbsoluteImageUrl(imageUrl),
-    displayOrder: currentImages.length,
   };
 };
 
-const createProduct = async (body) => {
+const createProduct = async (body, files = []) => {
   const { name, categoryId, price, description, variants, details } = body;
 
   const [category] = await sequelize.query(
@@ -76,16 +75,37 @@ const createProduct = async (body) => {
     },
   );
 
-  for (const entry of variants) {
+  const filesByVariantIndex = {};
+  if (Array.isArray(files)) {
+    files.forEach((file) => {
+      const match = file.fieldname.match(/^images_(\d+)$/);
+      if (match) {
+        const idx = parseInt(match[1], 10); //base 10 conversion
+        if (!filesByVariantIndex[idx]) {
+          filesByVariantIndex[idx] = [];
+        }
+        filesByVariantIndex[idx].push(file);
+      }
+    });
+  }
+
+  for (let idx = 0; idx < variants.length; idx++) {
+    const entry = variants[idx];
+    const variantFiles = filesByVariantIndex[idx] || [];
+    const imagesArray = variantFiles.map((file) => ({
+      imageUrl: file.filename,
+    }));
+
     await sequelize.query(
-      `INSERT INTO ProductVariants (productId, size, colour, stockQuantity)
-       VALUES (:productId, :size, :colour, :stock)`,
+      `INSERT INTO ProductVariants (productId, size, colour, stockQuantity, images)
+       VALUES (:productId, :size, :colour, :stock, :images)`,
       {
         replacements: {
           productId,
           size: entry.size,
           colour: entry.colour,
           stock: entry.stock,
+          images: JSON.stringify(imagesArray),
         },
         type: QueryTypes.INSERT,
       },
@@ -93,10 +113,29 @@ const createProduct = async (body) => {
   }
 
   const rows = await sequelize.query(
-    `SELECT id, size, colour, stockQuantity AS stock
+    `SELECT id, size, colour, stockQuantity AS stock, images
      FROM ProductVariants WHERE productId = :productId ORDER BY id`,
     { replacements: { productId }, type: QueryTypes.SELECT },
   );
+
+  const parsedVariants = rows.map((row) => {
+    let imgs = [];
+    try {
+      imgs = typeof row.images === "string" ? JSON.parse(row.images) : (row.images ?? []);
+      imgs = Array.isArray(imgs) ? imgs : [];
+    } catch {
+      imgs = [];
+    }
+    return {
+      id: row.id,
+      size: row.size,
+      colour: row.colour,
+      stock: Number(row.stock),
+      images: imgs.map((img) => ({
+        url: toAbsoluteImageUrl(img.imageUrl),
+      })),
+    };
+  });
 
   return {
     id: productId,
@@ -106,8 +145,8 @@ const createProduct = async (body) => {
     price: Number(price),
     description: description || null,
     details: details ?? null,
-    stock: rows.reduce((total, row) => total + row.stock, 0),
-    variants: rows.map((row) => ({ ...row, images: [] })),
+    stock: rows.reduce((total, row) => total + Number(row.stock), 0),
+    variants: parsedVariants,
   };
 };
 
@@ -719,10 +758,9 @@ const updateProductVariant = async (id, body) => {
 
   return {
     ...updated,
-    images: parseImages(updated.images).map((img, idx) => ({
+    images: parseImages(updated.images).map((img) => ({
       id: null,
       url: toAbsoluteImageUrl(img?.imageUrl),
-      displayOrder: idx,
     })),
   };
 };

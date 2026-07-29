@@ -21,6 +21,9 @@ app.use(
   config.uploads.route,
   express.static(path.join(config.uploads.dir, "clothes"), {
     maxAge: "7d",
+    setHeaders: (res) => {
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
   }),
 );
 

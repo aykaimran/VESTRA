@@ -143,7 +143,7 @@ async function createTables(connection) {
         city          VARCHAR(100) NULL,
         state         VARCHAR(100) NULL,
         postalCode    VARCHAR(20) NULL,
-        googleId      VARCHAR(255) NULL,
+        googleId      VARCHAR(255) NULL UNIQUE,
         role          ENUM('customer', 'admin') DEFAULT 'customer' NOT NULL,
         isBlocked     TINYINT(1) DEFAULT 0 NOT NULL,
         details       JSON NULL,

@@ -30,6 +30,7 @@ function OrderLine({ item }) {
           <img
             src={item.image}
             alt={item.name}
+            crossOrigin="anonymous"
             className="h-full w-full object-cover transition-transform group-hover:scale-105"
           />
         ) : (

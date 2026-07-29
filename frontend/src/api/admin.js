@@ -9,7 +9,13 @@ export const fetchStockOverview = () =>
   api.get("/api/products").then((data) => data.products ?? []);
 
 export const createProduct = (product) =>
-  api.post("/api/admin/products", product).then((data) => data.product);
+  api
+    .post("/api/admin/products", product, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    })
+    .then((data) => data.product);
 
 export const updateProduct = (id, changes) =>
   api.put(`/api/admin/products/${id}`, changes).then((data) => data.product);
@@ -73,11 +79,10 @@ export const fetchUsers = () =>
 export const setUserBlocked = (id, isBlocked) =>
   api.patch(`/api/admin/users/${id}`, { isBlocked }).then((data) => data.user);
 
-export const uploadVariantImage = ({ variantId, displayOrder, file }) => {
+export const uploadVariantImage = ({ variantId, file }) => {
   const formData = new FormData();
   formData.append("image", file);
   formData.append("variantId", variantId);
-  formData.append("displayOrder", displayOrder);
   return api
     .post("/api/admin/images", formData, {
       headers: { "Content-Type": "multipart/form-data" }, //Divides the payload into multiple "parts" separated by boundary markers

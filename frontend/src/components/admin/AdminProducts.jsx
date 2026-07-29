@@ -141,6 +141,7 @@ function ProductRow({ product, onEdit, onDelete, highlighted }) {
             <img
               src={product.variants[0].images[0].url || product.variants[0].images[0]}
               alt=""
+              crossOrigin="anonymous"
               className="h-full w-full object-cover"
             />
           ) : (
@@ -261,41 +262,29 @@ export default function AdminProducts() {
   }, [highlighted]);
 
   const handleCreate = async (payload, variantFiles = []) => {
-    const created = await createProduct(payload);
+    const formData = new FormData();
+    formData.append("name", payload.name);
+    formData.append("price", payload.price);
+    formData.append("categoryId", payload.categoryId);
+    formData.append("description", payload.description || "");
+    if (payload.details) {
+      formData.append("details", JSON.stringify(payload.details));
+    }
+    formData.append("variants", JSON.stringify(payload.variants || []));
 
-    let failed = 0;
-    const variants = await Promise.all(
-      created.variants.map(async (variant, index) => {
-        const images = [];
-        for (const [order, file] of (variantFiles[index] ?? []).entries()) {
-          try {
-            images.push(
-              await uploadVariantImage({
-                variantId: variant.id,
-                displayOrder: order,
-                file,
-              }),
-            );
-          } catch {
-            failed += 1;
-          }
-        }
-        return { ...variant, images };
-      }),
-    );
+    variantFiles.forEach((files, idx) => {
+      if (Array.isArray(files)) {
+        files.forEach((file) => {
+          formData.append(`images_${idx}`, file);
+        });
+      }
+    });
+
+    const created = await createProduct(formData);
 
     const data = await fetchStockOverview();
     setProducts(data);
-
-    if (failed) {
-      toast.warning(
-        `${created.name} created, but ${failed} photo${
-          failed === 1 ? "" : "s"
-        } failed to upload.`,
-      );
-    } else {
-      toast.success(`${created.name} created.`);
-    }
+    toast.success(`${created.name} created.`);
   };
 
   const handleUpdate = async (id, payload, variantChanges) => {
@@ -305,11 +294,10 @@ export default function AdminProducts() {
     }));
 
     const updatedVariants = (variantChanges.updated || []).map((v) => {
-      const relativeImages = (v.images || []).map((img, idx) => ({
+      const relativeImages = (v.images || []).map((img) => ({
         imageUrl: img.url.startsWith("http")
           ? new URL(img.url).pathname
           : img.url,
-        displayOrder: idx,
       }));
       return {
         id: v.id,
@@ -338,11 +326,9 @@ export default function AdminProducts() {
       await Promise.all(
         variantChanges.updated.map(async (v) => {
           if (v.files?.length) {
-            const startIdx = v.images.length;
             for (let i = 0; i < v.files.length; i++) {
               await uploadVariantImage({
                 variantId: v.id,
-                displayOrder: startIdx + i,
                 file: v.files[i],
               });
             }
@@ -367,7 +353,6 @@ export default function AdminProducts() {
               for (let i = 0; i < v.files.length; i++) {
                 await uploadVariantImage({
                   variantId: matched.id,
-                  displayOrder: i,
                   file: v.files[i],
                 });
               }

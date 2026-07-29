@@ -31,7 +31,7 @@ export const addVariantImage = async (req, res) => {
 
 export const createProduct = async (req, res) => {
   try {
-    const product = await insertProduct(req.body);
+    const product = await insertProduct(req.body, req.files);
     res.status(201).json({
       message: "Product created",
       product,
