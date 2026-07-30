@@ -26,3 +26,15 @@ export function updateProfile(data) {
 
 export const googleAuth = (payload) =>
   api.post("/api/auth/google", payload, PUBLIC).then((data) => data);
+
+export function forgotPassword({ email }) {
+  return api.post("/api/auth/forgot-password", { email }, PUBLIC);
+}
+
+export function resetPassword({ email, secret, newPassword }) {
+  return api.post(
+    "/api/auth/reset-password",
+    { email, secret, newPassword },
+    PUBLIC,
+  );
+}

@@ -95,3 +95,16 @@ export const updateProfileSchema = Joi.object({
 .messages({
   'any.custom': 'Current password is required to change password'
 });
+
+export const forgotPasswordSchema = Joi.object({
+  email,
+});
+
+export const resetPasswordSchema = Joi.object({
+  email,
+  secret: Joi.string().required().messages({
+    "string.empty": "Reset secret is required",
+    "any.required": "Reset secret is required",
+  }),
+  newPassword: passwordRequired,
+});

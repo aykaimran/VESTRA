@@ -148,6 +148,9 @@ async function createTables(connection) {
         isBlocked     TINYINT(1) DEFAULT 0 NOT NULL,
         details       JSON NULL,
         lastOrderDate TIMESTAMP NULL,
+        resetSecret       VARCHAR(255) NULL,
+        resetSecretExpiry DATETIME NULL,
+        isSecretUsed      TINYINT(1) DEFAULT 0 NOT NULL,
         createdAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
         updatedAt     TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
         CONSTRAINT Email UNIQUE (email)

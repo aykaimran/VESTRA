@@ -30,7 +30,7 @@ const config = {
       : path.join(backendRoot, "uploads"),
     route: "/clothes",
     profileRoute: "/profile",
-    maxFileSize: Number(process.env.UPLOAD_MAX_BYTES) || 5,
+    maxFileSize: Number(process.env.UPLOAD_MAX_MB) || 5,
     allowedTypes: {
       "image/jpeg": ".jpeg",
       "image/png": ".png",
@@ -98,6 +98,14 @@ const config = {
 
   gemini: {
     apiKey: process.env.GEMINI_API_KEY,
+  },
+
+  email: {
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port: Number(process.env.SMTP_PORT) || 587,
+    user: process.env.SMTP_USER || "",
+    pass: process.env.SMTP_PASS || "",
+    from: process.env.SMTP_FROM || "VESTRA <no-reply@vestra.com>",
   },
 };
 

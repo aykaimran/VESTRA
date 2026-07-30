@@ -10,6 +10,8 @@ import {
   updateProfile as modifyProfile,
   GetOrCreateGoogleUser,
   validateUserStatus,
+  requestPasswordReset,
+  resetPassword as doResetPassword,
 } from "../services/authService.js";
 import { handleError, throwError } from "../services/errorService.js";
 import {
@@ -96,5 +98,24 @@ export const googleAuth = async (req, res) => {
     });
   } catch (error) {
     return handleError(res, error, "Google Auth");
+  }
+};
+
+export const forgotPassword = async (req, res) => {
+  try {
+    await requestPasswordReset(req.body.email);
+    res.json({ message: "A reset link has been sent." });
+  } catch (error) {
+    return handleError(res, error, "Forgot password");
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  try {
+    const { email, secret, newPassword } = req.body;
+    await doResetPassword(email, secret, newPassword);
+    res.json({ message: "Password updated successfully." });
+  } catch (error) {
+    return handleError(res, error, "Reset password");
   }
 };

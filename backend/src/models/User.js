@@ -51,7 +51,7 @@ const User = sequelize.define(
     googleId: {
       type: DataTypes.STRING(255),
       allowNull: true,
-      unique: true, 
+      unique: true,
     },
     role: {
       type: DataTypes.ENUM("customer", "admin"),
@@ -67,9 +67,28 @@ const User = sequelize.define(
       type: DataTypes.JSON,
       allowNull: true,
     },
+    /*
+    {
+      profileImage: imageFilename,
+      provider: "google",
+    }
+    */
     lastOrderDate: {
       type: DataTypes.DATE,
       allowNull: true,
+    },
+    resetSecret: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    resetSecretExpiry: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    isSecretUsed: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
   },
   {
@@ -82,6 +101,7 @@ User.prototype.toJSON = function () {
   const values = { ...this.get() };
   delete values.password;
   delete values.googleId;
+  delete values.resetSecret;
 
   if (values.createdAt) {
     values.createdAt = values.createdAt.toISOString();

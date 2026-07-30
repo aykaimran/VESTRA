@@ -21,11 +21,11 @@
                 products:
                   type: array
                   items:
-                    $ref: '#/components/schemas/AdminProduct'
+                    $ref: "#/components/schemas/AdminProduct"
       401:
         description: No or invalid token
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       500:
         description: Internal server error
 
@@ -51,7 +51,11 @@
             type: object
             required: [name, categoryId, price, variants]
             properties:
-              name: { type: string, example: Ivory Chanderi 2-Piece Unstitched Suit }
+              name:
+                {
+                  type: string,
+                  example: Ivory Chanderi 2-Piece Unstitched Suit,
+                }
               categoryId: { type: integer, minimum: 1, example: 1 }
               price: { type: number, example: 8500 }
               description: { type: string, nullable: true }
@@ -68,15 +72,13 @@
       201:
         description: The created product
       400:
-        $ref: '#/components/responses/ValidationError'
+        $ref: "#/components/responses/ValidationError"
       401:
         description: No or invalid token
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       500:
         description: Internal server error
-
-
 
 /api/admin/images:
   post:
@@ -88,7 +90,7 @@
       served from the identical `/clothes/...` URL as a seeded one.
 
 
-      JPEG, PNG, WebP and SVG only, 5 MB by default (UPLOAD_MAX_BYTES).
+      JPEG, PNG, WebP and SVG only, 5 MB by default (UPLOAD_MAX_MB).
     tags:
       - Admin
     security:
@@ -119,13 +121,13 @@
                   type: string
                   example: Image uploaded
                 image:
-                  $ref: '#/components/schemas/AdminImage'
+                  $ref: "#/components/schemas/AdminImage"
       400:
         description: No file, or an unsupported file type
       401:
         description: No or invalid token
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       404:
         description: No variant has that id
       409:
@@ -175,11 +177,11 @@
       201:
         description: The created variant
       400:
-        $ref: '#/components/responses/ValidationError'
+        $ref: "#/components/responses/ValidationError"
       401:
         description: No or invalid token
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       404:
         description: No product has that id
       409:
@@ -223,9 +225,9 @@
       200:
         description: The updated product
       400:
-        $ref: '#/components/responses/ValidationError'
+        $ref: "#/components/responses/ValidationError"
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       404:
         description: No product has that id
       500:
@@ -259,7 +261,7 @@
       200:
         description: Deleted
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       404:
         description: No product has that id
       409:
@@ -287,7 +289,7 @@
       200:
         description: The order book
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       500:
         description: Internal server error
 
@@ -334,11 +336,11 @@
       200:
         description: The dashboard figures
       400:
-        $ref: '#/components/responses/ValidationError'
+        $ref: "#/components/responses/ValidationError"
       401:
         description: No or invalid token
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       500:
         description: Internal server error
 
@@ -374,14 +376,23 @@
             properties:
               status:
                 type: string
-                enum: [pending, confirmed, processing, shipped, delivered, cancelled, refunded]
+                enum:
+                  [
+                    pending,
+                    confirmed,
+                    processing,
+                    shipped,
+                    delivered,
+                    cancelled,
+                    refunded,
+                  ]
     responses:
       200:
         description: The updated order
       400:
-        $ref: '#/components/responses/ValidationError'
+        $ref: "#/components/responses/ValidationError"
       403:
-        $ref: '#/components/responses/AdminOnly'
+        $ref: "#/components/responses/AdminOnly"
       404:
         description: No order has that id
       500:

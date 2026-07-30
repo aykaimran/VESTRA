@@ -12,6 +12,7 @@ import { User } from "../models/index.js";
 import config from "../config/config.js";
 import { throwError } from "./errorService.js";
 import { signToken } from "../config/jwt.js";
+import { sendMail } from "./emailService.js";
 
 const SALT_ROUNDS = 10;
 const BLOCKED_MESSAGE =
@@ -216,6 +217,45 @@ const validateUserStatus = (user) => {
   return user;
 };
 
+const requestPasswordReset = async (email) => {
+  const user = await User.findOne({ where: { email } });
+  if (!user) throwError(404, "No account found with that email address.");
+
+  const secret = crypto.randomBytes(32).toString("hex");
+  const expiry = new Date(Date.now() + 60 * 60 * 1000); //1 hour expiry
+
+  await user.update({
+    resetSecret: secret,
+    resetSecretExpiry: expiry,
+    isSecretUsed: false,
+  });
+
+  const resetLink = `${config.server.clientOrigin}/reset-password?secret=${secret}&email=${encodeURIComponent(email)}`;
+
+  const html = `
+    <p>Hello ${user.name},</p>
+    <p>Click the link below to reset your password. It expires in 1 hour.</p>
+    <p><a href="${resetLink}">${resetLink}</a></p>
+    <p>If you did not request this, ignore this email.</p>
+  `;
+
+  await sendMail(email, "Reset your VESTRA password", html);
+};
+
+const resetPassword = async (email, secret, newPassword) => {
+  const user = await User.findOne({ where: { email } });
+  if (!user || !user.resetSecret) throwError(400, "Invalid reset link.");
+
+  if (user.resetSecret !== secret) throwError(400, "Invalid reset link.");
+  if (user.isSecretUsed)
+    throwError(400, "This reset link has already been used.");
+  if (new Date() > new Date(user.resetSecretExpiry))
+    throwError(400, "Reset link has expired.");
+
+  const hashed = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await user.update({ password: hashed, isSecretUsed: true });
+};
+
 export {
   signup,
   login,
@@ -223,4 +263,6 @@ export {
   updateProfile,
   validateUserStatus,
   GetOrCreateGoogleUser,
+  requestPasswordReset,
+  resetPassword,
 };
