@@ -12,7 +12,7 @@ import { User } from "../models/index.js";
 import config from "../config/config.js";
 import { throwError } from "./errorService.js";
 import { signToken } from "../config/jwt.js";
-import { sendMail } from "./emailService.js";
+import { sendMail, sendPasswordResetEmail } from "./emailService.js";
 
 const SALT_ROUNDS = 10;
 const BLOCKED_MESSAGE =
@@ -48,7 +48,6 @@ const signup = async ({
   });
 
   const json = user.toJSON();
-  delete json.password;
   return json;
 };
 
@@ -132,7 +131,6 @@ const updateProfile = async (
   return user.toJSON();
 };
 
-//if existingFilename is provided, overwrite that file (same UUID, no new file created). otherwise generate a new UUID filename.
 const downloadProfileImage = async (url) => {
   if (!url) return null;
   try {
@@ -220,9 +218,9 @@ const validateUserStatus = (user) => {
 const requestPasswordReset = async (email) => {
   const user = await User.findOne({ where: { email } });
   if (!user) throwError(404, "No account found with that email address.");
-
+  const expiryMinutes = config.auth.resetPassword.expiryMinutes || 60;
   const secret = crypto.randomBytes(32).toString("hex");
-  const expiry = new Date(Date.now() + 60 * 60 * 1000); //1 hour expiry
+  const expiry = new Date(Date.now() + expiryMinutes * 60 * 1000);
 
   await user.update({
     resetSecret: secret,
@@ -230,16 +228,7 @@ const requestPasswordReset = async (email) => {
     isSecretUsed: false,
   });
 
-  const resetLink = `${config.server.clientOrigin}/reset-password?secret=${secret}&email=${encodeURIComponent(email)}`;
-
-  const html = `
-    <p>Hello ${user.name},</p>
-    <p>Click the link below to reset your password. It expires in 1 hour.</p>
-    <p><a href="${resetLink}">${resetLink}</a></p>
-    <p>If you did not request this, ignore this email.</p>
-  `;
-
-  await sendMail(email, "Reset your VESTRA password", html);
+  await sendPasswordResetEmail(email, user.name, secret);
 };
 
 const resetPassword = async (email, secret, newPassword) => {
@@ -255,6 +244,7 @@ const resetPassword = async (email, secret, newPassword) => {
   const hashed = await bcrypt.hash(newPassword, SALT_ROUNDS);
   await user.update({ password: hashed, isSecretUsed: true });
 };
+
 
 export {
   signup,

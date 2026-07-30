@@ -97,11 +97,15 @@ const User = sequelize.define(
   },
 );
 
-User.prototype.toJSON = function () {
+User.prototype.toJSON = function (requirePassword = false) {
   const values = { ...this.get() };
-  delete values.password;
+  if (!requirePassword) {
+    delete values.password;
+  }
   delete values.googleId;
   delete values.resetSecret;
+  delete values.resetSecretExpiry;
+  delete values.isSecretUsed;
 
   if (values.createdAt) {
     values.createdAt = values.createdAt.toISOString();

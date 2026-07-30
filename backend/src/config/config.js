@@ -77,6 +77,10 @@ const config = {
 
   auth: {
     saltRounds: Number(process.env.SALT_ROUNDS) || 10,
+    resetPassword: {
+      expiryMinutes: 60,
+      routePath: "/reset-password",
+    },
   },
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID,

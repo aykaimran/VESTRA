@@ -24,6 +24,7 @@ import AdminCategories from "./components/admin/AdminCategories";
 import AdminUsers from "./components/admin/AdminUsers";
 import Settings from "./components/Settings";
 import ResetPassword from "./components/ResetPassword";
+import ForgotPassword from "./components/ForgotPassword";
 
 function NotFoundFallback() {
   return (
@@ -54,6 +55,7 @@ function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<NotFoundFallback />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
       </Route>
 
       <Route path="/admin" element={<AdminRoute />}>

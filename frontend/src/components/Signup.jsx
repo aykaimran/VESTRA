@@ -125,7 +125,7 @@ export default function Signup() {
       title="Create your account"
       subtitle={`Join ${BRAND_NAME} and discover premium essentials`}
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <TextField
           id="fullName"
           label="Full Name"
@@ -181,7 +181,7 @@ export default function Signup() {
         </button>
       </form>
 
-      <div className="my-6 flex items-center gap-4">
+      <div className="my-3 flex items-center gap-4">
         <span className="h-px flex-1 bg-white/10" />
         <span className="text-xs font-light uppercase tracking-wider text-mist">
           or
@@ -195,7 +195,7 @@ export default function Signup() {
         onError={handleGoogleError}
       />
 
-      <p className="mt-8 text-center text-sm font-light text-mist">
+      <p className="mt-4 text-center text-sm font-light text-mist">
         Already have an account?{" "}
         <Link
           to="/login"
