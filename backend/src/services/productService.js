@@ -5,7 +5,13 @@
 
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
-import { Products, ProductVariants, Categories } from "../models/index.js";
+import {
+  Products,
+  ProductVariants,
+  Categories,
+  Reviews,
+  User,
+} from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import config from "../config/config.js";
 
@@ -178,10 +184,39 @@ const getProductById = async (id) => {
     return null;
   }
 
-  return toDetail(product);
+  const detail = toDetail(product);
+
+  try {
+    const reviews = await Reviews.findAll({
+      where: { productId: id, isDeleted: false },
+      include: [
+        {
+          model: User,
+          attributes: ["name"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+
+    detail.reviews = reviews.map((r) => {
+      const details = r.details || {};
+      const imgs = (details.images || []).map((img) => toAbsoluteImageUrl(img));
+      return {
+        id: r.id,
+        userName: r.User?.name || "Anonymous",
+        rating: r.rating,
+        title: details.title || "",
+        description: details.description || "",
+        images: imgs,
+        createdAt: r.createdAt,
+      };
+    });
+  } catch (error) {
+    console.error("Error fetching reviews for product details:", error);
+    detail.reviews = [];
+  }
+
+  return detail;
 };
 
-export {
-  getProducts,
-  getProductById,
-};
+export { getProducts, getProductById };

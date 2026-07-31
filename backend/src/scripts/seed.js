@@ -50,6 +50,7 @@ async function dropAllTables(connection) {
   try {
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
     const tables = [
+      "Reviews",
       "OrderItems",
       "Orders",
       "Discounts",
@@ -192,7 +193,28 @@ async function createTables(connection) {
         CONSTRAINT fk_orderitems_product FOREIGN KEY (productId) REFERENCES Products(id),
         CONSTRAINT fk_orderitems_variant FOREIGN KEY (productVariantId) REFERENCES ProductVariants(id) ON DELETE SET NULL
     );
+    CREATE TABLE IF NOT EXISTS Reviews
+(
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    orderId     INT NOT NULL,
+    userId      INT NOT NULL,
+    productId   INT NOT NULL,
+    variantId   INT NULL,
+    rating      TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    isDeleted   TINYINT(1) DEFAULT 0 NOT NULL,
+    details     JSON NOT NULL,
+    createdAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
+    updatedAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reviews_order FOREIGN KEY (orderId) REFERENCES Orders(id) ON DELETE CASCADE,
+    CONSTRAINT fk_reviews_user FOREIGN KEY (userId) REFERENCES Users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_reviews_product FOREIGN KEY (productId) REFERENCES Products(id) ON DELETE CASCADE,
+    CONSTRAINT fk_reviews_variant FOREIGN KEY (variantId) REFERENCES ProductVariants(id) ON DELETE SET NULL
+);
 
+CREATE INDEX idx_reviews_order ON Reviews(orderId);
+CREATE INDEX idx_reviews_user ON Reviews(userId);
+CREATE INDEX idx_reviews_product ON Reviews(productId);
+CREATE INDEX idx_reviews_created ON Reviews(createdAt);
     CREATE INDEX idx_discount_window ON Discounts (isActive, startAt, endAt);
     CREATE INDEX idx_orders_user ON Orders (userId);
     CREATE INDEX idx_variants_product ON ProductVariants (productId);
@@ -537,9 +559,9 @@ async function seedOrders(connection) {
 
   const discountUsage = {};
 
-  // Get all customers (including name and phone for the details JSON)
+  // Get all customers (including name, email and phone)
   const [users] = await connection.query(
-    "SELECT id, name, phone FROM Users WHERE role = 'customer'",
+    "SELECT id, name, email, phone FROM Users WHERE role = 'customer'",
   );
 
   // Get variants and products
@@ -550,6 +572,36 @@ async function seedOrders(connection) {
   const [discounts] = await connection.query(
     "SELECT id FROM Discounts WHERE isActive = 1 AND (startAt IS NULL OR startAt <= NOW()) AND (endAt IS NULL OR endAt >= NOW())",
   );
+
+  // Read reviews to align customer orders with reviews
+  const rawReviews = await fs.readFile(
+    path.join(__dirname, "../../data/reviews.json"),
+    "utf8"
+  );
+  const reviews = JSON.parse(rawReviews);
+
+  const reviewsByUser = {};
+  for (const r of reviews) {
+    if (!reviewsByUser[r.email]) {
+      reviewsByUser[r.email] = [];
+    }
+    reviewsByUser[r.email].push(r.productName);
+  }
+
+  const [dbProducts] = await connection.query("SELECT id, name FROM Products");
+  const productByName = {};
+  for (const p of dbProducts) {
+    productByName[p.name] = p.id;
+  }
+
+  const [allVariants] = await connection.query("SELECT id, productId FROM ProductVariants");
+  const variantsByProduct = {};
+  for (const v of allVariants) {
+    if (!variantsByProduct[v.productId]) {
+      variantsByProduct[v.productId] = [];
+    }
+    variantsByProduct[v.productId].push(v.id);
+  }
 
   // Create price map
   const productPriceMap = {};
@@ -603,9 +655,14 @@ async function seedOrders(connection) {
   for (const user of users) {
     const userId = user.id;
     const numOrders = Math.floor(Math.random() * 2) + 2; // 2-3 orders per user
+    const reviewedProducts = reviewsByUser[user.email] || [];
 
     for (let o = 0; o < numOrders; o++) {
-      const status = statuses[Math.floor(Math.random() * statuses.length)];
+      let status = statuses[Math.floor(Math.random() * statuses.length)];
+      if (o === 0 && reviewedProducts.length > 0) {
+        status = "delivered";
+      }
+
       const numItems = Math.floor(Math.random() * 3) + 1; // 1-3 items per order
       const location = cities[Math.floor(Math.random() * cities.length)];
       const address = addresses[Math.floor(Math.random() * addresses.length)];
@@ -614,8 +671,26 @@ async function seedOrders(connection) {
       let totalAmount = 0;
       const items = [];
 
-      for (let j = 0; j < numItems; j++) {
+      if (o === 0 && reviewedProducts.length > 0) {
+        for (const prodName of reviewedProducts) {
+          const prodId = productByName[prodName];
+          if (prodId) {
+            const vIds = variantsByProduct[prodId] || [];
+            const vId = vIds[0] || 1;
+            const qty = 1;
+            const price = productPriceMap[prodId] || 1000;
+            totalAmount += price * qty;
+            items.push([prodId, vId, qty, price]);
+          }
+        }
+      }
+
+      // Fill in remaining items randomly if needed
+      const remainingItemsCount = Math.max(0, numItems - items.length);
+      for (let j = 0; j < (items.length === 0 ? numItems : remainingItemsCount); j++) {
         const v = variants[Math.floor(Math.random() * variants.length)];
+        // Avoid duplicate product in the same order
+        if (items.some(item => item[0] === v.productId)) continue;
         const qty = Math.floor(Math.random() * 2) + 1;
         const price = productPriceMap[v.productId] || 1000;
         totalAmount += price * qty;
@@ -755,6 +830,126 @@ async function seedOrders(connection) {
     `   └─ ${discounts.length > 0 ? "Orders with discounts: ~" + Math.round(totalOrders * 0.45) : "No discounts available"}`,
   );
 }
+// Add this function to get product ID by name
+async function getProductIdByName(connection, productName) {
+  const [rows] = await connection.query(
+    "SELECT id FROM Products WHERE name LIKE ?",
+    [`%${productName}%`]
+  );
+  return rows[0]?.id || null;
+}
+
+// Add this function to get user ID by email
+async function getUserIdByEmail(connection, email) {
+  const [rows] = await connection.query(
+    "SELECT id FROM Users WHERE email = ?",
+    [email]
+  );
+  return rows[0]?.id || null;
+}
+async function seedReviews(connection) {
+  console.log("Seeding reviews...");
+
+  const rawData = await fs.readFile(
+    path.join(__dirname, "../../data/reviews.json"),
+    "utf8"
+  );
+  const reviews = JSON.parse(rawData);
+
+  const [orders] = await connection.query(
+    "SELECT id, userId FROM Orders WHERE status = 'delivered'"
+  );
+
+  const reviewRows = [];
+
+  for (const review of reviews) {
+    const productId = await getProductIdByName(connection, review.productName);
+    const userId = await getUserIdByEmail(connection, review.email);
+
+    if (!productId || !userId) {
+      console.log(
+        `Skipping: Product "${review.productName}" or user "${review.email}" not found`
+      );
+      continue;
+    }
+
+    const [orderRows] = await connection.query(
+      `SELECT o.id FROM Orders o
+       JOIN OrderItems oi ON oi.orderId = o.id
+       WHERE o.userId = ? AND oi.productId = ? AND o.status = 'delivered'
+       LIMIT 1`,
+      [userId, productId]
+    );
+    const orderId = orderRows[0]?.id || orders.find(o => o.userId === userId)?.id || orders[0]?.id || 1;
+
+    // Fetch images from the ProductVariants of this product
+    const [variants] = await connection.query(
+      "SELECT images FROM ProductVariants WHERE productId = ?",
+      [productId]
+    );
+
+    const imageUrls = [];
+    for (const v of variants) {
+      if (v.images) {
+        let parsed = [];
+        if (typeof v.images === "string") {
+          try {
+            parsed = JSON.parse(v.images);
+          } catch (e) {}
+        } else {
+          parsed = v.images;
+        }
+        if (Array.isArray(parsed)) {
+          for (const img of parsed) {
+            const url = img.imageUrl || img.url;
+            if (url) imageUrls.push(url);
+          }
+        }
+      }
+    }
+
+    const uniqueImages = [...new Set(imageUrls)];
+    const maxCount = Math.min(3, uniqueImages.length);
+    const count = Math.floor(Math.random() * (maxCount + 1));
+    const selectedImages = [];
+    if (count > 0 && uniqueImages.length > 0) {
+      const shuffled = [...uniqueImages].sort(() => 0.5 - Math.random());
+      selectedImages.push(...shuffled.slice(0, count));
+    }
+
+    const details = JSON.stringify({
+      title: review.title,
+      description: review.description,
+      images: selectedImages,
+    });
+
+    reviewRows.push([
+      orderId,
+      userId,
+      productId,
+      null, // variantId
+      review.rating,
+      0, // isDeleted
+      details,
+    ]);
+  }
+
+  if (reviewRows.length === 0) {
+    console.log("No reviews to seed.");
+    return;
+  }
+
+  // Bulk insert all reviews at once
+  const placeholders = reviewRows.map(() => "(?, ?, ?, ?, ?, ?, ?)").join(", ");
+  await connection.query(
+    `INSERT INTO Reviews (orderId, userId, productId, variantId, rating, isDeleted, details)
+     VALUES ${placeholders}`,
+    reviewRows.flat()
+  );
+
+  console.log(`${reviewRows.length} reviews seeded successfully!`);
+}
+
 async function seedDatabase() {
   try {
     // If the database doesn't exist, MySQL throws an error
@@ -775,6 +970,7 @@ async function seedDatabase() {
     await seedProductsAndVariants(connection);
     await seedDiscounts(connection);
     await seedOrders(connection);
+     await seedReviews(connection);
 
     console.log("Updating lastOrderDate on seeded users...");
     await connection.query(`

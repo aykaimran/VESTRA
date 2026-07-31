@@ -3,7 +3,7 @@
  * Variants drive the page: add to cart adds the selected variant, not the product.
  */
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   FiHeart,
@@ -19,6 +19,7 @@ import { useCart } from "../context/CartContext";
 import { toast } from "react-toastify";
 import { formatPrice } from "../utils/format";
 import { useScrollMemory } from "../utils/useScrollMemory";
+import ProductReviews from "./ProductReviews";
 
 const LOW_STOCK_THRESHOLD = 5;
 const defaultVariantId = (variants = []) =>
@@ -95,17 +96,6 @@ export default function ProductDetail() {
   const [imageIndex, setImageIndex] = useState(0);
 
   useScrollMemory(!status.loading);
-  useLayoutEffect(() => {
-    const { documentElement: html, body } = document;
-    const prevHtmlOverflow = html.style.overflow;
-    const prevBodyOverflow = body.style.overflow;
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    return () => {
-      html.style.overflow = prevHtmlOverflow;
-      body.style.overflow = prevBodyOverflow;
-    };
-  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -202,7 +192,7 @@ export default function ProductDetail() {
     setImageIndex(index);
   };
   return (
-    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 lg:pt-16 pb-4 sm:pb-6 overflow-x-hidden">
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 lg:pt-16 pb-12 sm:pb-16">
       <Link
         to="/"
         state={{ restoreScroll: true }}
@@ -330,7 +320,7 @@ export default function ProductDetail() {
               Array.isArray(product.details.tags) &&
               product.details.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {product.details.tags.map((label) => {
+                  {Array.from(new Set(product.details.tags)).map((label) => {
                     const Icon = getTagIcon(label);
                     return (
                       <span
@@ -345,41 +335,41 @@ export default function ProductDetail() {
                 </div>
               )}
 
-         {colours.length > 0 && (
-  <fieldset className="pt-4 border-t border-white/10">
-    <div className="flex items-baseline justify-between">
-      <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
-        Colour
-      </legend>
-      {selected?.colour ? (
-        <span className="text-[0.6rem] uppercase tracking-[0.2em] text-cream">
-          {selected.colour}
-        </span>
-      ) : null}
-    </div>
-    <div className="mt-1.5 flex flex-wrap gap-1.5">
-      {colours.map((colour) => (
-        <button
-          key={colour}
-          type="button"
-          onClick={() => selectColour(colour)}
-          aria-pressed={selected?.colour === colour}
-          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-light transition-colors ${
-            selected?.colour === colour
-              ? "border-cream text-cream"
-              : "border-white/15 text-sand hover:border-cream/60"
-          }`}
-        >
-          <span
-            className="h-3 w-3 rounded-full border border-white/20"
-            style={{ backgroundColor: swatchColour(colour) }}
-          />
-          {colour}
-        </button>
-      ))}
-    </div>
-  </fieldset>
-)}
+            {colours.length > 0 && (
+              <fieldset className="pt-4 border-t border-white/10">
+                <div className="flex items-baseline justify-between">
+                  <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
+                    Colour
+                  </legend>
+                  {selected?.colour ? (
+                    <span className="text-[0.6rem] uppercase tracking-[0.2em] text-cream">
+                      {selected.colour}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {colours.map((colour) => (
+                    <button
+                      key={colour}
+                      type="button"
+                      onClick={() => selectColour(colour)}
+                      aria-pressed={selected?.colour === colour}
+                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-light transition-colors ${
+                        selected?.colour === colour
+                          ? "border-cream text-cream"
+                          : "border-white/15 text-sand hover:border-cream/60"
+                      }`}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full border border-white/20"
+                        style={{ backgroundColor: swatchColour(colour) }}
+                      />
+                      {colour}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
 
             {sizes.length > 0 && (
               <fieldset>
@@ -501,6 +491,10 @@ export default function ProductDetail() {
             )}
           </div>
         </div>
+      )}
+
+      {!status.loading && !status.error && product && (
+        <ProductReviews productId={id} reviews={product.reviews} />
       )}
     </main>
   );

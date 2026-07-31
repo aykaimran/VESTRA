@@ -113,7 +113,13 @@ function HeadCell({ label, align = "left" }) {
   );
 }
 
-function ProductRow({ product, onEdit, onDelete, highlighted }) {
+function ProductRow({
+  product,
+  onEdit,
+  onDelete,
+  onPreviewImage,
+  highlighted,
+}) {
   return (
     <li
       id={`product-${product.id}`}
@@ -136,13 +142,23 @@ function ProductRow({ product, onEdit, onDelete, highlighted }) {
         aria-label={`Edit ${product.name}`}
         className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
       >
-        <div className="h-12 w-11 overflow-hidden rounded border border-white/10 bg-stone/60">
+        <div className="h-12 w-11 overflow-hidden rounded border border-white/10 bg-stone/60 flex-shrink-0">
           {product.variants?.[0]?.images?.[0] ? (
             <img
-              src={product.variants[0].images[0].url || product.variants[0].images[0]}
+              src={
+                product.variants[0].images[0].url ||
+                product.variants[0].images[0]
+              }
               alt=""
               crossOrigin="anonymous"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover cursor-zoom-in hover:opacity-80"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPreviewImage(
+                  product.variants[0].images[0].url ||
+                    product.variants[0].images[0],
+                );
+              }}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-[0.45rem] uppercase tracking-wider text-mist/50">
@@ -198,6 +214,7 @@ export default function AdminProducts() {
   const [editorTab, setEditorTab] = useState("details");
   const [deleting, setDeleting] = useState(null);
   const [deleteState, setDeleteState] = useState({ busy: false, error: "" });
+  const [previewImage, setPreviewImage] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [highlighted, setHighlighted] = useState(null);
   const focused = useRef(null);
@@ -516,7 +533,10 @@ export default function AdminProducts() {
                     onChange={setCategoryFilter}
                     options={[
                       { value: "all", label: "All categories" },
-                      ...categories.map((c) => ({ value: c.name, label: c.name })),
+                      ...categories.map((c) => ({
+                        value: c.name,
+                        label: c.name,
+                      })),
                     ]}
                     placeholder="All categories"
                     variant="filter"
@@ -585,6 +605,7 @@ export default function AdminProducts() {
                     key={product.id}
                     product={product}
                     highlighted={highlighted === product.id}
+                    onPreviewImage={setPreviewImage}
                     onEdit={() => {
                       setEditorTab("details");
                       setEditing(product.id);
@@ -622,6 +643,20 @@ export default function AdminProducts() {
           onConfirm={handleDelete}
           onDismiss={() => setDeleting(null)}
         />
+      )}
+
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+        >
+          <img
+            src={previewImage}
+            alt="Preview"
+            crossOrigin="anonymous"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
+          />
+        </div>
       )}
     </AdminLayout>
   );

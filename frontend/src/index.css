@@ -278,20 +278,69 @@ input[type="number"] {
     border-color: #e2e0da !important;
   }
 }
-/* Fix Chrome autofill blue/purple background */
+
+
+/* Fix select option colors - remove blue */
+select option {
+  color: #f5f0e8 !important;
+}
+
+select option:hover,
+select option:focus,
+select option:active,
+select option:checked {
+  color: #f5f0e8 !important;
+}
+
+/* For Firefox */
+select option:checked {
+  color: #f5f0e8 !important;
+}
+
+/* For Chrome/Edge when option is hovered */
+select option:hover {
+  color: #f5f0e8 !important;
+}
+
+
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px rgba(26, 26, 46, 0.8) inset !important;
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus,
+select:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px rgba(10, 10, 11, 0.9) inset !important;
   -webkit-text-fill-color: #f5f0e8 !important;
   caret-color: #f5f0e8 !important;
-  background-color: transparent !important;
+  background-color: rgba(10, 10, 11, 0.9) !important;
   background-clip: content-box !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
+/* Chrome 100+ specific fix */
 input:-webkit-autofill {
   -webkit-background-clip: text !important;
   background-clip: text !important;
+  background-color: rgba(10, 10, 11, 0.9) !important;
+}
+
+/* Firefox autofill fix */
+input:-moz-autofill,
+textarea:-moz-autofill {
+  background-color: rgba(10, 10, 11, 0.9) !important;
+  color: #f5f0e8 !important;
+  box-shadow: 0 0 0 1000px rgba(10, 10, 11, 0.9) inset !important;
+}
+
+/* Edge/Chromium autofill fix */
+input::-internal-autofill-selected,
+input:-internal-autofill-selected {
+  background-color: rgba(10, 10, 11, 0.9) !important;
+  color: #f5f0e8 !important;
 }

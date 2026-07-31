@@ -4,6 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 import { formatPrice } from "../../utils/format";
 import FilterDropdown from "./shared/FilterDropdown";
 import { generateDescription } from "../../api/admin";
@@ -188,6 +189,7 @@ function SizeSelect({ value, onChange, placeholder, ariaLabel }) {
 function VariantPhotosUnified({ images, files, onChange, label, required }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
   const totalPhotosCount = images.length + files.length;
   const full = totalPhotosCount >= MAX_PHOTOS;
 
@@ -247,7 +249,8 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
               src={preview.url}
               alt=""
               crossOrigin="anonymous"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover cursor-zoom-in hover:opacity-90"
+              onClick={() => setPreviewImage(preview.url)}
             />
             {index === 0 && (
               <span className="absolute inset-x-0 bottom-0 bg-amber-400/80 py-0.5 text-center text-[0.5rem] font-semibold uppercase tracking-[0.1em] text-ink">
@@ -310,9 +313,25 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
       <p className="mt-1.5 text-xs font-light text-mist/50 tabular-nums">
         {totalPhotosCount} of {MAX_PHOTOS} photos
         {required && totalPhotosCount === 0 && (
-          <span className="text-sand"> · at least one is required</span>
+          <p className="mt-1.5 text-xs font-light text-red-400">
+            Please attach at least one photo for the {label}
+          </p>
         )}
       </p>
+
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+        >
+          <img
+            src={previewImage}
+            alt="Preview"
+            crossOrigin="anonymous"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -325,6 +344,7 @@ export default function ProductEditor({
   onDismiss,
 }) {
   const isEdit = Boolean(product);
+  const navigate = useNavigate();
   const firstFieldRef = useRef(null);
 
   const [values, setValues] = useState({
@@ -693,6 +713,33 @@ export default function ProductEditor({
                 "Details, stock and at least one photo."
               )}
             </div>
+            {isEdit && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/admin/reviews?search=${encodeURIComponent(product.name)}&productId=${product.id}`,
+                  )
+                }
+                className="mt-2 flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-light text-cream transition-colors hover:border-white/20 hover:bg-white/10"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  className="h-3 w-3 text-sand"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.562.562 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"
+                  />
+                </svg>
+                Read Reviews
+              </button>
+            )}
           </div>
 
           <button

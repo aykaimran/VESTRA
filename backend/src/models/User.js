@@ -68,8 +68,9 @@ const User = sequelize.define(
       allowNull: true,
     },
     /*
+    details structure:
     {
-      profileImage: imageFilename,
+      profileImage: "imageFilename",
       provider: "google",
     }
     */

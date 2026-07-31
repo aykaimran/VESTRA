@@ -3,10 +3,11 @@
  * Selecting a row opens it read-only — blocking is the one change that can be
  * made from here.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { fetchUsers, setUserBlocked } from "../../api/admin";
 import { useQueryState } from "../../utils/useQueryState";
+import { useSearchParams } from "react-router-dom";
 import { formatCount, formatPlainPrice, formatPrice } from "../../utils/format";
 import AdminLayout from "../../layouts/AdminLayout";
 import StatCard from "./shared/StatCard";
@@ -39,26 +40,138 @@ function Pill({ tone, children, dot }) {
   );
 }
 
-function UserRow({ user, onOpen, onToggle, currentUserId }) {
+function RolePill({ role }) {
+  return (
+    <Pill
+      tone={
+        role === "admin"
+          ? "border-violet-400/30 bg-violet-400/10 text-violet-300"
+          : "border-blue-400/30 bg-blue-400/10 text-blue-300"
+      }
+    >
+      {role === "admin" ? "Admin" : "Customer"}
+    </Pill>
+  );
+}
+
+function StatusPill({ isBlocked }) {
+  return (
+    <Pill
+      dot
+      tone={
+        isBlocked
+          ? "border-red-400/40 bg-red-400/10 text-red-300"
+          : "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
+      }
+    >
+      {isBlocked ? "Blocked" : "Active"}
+    </Pill>
+  );
+}
+
+function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
   const isAdmin = user.role === "admin";
   const isSelf = user.id === currentUserId;
+  const lastOrderLabel =
+    isAdmin || !user.lastOrderDate
+      ? "—"
+      : new Date(user.lastOrderDate).toLocaleDateString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+
+  const openProps = {
+    role: "button",
+    tabIndex: 0,
+    onClick: onOpen,
+    onKeyDown: (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        onOpen();
+      }
+    },
+    "aria-label": `View ${user.name}`,
+  };
 
   return (
-    <li className="border-b border-white/5 last:border-b-0">
+    <li
+      id={`user-${user.id}`}
+      className={`scroll-mt-24 border-b border-white/5 last:border-b-0 transition-shadow duration-500 ${
+        highlighted
+          ? "rounded-lg ring-2 ring-inset ring-sky-300/70"
+          : "ring-0 ring-transparent"
+      }`}
+    >
+      {/* Mobile / tablet card (below lg) */}
       <div
-        role="button"
-        tabIndex={0}
-        onClick={onOpen}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onOpen();
-          }
-        }}
-        aria-label={`View ${user.name}`}
-        className="group flex cursor-pointer items-center gap-10 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
+        {...openProps}
+        className="flex cursor-pointer flex-col gap-2.5 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none lg:hidden"
       >
-        <div className="w-56 min-w-0 shrink-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p
+                className="truncate text-sm font-light text-cream"
+                title={user.name}
+              >
+                {user.name}
+              </p>
+              {isSelf && (
+                <span className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.08em] text-emerald-300">
+                  Self
+                </span>
+              )}
+            </div>
+            <p
+              className="mt-0.5 truncate text-xs font-light text-mist/50"
+              title={user.email}
+            >
+              {user.email}
+            </p>
+          </div>
+          <div className="shrink-0">
+            <RolePill role={user.role} />
+          </div>
+        </div>
+
+        {!isAdmin && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-light text-mist/60">
+            <span>
+              <span className="text-mist/40">Orders </span>
+              {formatCount(user.orderCount)}
+            </span>
+            <span>
+              <span className="text-mist/40">Spend </span>
+              {formatPlainPrice(user.totalSpend)}
+            </span>
+            <span>
+              <span className="text-mist/40">Last </span>
+              {lastOrderLabel}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between pt-0.5">
+          <StatusPill isBlocked={user.isBlocked} />
+          {isAdmin ? (
+            <span className="text-xs font-light text-mist/40">—</span>
+          ) : (
+            <Toggle
+              checked={user.isBlocked}
+              onChange={onToggle}
+              label={`${user.isBlocked ? "Unblock" : "Block"} ${user.name}`}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Desktop table row (lg and up) */}
+      <div
+        {...openProps}
+        className="group hidden cursor-pointer grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none lg:grid xl:gap-4"
+      >
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <p
               className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
@@ -67,7 +180,7 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
               {user.name}
             </p>
             {isSelf && (
-              <span className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.08em] text-emerald-300">
+              <span className="hidden shrink-0 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.08em] text-emerald-300 xl:inline-block">
                 Self
               </span>
             )}
@@ -79,52 +192,28 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
             {user.email}
           </p>
         </div>
-        <div className="flex w-32 shrink-0 justify-center">
-          <Pill
-            tone={
-              user.role === "admin"
-                ? "border-violet-400/30 bg-violet-400/10 text-violet-300"
-                : "border-blue-400/30 bg-blue-400/10 text-blue-300"
-            }
-          >
-            {user.role === "admin" ? "Admin" : "Customer"}
-          </Pill>
+
+        <div className="flex justify-center">
+          <RolePill role={user.role} />
         </div>
 
-        <p className="w-32 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+        <p className="text-center text-sm font-light tabular-nums text-cream">
           {isAdmin ? "—" : formatCount(user.orderCount)}
         </p>
 
-        <p className="w-45 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+        <p className="text-center text-sm font-light tabular-nums text-cream">
           {isAdmin ? "—" : formatPlainPrice(user.totalSpend)}
         </p>
 
-        <p className="w-45 shrink-0 text-center text-xs font-light tabular-nums text-cream">
-          {isAdmin || !user.lastOrderDate
-            ? "—"
-            : new Date(user.lastOrderDate).toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              })}
+        <p className="text-center text-xs font-light tabular-nums text-cream">
+          {lastOrderLabel}
         </p>
 
-        <div className="flex w-32 shrink-0 justify-center">
-          <Pill
-            dot
-            tone={
-              user.isBlocked
-                ? "border-red-400/40 bg-red-400/10 text-red-300"
-                : "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
-            }
-          >
-            {user.isBlocked ? "Blocked" : "Active"}
-          </Pill>
+        <div className="flex justify-center">
+          <StatusPill isBlocked={user.isBlocked} />
         </div>
 
-        <div className="flex-1" />
-
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center justify-end">
           {isAdmin ? (
             <span className="text-xs font-light text-mist/40">—</span>
           ) : (
@@ -145,8 +234,12 @@ export default function AdminUsers() {
   const [search, setSearch] = useQueryState("search");
   const [roleFilter, setRoleFilter] = useQueryState("role", "all");
   const [viewing, setViewing] = useState(null);
+  const [highlighted, setHighlighted] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focused = useRef(null);
   const { user: currentUser } = useAuth();
   const currentUserId = currentUser?.id;
+  const HIGHLIGHT_MS = 3000;
 
   useEffect(() => {
     let ignore = false;
@@ -166,6 +259,30 @@ export default function AdminUsers() {
       ignore = true;
     };
   }, []);
+
+  // Deep-link: ?user=ID — highlight the matching row (from Reviews page)
+  useEffect(() => {
+    const wanted = Number(searchParams.get("user"));
+    if (!wanted || focused.current === wanted) return;
+    if (!users.some((u) => u.id === wanted)) return;
+
+    focused.current = wanted;
+    setHighlighted(wanted);
+    setSearchParams({}, { replace: true });
+
+    const frame = requestAnimationFrame(() =>
+      document
+        .getElementById(`user-${wanted}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [users, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (highlighted === null) return;
+    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [highlighted]);
 
   const totals = useMemo(
     () => ({
@@ -275,7 +392,7 @@ export default function AdminUsers() {
             />
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-4">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             {/* Role Filter Dropdown - Left */}
             <div className="relative">
               <label className="sr-only" htmlFor="user-role-filter">
@@ -295,7 +412,7 @@ export default function AdminUsers() {
               />
             </div>
 
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative sm:max-w-sm sm:flex-1">
               <label className="sr-only" htmlFor="user-search">
                 Search users
               </label>
@@ -325,15 +442,14 @@ export default function AdminUsers() {
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div className="flex items-center gap-10 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-              <span className="w-56 shrink-0">User</span>
-              <span className="w-32 shrink-0 text-center">Role</span>
-              <span className="w-32 shrink-0 text-center">Orders</span>
-              <span className="w-45 shrink-0 text-center">Spend (rs)</span>
-              <span className="w-45 shrink-0 text-center">Last Order</span>
-              <span className="w-32 shrink-0 text-center">Status</span>
-              <span className="flex-1" />
-              <span className="shrink-0">Block</span>
+            <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60 lg:grid xl:gap-4">
+              <span>User</span>
+              <span className="text-center">Role</span>
+              <span className="text-center">Orders</span>
+              <span className="text-center">Spend (rs)</span>
+              <span className="text-center">Last Order</span>
+              <span className="text-center">Status</span>
+              <span className="text-right">Block</span>
             </div>
 
             {shown.length === 0 ? (
@@ -348,6 +464,7 @@ export default function AdminUsers() {
                   <UserRow
                     key={user.id}
                     user={user}
+                    highlighted={highlighted === user.id}
                     onOpen={() => setViewing(user.id)}
                     onToggle={(next) => handleToggle(user, next)}
                     currentUserId={currentUserId}

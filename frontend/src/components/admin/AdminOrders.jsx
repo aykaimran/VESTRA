@@ -3,7 +3,7 @@
  * with its status editable inline.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { fetchOrders } from "../../api/admin";
 import { formatPrice, formatDate, formatPlainPrice } from "../../utils/format";
 import { toast } from "react-toastify";
@@ -79,6 +79,7 @@ function OrderRow({
   onViewInvoice,
   onPreviewImage,
 }) {
+  const navigate = useNavigate();
   return (
     <li
       id={`order-${order.id}`}
@@ -253,6 +254,17 @@ function OrderRow({
                 className="rounded-lg border border-white/15 px-4 py-2 text-xs font-light text-cream transition-colors hover:border-cream/40 hover:bg-white/5"
               >
                 View invoice
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/admin/reviews?search=${encodeURIComponent(order.orderNo)}`,
+                  )
+                }
+                className="rounded-lg border border-white/15 px-4 py-2 text-xs font-light text-cream transition-colors hover:border-cream/40 hover:bg-white/5"
+              >
+                Read Reviews
               </button>
             </div>
           </div>

@@ -10,6 +10,7 @@ import {
   Products,
   ProductVariants,
   Discounts,
+  Reviews,
 } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import { throwError } from "./errorService.js";
@@ -46,7 +47,7 @@ const primaryImage = (variant) => {
   return toAbsoluteImageUrl(first?.imageUrl);
 };
 
-const toHistoryOrder = (row) => {
+const toHistoryOrder = (row, reviewedSet = new Set()) => {
   const order = row.toJSON();
 
   return {
@@ -73,6 +74,7 @@ const toHistoryOrder = (row) => {
       image: primaryImage(item.ProductVariant),
       quantity: item.quantity,
       price: Number(item.price),
+      isReviewed: reviewedSet.has(`${order.id}_${item.productId}`),
     })),
   };
 };
@@ -269,7 +271,15 @@ const getOrders = async (role, userId) => {
       };
     });
   } else {
-    return orders.map(toHistoryOrder);
+    const userReviews = await Reviews.findAll({
+      where: { userId },
+      attributes: ["productId", "orderId"],
+    });
+    const reviewedSet = new Set(
+      userReviews.map((r) => `${r.orderId}_${r.productId}`) 
+      //to check whether the user has made a review of that product and order or not.
+    );
+    return orders.map((o) => toHistoryOrder(o, reviewedSet));
   }
 };
 
@@ -281,7 +291,15 @@ const getOrderById = async (orderId, userId) => {
 
   if (!order) return null;
 
-  return toHistoryOrder(order);
+  const userReviews = await Reviews.findAll({
+    where: { userId },
+    attributes: ["productId", "orderId"],
+  });
+  const reviewedSet = new Set(
+    userReviews.map((r) => `${r.orderId}_${r.productId}`)
+  );
+
+  return toHistoryOrder(order, reviewedSet);
 };
 
 const cancelOrder = async (orderId, userId) => {

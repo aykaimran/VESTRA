@@ -22,6 +22,7 @@ import AdminOrders from "./components/admin/AdminOrders";
 import AdminDiscounts from "./components/admin/AdminDiscounts";
 import AdminCategories from "./components/admin/AdminCategories";
 import AdminUsers from "./components/admin/AdminUsers";
+import AdminReviews from "./components/admin/AdminReviews";
 import Settings from "./components/Settings";
 import ResetPassword from "./components/ResetPassword";
 import ForgotPassword from "./components/ForgotPassword";
@@ -65,6 +66,7 @@ function App() {
         <Route path="discounts" element={<AdminDiscounts />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="users" element={<AdminUsers />} />
+        <Route path="reviews" element={<AdminReviews />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
