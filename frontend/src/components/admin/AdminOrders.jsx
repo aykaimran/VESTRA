@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { fetchOrders } from "../../api/admin";
+import { fetchReviews } from "../../api/reviews";
 import { formatPrice, formatDate, formatPlainPrice } from "../../utils/format";
 import { toast } from "react-toastify";
 import { IN_PROGRESS, STATUS_STYLES } from "../OrderStatus";
@@ -78,8 +79,10 @@ function OrderRow({
   onToggle,
   onViewInvoice,
   onPreviewImage,
+  hasReview,
 }) {
   const navigate = useNavigate();
+  
   return (
     <li
       id={`order-${order.id}`}
@@ -184,7 +187,7 @@ function OrderRow({
                       alt=""
                       crossOrigin="anonymous"
                       onClick={() => onPreviewImage(item.image)}
-                      className="h-12 w-10 shrink-0 rounded object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                      className="h-12 w-10 shrink-0 rounded object-cover cursor-zoom-in hover:opacity-80 transition-opacity"
                     />
                   ) : (
                     <div className="h-12 w-10 shrink-0 rounded bg-white/5" />
@@ -255,17 +258,23 @@ function OrderRow({
               >
                 View invoice
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    `/admin/reviews?search=${encodeURIComponent(order.orderNo)}`,
-                  )
-                }
-                className="rounded-lg border border-white/15 px-4 py-2 text-xs font-light text-cream transition-colors hover:border-cream/40 hover:bg-white/5"
-              >
-                Read Reviews
-              </button>
+              {hasReview ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/admin/reviews?search=${encodeURIComponent(order.orderNo)}`,
+                    )
+                  }
+                  className="rounded-lg border border-white/15 px-4 py-2 text-xs font-light text-cream transition-colors hover:border-cream/40 hover:bg-white/5"
+                >
+                  Read Review
+                </button>
+              ) : (
+                <span className="inline-flex items-center text-xs font-light text-mist/40 py-2">
+                  No reviews exist
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -276,6 +285,7 @@ function OrderRow({
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
   const [tab, setTab] = useQueryState("tab", "all");
   const [search, setSearch] = useQueryState("search", "");
@@ -300,10 +310,27 @@ export default function AdminOrders() {
         setStatus({ loading: false, error: err.message });
       });
 
+    fetchReviews()
+      .then((data) => {
+        if (ignore) return;
+        setReviews(data);
+      })
+      .catch((err) => {
+        console.error("Failed to load reviews:", err);
+      });
+
     return () => {
       ignore = true;
     };
   }, []);
+
+  const reviewsMap = useMemo(() => {
+    const set = new Set();
+    reviews.forEach((r) => {
+      if (r.orderId) set.add(Number(r.orderId));
+    });
+    return set;
+  }, [reviews]);
 
   useEffect(() => {
     const customer = searchParams.get("customer");
@@ -393,6 +420,18 @@ export default function AdminOrders() {
           o.customerEmail.toLowerCase().includes(needle)),
     );
   }, [orders, active, search]);
+
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === "Escape" && previewImage) {
+        setPreviewImage(null);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [previewImage]);
 
   return (
     <AdminLayout title="Orders" subtitle="Every order placed, newest first.">
@@ -528,6 +567,7 @@ export default function AdminOrders() {
                   <OrderRow
                     key={order.id}
                     order={order}
+                    hasReview={reviewsMap.has(order.id)}
                     expanded={expanded.has(order.id)}
                     highlighted={highlighted === order.id}
                     onToggle={() => toggle(order.id)}

@@ -78,12 +78,11 @@ export default function AccountMenu({ user, onLogout }) {
           initial
         )}
       </button>
-
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-56 animate-in fade-in zoom-in-95 duration-150 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-ink/50"
-        >
+{open && (
+  <div
+    role="menu"
+    className="absolute right-0 top-full z-50 mt-2 w-72 animate-in fade-in zoom-in-95 duration-150 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-ink/50"
+  >
           <div className="border-b border-white/10 px-4 py-3 flex items-center gap-3">
             {profileImage ? (
               <img

@@ -255,18 +255,6 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
       createdAt: new Date().toISOString(),
     };
 
-    try {
-      const stored = localStorage.getItem("local_reviews");
-      let reviewsList = [];
-      if (stored) {
-        reviewsList = JSON.parse(stored);
-      }
-      reviewsList.unshift(newReview);
-      localStorage.setItem("local_reviews", JSON.stringify(reviewsList));
-    } catch (err) {
-      console.error(err);
-    }
-
     onSubmit?.(newReview);
 
     setSubmitting(false);
@@ -305,12 +293,12 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
         aria-modal="true"
         aria-labelledby="review-form-title"
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-lg rounded-2xl border border-white/10 bg-gradient-to-b from-stone to-ink shadow-2xl shadow-ink/60 flex flex-col max-h-[90vh] ${
+        className={`w-full max-w-4xl rounded-2xl border border-white/10 bg-gradient-to-b from-stone to-ink shadow-2xl shadow-ink/60 flex flex-col max-h-[90vh] ${
           isClosing ? "drawer-out" : "drawer-in"
         }`}
       >
         {/* Header */}
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-6 py-5">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-8 py-5">
           <div>
             <h2
               id="review-form-title"
@@ -343,7 +331,7 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
 
         <form
           onSubmit={handleSubmit}
-          className="min-h-0 flex-1 overflow-y-auto px-6 py-6 space-y-5"
+          className="min-h-0 flex-1 overflow-y-auto px-8 py-6 space-y-5"
           noValidate
         >
           {/* Product selector */}
@@ -398,8 +386,6 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
 
             {hasProducts && (
               <div className="mt-2 space-y-2">
-              
-                {/* If all products are reviewed */}
                 {allReviewed && (
                   <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
                     <svg
@@ -415,13 +401,14 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
                         d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                       />
                     </svg>
-                    <span>You have reviewed all products in this order! 🎉</span>
+                    <span>You have reviewed all products in this order!</span>
                   </div>
                 )}
 
                 {!allReviewed && hasReviewedProducts && (
                   <div className="text-xs text-mist/50">
-                    {products.filter(p => p.isReviewed).length} of {products.length} products reviewed
+                    {products.filter((p) => p.isReviewed).length} of{" "}
+                    {products.length} products reviewed
                   </div>
                 )}
               </div>
@@ -435,176 +422,185 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
           {/* Form fields - hidden only when selected product is reviewed */}
           {isSelectedReviewed ? (
             <div className="rounded-lg border border-white/10 bg-white/[0.02] p-6 text-center">
-              <p className="text-sm text-mist/70">This product has already been reviewed.</p>
+              <p className="text-sm text-mist/70">
+                This product has already been reviewed.
+              </p>
               <p className="text-xs text-mist/50 mt-1">
                 Select a different product from the dropdown above.
               </p>
             </div>
           ) : (
-            <>
-              {/* Star rating */}
-              <div>
-                <span className={LABEL}>
-                  Rating <span className="text-red-400">*</span>
-                </span>
-                <StarRatingInput
-                  value={rating}
-                  onChange={(v) => {
-                    setRating(v);
-                    setErrors((prev) => ({ ...prev, rating: "" }));
-                  }}
-                />
-                {errors.rating && (
-                  <p className="mt-1 text-xs text-red-400">{errors.rating}</p>
-                )}
-              </div>
-
-              {/* Title with character counter */}
-              <div>
-                <div className="flex items-center justify-between">
-                  <label className={LABEL} htmlFor="review-title">
-                    Title{" "}
-                    <span className="text-mist/40 normal-case tracking-normal">
-                      (optional)
-                    </span>
-                  </label>
-                  <CharCounter current={title.length} max={MAX_TITLE_LENGTH} />
-                </div>
-                <input
-                  id="review-title"
-                  type="text"
-                  value={title}
-                  onChange={(e) => {
-                    const val = e.target.value.slice(0, MAX_TITLE_LENGTH);
-                    setTitle(val);
-                    if (errors.title) {
-                      setErrors((prev) => ({ ...prev, title: "" }));
-                    }
-                  }}
-                  placeholder="Summarise your experience…"
-                  maxLength={MAX_TITLE_LENGTH}
-                  className={INPUT}
-                />
-                {errors.title && (
-                  <p className="mt-1 text-xs text-red-400">{errors.title}</p>
-                )}
-              </div>
-
-              {/* Description with character counter */}
-              <div>
-                <div className="flex items-center justify-between">
-                  <label className={LABEL} htmlFor="review-description">
-                    Description{" "}
-                    <span className="text-mist/40 normal-case tracking-normal">
-                      (optional)
-                    </span>
-                  </label>
-                  <CharCounter
-                    current={description.length}
-                    max={MAX_DESCRIPTION_LENGTH}
-                  />
-                </div>
-                <textarea
-                  id="review-description"
-                  value={description}
-                  onChange={(e) => {
-                    const val = e.target.value.slice(0, MAX_DESCRIPTION_LENGTH);
-                    setDescription(val);
-                    if (errors.description) {
-                      setErrors((prev) => ({ ...prev, description: "" }));
-                    }
-                  }}
-                  placeholder="Tell others what you thought about the product…"
-                  rows={4}
-                  maxLength={MAX_DESCRIPTION_LENGTH}
-                  className={`${INPUT} resize-none`}
-                />
-                {errors.description && (
-                  <p className="mt-1 text-xs text-red-400">{errors.description}</p>
-                )}
-              </div>
-
-              {/* Images */}
-              <div>
-                <span className={LABEL}>
-                  Photos{" "}
-                  <span className="text-mist/40 normal-case tracking-normal">
-                    (optional · max {MAX_IMAGES})
+            <div className="grid gap-6 md:grid-cols-2">
+              {/* Left Column: Star Rating, Title & Images */}
+              <div className="flex flex-col space-y-5">
+                {/* Star rating */}
+                <div>
+                  <span className={LABEL}>
+                    Rating <span className="text-red-400">*</span>
                   </span>
-                </span>
-
-                <div className="flex flex-wrap gap-3 mt-1">
-                  {images.map((img, idx) => (
-                    <div key={idx} className="relative">
-                      <div className="h-20 w-20 overflow-hidden rounded-lg border border-white/15 bg-stone/60">
-                        <img
-                          src={img.preview}
-                          alt={`Preview ${idx + 1}`}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeImage(idx)}
-                        aria-label={`Remove image ${idx + 1}`}
-                        className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-ink text-mist transition-colors hover:bg-red-500/20 hover:text-red-400"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          className="h-3 w-3"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path strokeLinecap="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                  ))}
-
-                  {images.length < MAX_IMAGES && (
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/20 bg-white/[0.02] text-mist/50 transition-colors hover:border-white/35 hover:bg-white/[0.04] hover:text-mist"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        className="h-5 w-5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={1.5}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M12 4.5v15m7.5-7.5h-15"
-                        />
-                      </svg>
-                      <span className="text-[0.6rem] uppercase tracking-wider">
-                        Add
-                      </span>
-                    </button>
+                  <div className="flex h-[42px] items-center">
+                    <StarRatingInput
+                      value={rating}
+                      onChange={(v) => {
+                        setRating(v);
+                        setErrors((prev) => ({ ...prev, rating: "" }));
+                      }}
+                    />
+                  </div>
+                  {errors.rating && (
+                    <p className="mt-1 text-xs text-red-400">{errors.rating}</p>
                   )}
                 </div>
 
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  onChange={handleImageChange}
-                />
+                {/* Title with character counter */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className={LABEL} htmlFor="review-title">
+                      Title{" "}
+                      <span className="text-mist/40 normal-case tracking-normal">
+                        (optional)
+                      </span>
+                    </label>
+                    <CharCounter current={title.length} max={MAX_TITLE_LENGTH} />
+                  </div>
+                  <input
+                    id="review-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => {
+                      const val = e.target.value.slice(0, MAX_TITLE_LENGTH);
+                      setTitle(val);
+                      if (errors.title) {
+                        setErrors((prev) => ({ ...prev, title: "" }));
+                      }
+                    }}
+                    placeholder="Summarise your experience…"
+                    maxLength={MAX_TITLE_LENGTH}
+                    className={INPUT}
+                  />
+                  {errors.title && (
+                    <p className="mt-1 text-xs text-red-400">{errors.title}</p>
+                  )}
+                </div>
+
+                {/* Images - Now under Title */}
+                <div>
+                  <span className={LABEL}>
+                    Photos{" "}
+                    <span className="text-mist/40 normal-case tracking-normal">
+                      (optional · max {MAX_IMAGES})
+                    </span>
+                  </span>
+
+                  <div className="flex flex-wrap gap-3 mt-1">
+                    {images.map((img, idx) => (
+                      <div key={idx} className="relative">
+                        <div className="h-16 w-16 overflow-hidden rounded-lg border border-white/15 bg-stone/60">
+                          <img
+                            src={img.preview}
+                            alt={`Preview ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeImage(idx)}
+                          aria-label={`Remove image ${idx + 1}`}
+                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/15 bg-ink text-mist transition-colors hover:bg-red-500/20 hover:text-red-400"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            className="h-3 w-3"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                          >
+                            <path strokeLinecap="round" d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+
+                    {images.length < MAX_IMAGES && (
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex h-16 w-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/20 bg-white/[0.02] text-mist/50 transition-colors hover:border-white/35 hover:bg-white/[0.04] hover:text-mist"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          className="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={1.5}
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M12 4.5v15m7.5-7.5h-15"
+                          />
+                        </svg>
+                        <span className="text-[0.55rem] uppercase tracking-wider">
+                          Add
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    onChange={handleImageChange}
+                  />
+                </div>
               </div>
-            </>
+
+              {/* Right Column: Description - Full Height */}
+              <div className="flex flex-col">
+                <div className="flex flex-1 flex-col">
+                  <div className="flex items-center justify-between">
+                    <label className={LABEL} htmlFor="review-description">
+                      Description{" "}
+                      <span className="text-mist/40 normal-case tracking-normal">
+                        (optional)
+                      </span>
+                    </label>
+                    <CharCounter
+                      current={description.length}
+                      max={MAX_DESCRIPTION_LENGTH}
+                    />
+                  </div>
+                  <textarea
+                    id="review-description"
+                    value={description}
+                    onChange={(e) => {
+                      const val = e.target.value.slice(0, MAX_DESCRIPTION_LENGTH);
+                      setDescription(val);
+                      if (errors.description) {
+                        setErrors((prev) => ({ ...prev, description: "" }));
+                      }
+                    }}
+                    placeholder="Tell others what you thought about the product…"
+                    rows={6}
+                    maxLength={MAX_DESCRIPTION_LENGTH}
+                    className={`${INPUT} resize-none flex-1 min-h-[180px]`}
+                  />
+                  {errors.description && (
+                    <p className="mt-1 text-xs text-red-400">{errors.description}</p>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
         </form>
 
         {/* Footer */}
-        <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-white/10 bg-ink/40 px-6 py-4">
+        <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-white/10 bg-ink/40 px-8 py-4">
           <button
             type="button"
             onClick={handleClose}

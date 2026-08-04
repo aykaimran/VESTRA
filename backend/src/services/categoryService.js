@@ -15,9 +15,11 @@ const CATEGORY_SELECT = `
     c.isVisible AS isVisible,
     c.createdAt,
     c.updatedAt,
-    COUNT(p.id) AS productCount
+    COUNT(DISTINCT p.id) AS productCount,
+    COALESCE(AVG(r.rating), 0) AS avgRating
   FROM Categories c
   LEFT JOIN Products p ON p.categoryId = c.id
+  LEFT JOIN Reviews r ON r.productId = p.id AND r.isDeleted = 0
 `;
 
 const LIST_SQL = `${CATEGORY_SELECT} GROUP BY c.id ORDER BY c.name ASC`;
@@ -27,6 +29,7 @@ const shape = (row) => ({
   ...row,
   isVisible: Boolean(row.isVisible),
   productCount: Number(row.productCount),
+  avgRating: Number(row.avgRating || 0),
 });
 
 const isDuplicateName = (error) =>

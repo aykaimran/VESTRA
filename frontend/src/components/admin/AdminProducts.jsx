@@ -23,6 +23,7 @@ import StatCard from "./shared/StatCard";
 import { useQueryState } from "../../utils/useQueryState";
 import { useSearchParams } from "react-router-dom";
 import FilterDropdown from "./shared/FilterDropdown";
+import { fetchReviews } from "../../api/reviews";
 
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
@@ -206,6 +207,7 @@ function ProductRow({
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search", "");
   const [level, setLevel] = useQueryState("level", "all");
@@ -233,10 +235,28 @@ export default function AdminProducts() {
         setStatus({ loading: false, error: err.message });
       });
 
+    fetchReviews()
+      .then((data) => {
+        if (ignore) return;
+        setReviews(data);
+      })
+      .catch((err) => console.error("Failed to load reviews:", err));
+
     return () => {
       ignore = true;
     };
   }, []);
+
+  const reviewsByProduct = useMemo(() => {
+    const map = new Map();
+    reviews.forEach((r) => {
+      if (r.productId) {
+        const id = Number(r.productId);
+        map.set(id, (map.get(id) || 0) + 1);
+      }
+    });
+    return map;
+  }, [reviews]);
 
   useEffect(() => {
     let ignore = false;
@@ -425,7 +445,17 @@ export default function AdminProducts() {
     editing && editing !== "new"
       ? products.find((p) => p.id === editing)
       : null;
-
+useEffect(() => {
+  const handleEscape = (e) => {
+    if (e.key === "Escape" && previewImage) {
+      setPreviewImage(null);
+    }
+  };
+  window.addEventListener("keydown", handleEscape);
+  return () => {
+    window.removeEventListener("keydown", handleEscape);
+  };
+}, [previewImage]);
   return (
     <AdminLayout
       title="Products"
@@ -626,6 +656,7 @@ export default function AdminProducts() {
         <ProductEditor
           key={editing}
           product={editingProduct}
+          hasReviews={editingProduct ? (reviewsByProduct.get(editingProduct.id) > 0) : false}
           categories={categories}
           onCreate={handleCreate}
           onUpdate={handleUpdate}

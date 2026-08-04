@@ -21,9 +21,12 @@ import { formatPrice } from "../utils/format";
 import { useScrollMemory } from "../utils/useScrollMemory";
 import ProductReviews from "./ProductReviews";
 
+
 const LOW_STOCK_THRESHOLD = 5;
 const defaultVariantId = (variants = []) =>
   (variants.find((variant) => variant.stock > 0) ?? variants[0])?.id ?? null;
+
+
 
 const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
@@ -70,6 +73,80 @@ const getTagIcon = (label = "") => {
     if (clean.includes(key)) return icon;
   }
   return FaTshirt;
+};
+function StarFill({ rating, size = "sm" }) {
+  const cls = size === "sm" ? "h-3.5 w-3.5" : "h-5 w-5";
+  const fullStars = Math.floor(rating);
+  const hasHalfStar = rating % 1 >= 0.5;
+
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => {
+        // Full star
+        if (star <= fullStars) {
+          return (
+            <svg
+              key={star}
+              aria-hidden="true"
+              className={`${cls} shrink-0 text-amber-400`}
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+          );
+        }
+        
+        // Half star
+        if (hasHalfStar && star === fullStars + 1) {
+          return (
+            <div key={star} className="relative">
+              <svg
+                aria-hidden="true"
+                className={`${cls} shrink-0 text-white/15`}
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <div
+                className="absolute inset-0 overflow-hidden"
+                style={{ width: "50%" }}
+              >
+                <svg
+                  aria-hidden="true"
+                  className={`${cls} shrink-0 text-amber-400`}
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              </div>
+            </div>
+          );
+        }
+        
+        // Empty star
+        return (
+          <svg
+            key={star}
+            aria-hidden="true"
+            className={`${cls} shrink-0 text-white/15`}
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+        );
+      })}
+    </div>
+  );
+}
+
+const calculateAverageRating = (reviews) => {
+  if (!reviews || reviews.length === 0) return 0;
+  const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
+  return sum / reviews.length;
 };
 
 function PageSkeleton() {
@@ -294,21 +371,20 @@ export default function ProductDetail() {
 
           {/* Product Details */}
           <div className="flex flex-col space-y-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/30 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand">
-                <FiScissors className="h-3 w-3" />
-                {product.category || "Uncategorized"}
-              </span>
-              <h1 className="mt-1.5 font-sans text-xl sm:text-2xl font-extralight leading-tight tracking-tight text-cream">
-                {product.name}
-              </h1>
-              <p className="mt-1 text-base sm:text-lg font-light tracking-wide text-sand">
-                {formatPrice(product.price ?? 0)}{" "}
-                <span className="text-xs font-light text-mist/70">
-                  incl. all taxes
-                </span>
-              </p>
-            </div>
+<div className="flex items-center justify-between flex-wrap gap-2">
+  <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/30 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand">
+    <FiScissors className="h-3 w-3" />
+    {product.category || "Uncategorized"}
+  </span>
+  {product.reviews && product.reviews.length > 0 && (
+    <div className="flex items-center gap-1.5">
+      <StarFill rating={calculateAverageRating(product.reviews)} size="sm" />
+      <span className="text-xs font-light text-mist/60">
+        {product.reviews.length} {product.reviews.length === 1 ? "review" : "reviews"}
+      </span>
+    </div>
+  )}
+</div>
 
             {product.description && (
               <p className="text-xs sm:text-sm font-light leading-relaxed text-mist max-w-sm">

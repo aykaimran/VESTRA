@@ -18,9 +18,8 @@ const Icon = {
     "M3.75 6.75l8.25-4.5 8.25 4.5m-16.5 0v10.5l8.25 4.5 8.25-4.5V6.75m-16.5 0l8.25 4.5m0 0l8.25-4.5m-8.25 4.5v9",
   orders:
     "M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12A1.125 1.125 0 0119.75 21.75H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z",
-  discount:
-    "M9 8.25H7.5a2.25 2.25 0 00-2.25 2.25v9a2.25 2.25 0 002.25 2.25h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25H15m0-3v-3m0 3h-3m3 0h3M12 12l-3.5 3.5m0 0L12 19m-3.5-3.5H15",
-
+discount:
+  "M15 8.25H9m6 3H9m3 6-3-3h1.5a3 3 0 1 0 0-6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   category:
     "M9.75 3.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM3.75 12.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM15.75 15.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v4.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-4.5z",
   reviews:
@@ -87,7 +86,7 @@ function Label({ text, expanded }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-stone px-2.5 py-1.5 text-xs font-light text-cream opacity-0 shadow-lg shadow-ink/50 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+      className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-stone px-2.5 py-1.5 text-xs font-light text-cream opacity-0 shadow-lg shadow-ink/50 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {text}
     </span>
@@ -187,9 +186,7 @@ export default function AdminLayout({
 }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [expanded, setExpanded] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === "expanded",
-  );
+  const [expanded, setExpanded] = useState(true);
 
   const toggle = () => {
     setExpanded((open) => {
