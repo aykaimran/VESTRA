@@ -241,29 +241,31 @@ export default function OrderInvoice({ order, onClose }) {
           </button>
 
           <a
-            href={pdf.url ?? undefined}
-            download={`${no}.pdf`}
-            aria-disabled={!pdf.url}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl bg-sand px-5 py-2 text-sm font-light text-ink transition-colors hover:bg-cream ${
-              pdf.url ? "" : "pointer-events-none opacity-40"
-            }`}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.5}
-              className="h-4 w-4"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-              />
-            </svg>
-            {pdf.loading ? "Preparing…" : "Download PDF"}
-          </a>
+  href={pdf.url ?? undefined}
+  download={`${no}.pdf`}
+  aria-disabled={!pdf.url}
+  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-light transition-colors ${
+    pdf.url 
+      ? "bg-cream text-stone hover:bg-sand cursor-pointer" 
+      : "bg-white/10 text-mist/40 pointer-events-none cursor-not-allowed"
+  }`}
+>
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.5}
+    className="h-4 w-4"
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
+    />
+  </svg>
+  {pdf.loading ? "Preparing…" : "Download PDF"}
+</a>
         </footer>
       </div>
     </div>

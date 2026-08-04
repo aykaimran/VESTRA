@@ -94,3 +94,13 @@ export const generateDescription = (data) =>
   api
     .post("/api/admin/products/generate-description", data)
     .then((res) => res.description);
+
+
+export const importProducts = (formData) =>
+  api
+    .post("/api/admin/products/bulk-import", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    })
+    .then((data) => data);

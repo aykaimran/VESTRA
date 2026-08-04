@@ -46,6 +46,13 @@ const Products = sequelize.define(
       type: DataTypes.JSON,
       allowNull: true,
     },
+
+    /*
+    details structure:
+    {
+      "tags": ["New Arrival", "Formal Fit"]
+    }
+    */
   },
   {
     tableName: "Products",

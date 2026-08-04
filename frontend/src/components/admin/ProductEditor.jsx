@@ -322,7 +322,7 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+          className="fixed inset-0 z-[9999]  flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
         >
           <img
             src={previewImage}
@@ -729,8 +729,8 @@ export default function ProductEditor({
                 "Details, stock and at least one photo."
               )}
             </div>
-            {isEdit &&
-              (hasReviews ? (
+            {isEdit && (
+              hasReviews ? (
                 <button
                   type="button"
                   onClick={() =>
@@ -760,7 +760,8 @@ export default function ProductEditor({
                 <span className="mt-2 inline-flex items-center text-xs font-light text-mist/40 py-1">
                   No reviews exist
                 </span>
-              ))}
+              )
+            )}
           </div>
 
           <button
@@ -796,30 +797,19 @@ export default function ProductEditor({
                   ref={firstFieldRef}
                   value={values.code}
                   onChange={(e) => {
-                    const val = e.target.value
-                      .toUpperCase()
-                      .replace(/[^A-Z0-9]/g, "")
-                      .slice(0, 20);
+                    const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
                     setValues((prev) => ({ ...prev, code: val }));
-                    setStatus((prev) =>
-                      prev.error ? { ...prev, error: "" } : prev,
-                    );
+                    setStatus((prev) => (prev.error ? { ...prev, error: "" } : prev));
                   }}
                   placeholder="e.g. SLK001"
                   maxLength={20}
                   className={`${FIELD} font-mono tracking-widest uppercase`}
                   required
                   disabled={isEdit}
-                  title={
-                    isEdit
-                      ? "Product code cannot be changed after creation"
-                      : ""
-                  }
+                  title={isEdit ? "Product code cannot be changed after creation" : ""}
                 />
                 {isEdit && (
-                  <p className="mt-1 text-[0.6rem] text-mist/40">
-                    Code cannot be changed after creation.
-                  </p>
+                  <p className="mt-1 text-[0.6rem] text-mist/40">Code cannot be changed after creation.</p>
                 )}
               </div>
 

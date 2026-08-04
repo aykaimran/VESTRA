@@ -22,15 +22,15 @@ import ConfirmDialog from "./shared/ConfirmDialog";
 import StatCard from "./shared/StatCard";
 import CopyButton from "./shared/CopyButton";
 import { useQueryState } from "../../utils/useQueryState";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import FilterDropdown from "./shared/FilterDropdown";
 import { fetchReviews } from "../../api/reviews";
+import AdminImportProducts from "./AdminImportProducts";
 
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
 const GRID =
-  "grid grid-cols-[3.5rem_6rem_minmax(0,2.5fr)_7rem_minmax(0,1fr)_5rem_4rem_7rem] items-center gap-3";
-
+  "grid grid-cols-[3.5rem_minmax(0,2.5fr)_6rem_7rem_minmax(0,1fr)_5rem_4rem_7rem] items-center gap-3";
 const stockLevel = (stock) =>
   stock === 0 ? "out" : stock <= LOW_STOCK ? "low" : "ok";
 const STAT_ICON = {
@@ -51,7 +51,7 @@ const CATEGORY_TONES = [
   "border-violet-400/30 bg-violet-400/10 text-violet-300",
   "border-amber-400/30 bg-amber-400/10 text-amber-300",
   "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
-  "border-rose-400/30 bg-rose-400/10 text-rose-300",
+  "border-indigo-400/30 bg-indigo-400/10 text-indigo-300",
   "border-teal-400/30 bg-teal-400/10 text-teal-300",
 ];
 
@@ -97,9 +97,10 @@ function StockBadge({ stock }) {
     </span>
   );
 }
-
 const HEAD_CELL =
-  "flex items-center gap-1 text-[0.6rem] uppercase leading-none tracking-[0.15em] h-full";
+  "flex items-center gap-1 text-[0.6rem] uppercase leading-none tracking-[0.15em] h-full py-2";
+
+
 const HEAD_ALIGN = {
   left: "justify-start",
   right: "justify-end",
@@ -169,26 +170,7 @@ function ProductRow({
           )}
         </div>
 
-        {/* Code column */}
-        <div
-          className="flex items-center gap-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span
-            className="font-mono text-xs text-sand/80 truncate"
-            title={product.code}
-          >
-            {product.code ?? "—"}
-          </span>
-          {product.code && (
-            <CopyButton
-              text={product.code}
-              toastMessage={`Code ${product.code} copied!`}
-              ariaLabel="Copy product code"
-              className="p-0.5"
-            />
-          )}
-        </div>
+
 
         <div className="min-w-0">
           <p
@@ -206,7 +188,26 @@ function ProductRow({
             </p>
           )}
         </div>
-
+        {/* Code column */}
+        <div
+          className="flex items-center justify-center gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span
+            className="font-mono text-xs text-sand/80 truncate"
+            title={product.code}
+          >
+            {product.code ?? "—"}
+          </span>
+          {product.code && (
+            <CopyButton
+              text={product.code}
+              toastMessage={`Code ${product.code} copied!`}
+              ariaLabel="Copy product code"
+              className="p-0.5"
+            />
+          )}
+        </div>
         <div className="min-w-0 flex justify-center">
           <CategoryPill category={product.category} />
         </div>
@@ -222,19 +223,10 @@ function ProductRow({
         {/* Rating count */}
         <div className="flex items-center justify-center gap-1">
           {reviewCount > 0 ? (
-            <>
-              <svg
-                aria-hidden="true"
-                className="h-3 w-3 text-amber-400 shrink-0"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
+
               <span className="text-xs font-light tabular-nums text-cream">
                 {reviewCount}
               </span>
-            </>
           ) : (
             <span className="text-xs text-mist/30">—</span>
           )}
@@ -264,6 +256,7 @@ export default function AdminProducts() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [highlighted, setHighlighted] = useState(null);
   const focused = useRef(null);
+  const navigate = useNavigate(); 
 
   useEffect(() => {
     let ignore = false;
@@ -503,22 +496,37 @@ export default function AdminProducts() {
     };
   }, [previewImage]);
   return (
-    <AdminLayout
-      title="Products"
-      subtitle="Add, edit and restock the catalogue."
-      action={
-        <button
-          type="button"
-          onClick={() => {
-            setEditorTab("details");
-            setEditing("new");
-          }}
-          className="rounded-xl bg-cream px-5 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand"
-        >
-          + New product
-        </button>
-      }
-    >
+
+<AdminLayout
+  title="Products"
+  subtitle="Add, edit and restock the catalogue."
+  action={
+    <div className="flex gap-3">
+      <button
+        type="button"
+        onClick={() => navigate('/admin/products/import')}
+        className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-medium tracking-wide text-mist transition-all hover:border-cream/40 hover:text-cream"
+      >
+        <span className="flex items-center gap-2">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Import Products
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setEditorTab("details");
+          setEditing("new");
+        }}
+        className="rounded-xl bg-cream px-5 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand"
+      >
+        + New product
+      </button>
+    </div>
+  }
+>
       {status.loading && (
         <div className="mt-6 space-y-2">
           {[0, 1, 2, 3, 4].map((row) => (
@@ -653,11 +661,11 @@ export default function AdminProducts() {
 
           <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
             <div
-              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 pt-4 pb-1 items-center`}
+              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 pt-2 pb-1`}
             >
               <span />
-              <HeadCell label="Code" />
               <HeadCell label="Product" />
+              <HeadCell label="Code" align="center"/>
               <HeadCell label="Category" align="center" />
               <HeadCell label="Price (Rs)" align="center" />
               <HeadCell label="Variants" align="center" />
@@ -729,7 +737,7 @@ export default function AdminProducts() {
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+          className="fixed inset-0 z-[9999]  flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
         >
           <img
             src={previewImage}

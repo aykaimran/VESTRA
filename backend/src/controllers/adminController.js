@@ -16,6 +16,7 @@ import {
 } from "../services/adminService.js";
 import { handleError } from "../services/errorService.js";
 import { generateProductDescription } from "../services/aiService.js";
+import { processBulkImport } from "../services/bulkImportService.js";
 
 export const addVariantImage = async (req, res) => {
   try {
@@ -130,3 +131,16 @@ export const generateDescription = async (req, res) => {
     return handleError(res, error, "Generate description");
   }
 };
+
+export const bulkImportProducts = async (req, res) => {
+  try {
+    const csvFile = req.files?.csv?.[0];
+    const zipFile = req.files?.zip?.[0];
+
+    const result = await processBulkImport({ csvFile, zipFile });
+    res.status(200).json(result);
+  } catch (error) {
+    return handleError(res, error, "Bulk import products");
+  }
+};
+

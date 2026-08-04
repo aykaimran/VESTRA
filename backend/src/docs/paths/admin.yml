@@ -397,3 +397,63 @@
         description: No order has that id
       500:
         description: Internal server error
+
+/api/admin/products/bulk-import:
+  post:
+    summary: Bulk import products and variants via CSV and ZIP files
+    description: >
+      Accepts a CSV metadata file and a ZIP archive containing images.
+      Validates each row for duplicate codes and size/colour variant combos,
+      saves valid images with UUID filenames, and performs bulk DB insertion.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [csv, zip]
+            properties:
+              csv:
+                type: string
+                format: binary
+                description: The CSV file containing product & variant data
+              zip:
+                type: string
+                format: binary
+                description: The ZIP file containing image files
+    responses:
+      200:
+        description: Bulk import processing report with valid/invalid details and report CSV
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message: { type: string }
+                summary:
+                  type: object
+                  properties:
+                    totalRows: { type: integer }
+                    successCount: { type: integer }
+                    failedCount: { type: integer }
+                    warningCount: { type: integer }
+                valid:
+                  type: array
+                  items:
+                    type: object
+                invalid:
+                  type: array
+                  items:
+                    type: object
+                reportCsv: { type: string }
+      400:
+        $ref: "#/components/responses/ValidationError"
+      403:
+        $ref: "#/components/responses/AdminOnly"
+      500:
+        description: Internal server error
+

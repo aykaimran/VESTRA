@@ -204,7 +204,7 @@ function ReviewRow({
           ›
         </span>
 
-        {/* Product name + code */}
+        {/* Product name  */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p
@@ -213,20 +213,7 @@ function ReviewRow({
             >
               {review.productName}
             </p>
-            {review.productCode && (
-              <span className="shrink-0 font-mono text-[0.55rem] text-sand/60 border border-sand/20 rounded px-1.5 py-0.5">
-                {review.productCode}
-              </span>
-            )}
           </div>
-          {review.title && (
-            <p
-              className="truncate text-xs font-light text-mist/50"
-              title={review.title}
-            >
-              {review.title}
-            </p>
-          )}
         </div>
 
         {/* Star rating */}
@@ -364,18 +351,9 @@ function ReviewRow({
                   <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
                     <dt className="text-mist/60 shrink-0">Rating</dt>
                     <dd className="text-cream tabular-nums">
-                      {review.rating}.0 / 5
+                      {review.rating} / 5
                     </dd>
                   </div>
-
-                  {review.productCode && (
-                    <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
-                      <dt className="text-mist/60 shrink-0">Code</dt>
-                      <dd className="font-mono text-xs text-sand/80">
-                        {review.productCode}
-                      </dd>
-                    </div>
-                  )}
 
                   <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
                     <dt className="text-mist/60 shrink-0">Product</dt>
@@ -383,7 +361,7 @@ function ReviewRow({
                       <button
                         type="button"
                         onClick={handleProductClick}
-                        className="text-sand hover:text-amber-300 transition-colors text-right"
+                        className="text-sand hover:text-amber-300 transition-all text-right px-3 py-1 rounded-lg bg-white/5 border border-white/15 hover:bg-white/10 hover:border-amber-400/30 cursor-pointer"
                       >
                         Open →
                       </button>
@@ -396,7 +374,7 @@ function ReviewRow({
                       <button
                         type="button"
                         onClick={handleUserClick}
-                        className="text-sand hover:text-amber-300 transition-colors text-right"
+                        className="text-sand hover:text-amber-300 transition-all text-right px-3 py-1 rounded-lg bg-white/5 border border-white/15 hover:bg-white/10 hover:border-amber-400/30 cursor-pointer"
                       >
                         Open →
                       </button>
@@ -409,7 +387,7 @@ function ReviewRow({
                       <button
                         type="button"
                         onClick={handleOrderClick}
-                        className="font-mono text-sand hover:text-amber-300 transition-colors text-right"
+                        className="text-sand hover:text-amber-300 transition-all text-right px-3 py-1 rounded-lg bg-white/5 border border-white/15 hover:bg-white/10 hover:border-amber-400/30 cursor-pointer"
                       >
                         {review.orderNo} →
                       </button>
@@ -793,7 +771,7 @@ export default function AdminReviews() {
           onConfirm={handleConfirmDelete}
           onDismiss={handleDismissConfirm}
         />
-      )}
+      )}5
     </AdminLayout>
   );
 }

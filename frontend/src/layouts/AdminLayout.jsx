@@ -3,7 +3,7 @@
  * background, heading, and content on the right. Users and Support are listed
  * but not built yet, so they render disabled.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useAuth } from "../context/AuthContext";
@@ -187,16 +187,37 @@ export default function AdminLayout({
 }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(() => {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    
+    if (stored) {
+      return stored === "expanded";
+    }
+    
+    return true;
+  });
+
+  useEffect(() => {
+    const loginSession = sessionStorage.getItem('adminLoginSession');
+    const currentSession = user?.id ? `user_${user.id}` : null;
+    
+    if (currentSession && loginSession !== currentSession) {
+      sessionStorage.setItem('adminLoginSession', currentSession);
+      localStorage.setItem(STORAGE_KEY, "expanded");
+      setExpanded(true);
+    }
+  }, [user]);
 
   const toggle = () => {
     setExpanded((open) => {
-      localStorage.setItem(STORAGE_KEY, open ? "collapsed" : "expanded");
-      return !open;
+      const newState = !open;
+      localStorage.setItem(STORAGE_KEY, newState ? "expanded" : "collapsed");
+      return newState;
     });
   };
 
   const handleLogout = () => {
+    sessionStorage.removeItem('adminLoginSession');
     logout();
     navigate("/");
   };

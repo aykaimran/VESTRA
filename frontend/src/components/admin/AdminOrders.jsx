@@ -199,7 +199,7 @@ function OrderRow({
                         {item.name}
                       </p>
                       {item.productCode && (
-                        <span className="shrink-0 font-mono text-[0.6rem] text-sand/60 border border-sand/20 rounded px-1 py-0.5">
+                        <span className="shrink-0 font-mono text-[0.6rem] text-sand/60 border border-sand/20 rounded px-1 py-0.5 text-center">
                           {item.productCode}
                         </span>
                       )}

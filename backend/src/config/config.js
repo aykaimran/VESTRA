@@ -31,7 +31,7 @@ const config = {
     route: "/clothes",
     profileRoute: "/profile",
     
-    maxFileSize: Number(process.env.UPLOAD_MAX_MB) || 5,
+    maxFileSize: Number(process.env.UPLOAD_MAX_MB) || 50,
     allowedTypes: {
       "image/jpeg": ".jpeg",
       "image/png": ".png",
