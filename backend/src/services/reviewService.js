@@ -14,7 +14,6 @@ const createReview = async ({
   description,
   images,
 }) => {
-  
   const details = {
     title: title || "",
     description: description || "",
@@ -37,7 +36,7 @@ const getAllReviews = async () => {
     where: { isDeleted: false },
     include: [
       { model: User, attributes: ["name", "email"] },
-      { model: Products, attributes: ["name"] },
+      { model: Products, attributes: ["name", "code"] },
       { model: Orders, attributes: ["orderNo"] },
     ],
     order: [["id", "DESC"]],
@@ -53,6 +52,7 @@ const getAllReviews = async () => {
       id: review.id,
       productId: review.productId,
       productName: review.Product?.name || "Product",
+      productCode: review.Product?.code ?? null,
       orderId: review.orderId,
       orderNo: review.Order?.orderNo || "Order",
       userId: review.userId,
@@ -77,8 +77,4 @@ const deleteReview = async (id) => {
   return true;
 };
 
-export {
-  createReview,
-  getAllReviews,
-  deleteReview,
-};
+export { createReview, getAllReviews, deleteReview };

@@ -25,6 +25,52 @@ const STAT_ICON = {
     "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636",
 };
 
+function timeAgo(dateString) {
+  if (!dateString) return null;
+
+  const now = new Date();
+  const past = new Date(dateString);
+  const diffMs = now - past;
+  const diffSec = Math.floor(diffMs / 1000);
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHour = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHour / 24);
+  const diffWeek = Math.floor(diffDay / 7);
+  const diffMonth = Math.floor(diffDay / 30);
+  const diffYear = Math.floor(diffDay / 365);
+
+  if (diffSec < 60) {
+    return diffSec <= 1 ? "just now" : `${diffSec} seconds ago`;
+  }
+  if (diffMin < 60) {
+    return diffMin === 1 ? "1 minute ago" : `${diffMin} minutes ago`;
+  }
+  if (diffHour < 24) {
+    return diffHour === 1 ? "1 hour ago" : `${diffHour} hours ago`;
+  }
+  if (diffDay < 7) {
+    return diffDay === 1 ? "yesterday" : `${diffDay} days ago`;
+  }
+  if (diffWeek < 4) {
+    return diffWeek === 1 ? "1 week ago" : `${diffWeek} weeks ago`;
+  }
+  if (diffMonth < 12) {
+    return diffMonth === 1 ? "1 month ago" : `${diffMonth} months ago`;
+  }
+  return diffYear === 1 ? "1 year ago" : `${diffYear} years ago`;
+}
+
+function formatFullDate(dateString) {
+  if (!dateString) return "—";
+  return new Date(dateString).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function Pill({ tone, children, dot }) {
   return (
     <span
@@ -73,14 +119,11 @@ function StatusPill({ isBlocked }) {
 function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
   const isAdmin = user.role === "admin";
   const isSelf = user.id === currentUserId;
-  const lastOrderLabel =
-    isAdmin || !user.lastOrderDate
-      ? "—"
-      : new Date(user.lastOrderDate).toLocaleDateString(undefined, {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-        });
+  const lastOrderDisplay =
+    isAdmin || !user.lastOrderDate ? "—" : timeAgo(user.lastOrderDate);
+
+  const lastOrderFull =
+    isAdmin || !user.lastOrderDate ? "—" : formatFullDate(user.lastOrderDate);
 
   const openProps = {
     role: "button",
@@ -148,7 +191,7 @@ function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
             </span>
             <span>
               <span className="text-mist/40">Last </span>
-              {lastOrderLabel}
+              {lastOrderDisplay}
             </span>
           </div>
         )}
@@ -170,7 +213,7 @@ function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
       {/* Desktop table row (lg and up) */}
       <div
         {...openProps}
-        className="group hidden cursor-pointer grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none lg:grid xl:gap-4"
+        className="group hidden cursor-pointer grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_140px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none lg:grid xl:gap-4"
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -206,15 +249,19 @@ function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
           {isAdmin ? "—" : formatPlainPrice(user.totalSpend)}
         </p>
 
-        <p className="text-center text-xs font-light tabular-nums text-cream">
-          {lastOrderLabel}
-        </p>
+        <span
+          className="text-center text-xs font-light tabular-nums text-cream"
+          title={lastOrderFull}
+        >
+          {lastOrderDisplay}
+        </span>
 
         <div className="flex justify-center">
           <StatusPill isBlocked={user.isBlocked} />
         </div>
 
-        <div className="flex shrink-0 items-center justify-end">
+        {/* Fix: Make this column align consistently */}
+        <div className="flex items-center justify-center">
           {isAdmin ? (
             <span className="text-xs font-light text-mist/40">—</span>
           ) : (
@@ -462,14 +509,15 @@ export default function AdminUsers() {
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60 lg:grid xl:gap-4">
+            <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_140px] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60 lg:grid xl:gap-4">
+              {" "}
               <span>User</span>
               <span className="text-center">Role</span>
               <span className="text-center">Orders</span>
               <span className="text-center">Spend (rs)</span>
               <span className="text-center">Last Order</span>
               <span className="text-center">Status</span>
-              <span className="text-right">Block</span>
+              <span className="text-center">Block</span>
             </div>
 
             {shown.length === 0 ? (
@@ -500,7 +548,9 @@ export default function AdminUsers() {
         <UserDetails
           key={viewingUser.id}
           user={viewingUser}
-          hasReviews={viewingUser ? (reviewsByUser.get(viewingUser.id) > 0) : false}
+          hasReviews={
+            viewingUser ? reviewsByUser.get(viewingUser.id) > 0 : false
+          }
           onToggleBlock={(next) => handleToggle(viewingUser, next)}
           onDismiss={() => setViewing(null)}
         />

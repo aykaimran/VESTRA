@@ -27,7 +27,7 @@ const HISTORY_INCLUDE = [
     model: OrderItems,
     attributes: ["id", "productId", "quantity", "price"],
     include: [
-      { model: Products, attributes: ["id", "name"] },
+      { model: Products, attributes: ["id", "name", "code"] },
       {
         model: ProductVariants,
         attributes: ["id", "size", "colour", "images"],
@@ -261,6 +261,7 @@ const getOrders = async (role, userId) => {
         items: (o.OrderItems ?? []).map((item) => ({
           id: item.id,
           productId: item.productId,
+          productCode: item.Product?.code ?? null,
           name: item.Product?.name ?? "(product removed)",
           size: item.ProductVariant?.size ?? null,
           colour: item.ProductVariant?.colour ?? null,
@@ -276,7 +277,7 @@ const getOrders = async (role, userId) => {
       attributes: ["productId", "orderId"],
     });
     const reviewedSet = new Set(
-      userReviews.map((r) => `${r.orderId}_${r.productId}`) 
+      userReviews.map((r) => `${r.orderId}_${r.productId}`),
       //to check whether the user has made a review of that product and order or not.
     );
     return orders.map((o) => toHistoryOrder(o, reviewedSet));
@@ -296,7 +297,7 @@ const getOrderById = async (orderId, userId) => {
     attributes: ["productId", "orderId"],
   });
   const reviewedSet = new Set(
-    userReviews.map((r) => `${r.orderId}_${r.productId}`)
+    userReviews.map((r) => `${r.orderId}_${r.productId}`),
   );
 
   return toHistoryOrder(order, reviewedSet);
@@ -341,10 +342,4 @@ const cancelOrder = async (orderId, userId) => {
   };
 };
 
-export {
-  getLastOrder,
-  createOrder,
-  getOrders,
-  getOrderById,
-  cancelOrder,
-};
+export { getLastOrder, createOrder, getOrders, getOrderById, cancelOrder };

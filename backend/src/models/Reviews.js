@@ -25,10 +25,6 @@ const Review = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: false,
     },
-    variantId: {
-      type: DataTypes.INTEGER,
-      allowNull: true,
-    },
     rating: {
       type: DataTypes.TINYINT,
       allowNull: false,
@@ -61,4 +57,4 @@ const Review = sequelize.define(
   },
 );
 
-export default Review
+export default Review;

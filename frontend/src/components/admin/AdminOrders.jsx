@@ -82,7 +82,7 @@ function OrderRow({
   hasReview,
 }) {
   const navigate = useNavigate();
-  
+
   return (
     <li
       id={`order-${order.id}`}
@@ -194,9 +194,16 @@ function OrderRow({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-light text-cream">
-                      {item.name}
-                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="truncate text-sm font-light text-cream">
+                        {item.name}
+                      </p>
+                      {item.productCode && (
+                        <span className="shrink-0 font-mono text-[0.6rem] text-sand/60 border border-sand/20 rounded px-1 py-0.5">
+                          {item.productCode}
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-0.5 truncate text-xs font-light text-mist/50">
                       {["Qty " + item.quantity, item.colour, item.size]
                         .filter(Boolean)

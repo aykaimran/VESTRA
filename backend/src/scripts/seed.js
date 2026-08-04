@@ -109,6 +109,7 @@ async function createTables(connection) {
     CREATE TABLE IF NOT EXISTS Products
     (
         id          INT AUTO_INCREMENT PRIMARY KEY,
+        code        VARCHAR(20) NOT NULL,
         name        VARCHAR(255) NOT NULL,
         description TEXT NULL,
         categoryId  INT NOT NULL,
@@ -117,7 +118,8 @@ async function createTables(connection) {
         details     JSON NULL,
         createdAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL,
         updatedAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
-        CONSTRAINT fk_products_category FOREIGN KEY (categoryId) REFERENCES Categories(id)
+        CONSTRAINT fk_products_category FOREIGN KEY (categoryId) REFERENCES Categories(id),
+        CONSTRAINT uq_products_code UNIQUE (code)
     );
 
     CREATE TABLE IF NOT EXISTS ProductVariants
@@ -199,7 +201,6 @@ async function createTables(connection) {
     orderId     INT NOT NULL,
     userId      INT NOT NULL,
     productId   INT NOT NULL,
-    variantId   INT NULL,
     rating      TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
     isDeleted   TINYINT(1) DEFAULT 0 NOT NULL,
     details     JSON NOT NULL,
@@ -207,8 +208,7 @@ async function createTables(connection) {
     updatedAt   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_reviews_order FOREIGN KEY (orderId) REFERENCES Orders(id) ON DELETE CASCADE,
     CONSTRAINT fk_reviews_user FOREIGN KEY (userId) REFERENCES Users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_reviews_product FOREIGN KEY (productId) REFERENCES Products(id) ON DELETE CASCADE,
-    CONSTRAINT fk_reviews_variant FOREIGN KEY (variantId) REFERENCES ProductVariants(id) ON DELETE SET NULL
+    CONSTRAINT fk_reviews_product FOREIGN KEY (productId) REFERENCES Products(id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_reviews_order ON Reviews(orderId);
@@ -219,6 +219,7 @@ CREATE INDEX idx_reviews_created ON Reviews(createdAt);
     CREATE INDEX idx_orders_user ON Orders (userId);
     CREATE INDEX idx_variants_product ON ProductVariants (productId);
     CREATE INDEX idx_products_category ON Products (categoryId);
+    CREATE INDEX idx_products_code ON Products (code);
     CREATE INDEX idx_orderitems_order ON OrderItems (orderId);
     CREATE INDEX idx_orderitems_product ON OrderItems (productId);
     CREATE INDEX idx_orderitems_variant ON OrderItems (productVariantId);
@@ -362,8 +363,10 @@ async function seedProductsAndVariants(connection) {
       const catId =
         categoryMap[p.category?.toLowerCase()] || categoryMap["silk"];
       const details = JSON.stringify({ tags: getRandomTags() });
+      const code = p.code || null;
 
       productData.push([
+        code,
         p.name,
         p.description || null,
         catId,
@@ -396,10 +399,10 @@ async function seedProductsAndVariants(connection) {
     // Insert products in bulk
     if (productData.length > 0) {
       const productPlaceholders = productData
-        .map(() => "(?, ?, ?, ?, ?)")
+        .map(() => "(?, ?, ?, ?, ?, ?)")
         .join(", ");
       const [result] = await connection.query(
-        `INSERT INTO Products (name, description, categoryId, price, details) VALUES ${productPlaceholders}`,
+        `INSERT INTO Products (code, name, description, categoryId, price, details) VALUES ${productPlaceholders}`,
         productData.flat(),
       );
 
@@ -576,7 +579,7 @@ async function seedOrders(connection) {
   // Read reviews to align customer orders with reviews
   const rawReviews = await fs.readFile(
     path.join(__dirname, "../../data/reviews.json"),
-    "utf8"
+    "utf8",
   );
   const reviews = JSON.parse(rawReviews);
 
@@ -594,7 +597,9 @@ async function seedOrders(connection) {
     productByName[p.name] = p.id;
   }
 
-  const [allVariants] = await connection.query("SELECT id, productId FROM ProductVariants");
+  const [allVariants] = await connection.query(
+    "SELECT id, productId FROM ProductVariants",
+  );
   const variantsByProduct = {};
   for (const v of allVariants) {
     if (!variantsByProduct[v.productId]) {
@@ -687,10 +692,14 @@ async function seedOrders(connection) {
 
       // Fill in remaining items randomly if needed
       const remainingItemsCount = Math.max(0, numItems - items.length);
-      for (let j = 0; j < (items.length === 0 ? numItems : remainingItemsCount); j++) {
+      for (
+        let j = 0;
+        j < (items.length === 0 ? numItems : remainingItemsCount);
+        j++
+      ) {
         const v = variants[Math.floor(Math.random() * variants.length)];
         // Avoid duplicate product in the same order
-        if (items.some(item => item[0] === v.productId)) continue;
+        if (items.some((item) => item[0] === v.productId)) continue;
         const qty = Math.floor(Math.random() * 2) + 1;
         const price = productPriceMap[v.productId] || 1000;
         totalAmount += price * qty;
@@ -834,7 +843,7 @@ async function seedOrders(connection) {
 async function getProductIdByName(connection, productName) {
   const [rows] = await connection.query(
     "SELECT id FROM Products WHERE name LIKE ?",
-    [`%${productName}%`]
+    [`%${productName}%`],
   );
   return rows[0]?.id || null;
 }
@@ -843,7 +852,7 @@ async function getProductIdByName(connection, productName) {
 async function getUserIdByEmail(connection, email) {
   const [rows] = await connection.query(
     "SELECT id FROM Users WHERE email = ?",
-    [email]
+    [email],
   );
   return rows[0]?.id || null;
 }
@@ -852,12 +861,12 @@ async function seedReviews(connection) {
 
   const rawData = await fs.readFile(
     path.join(__dirname, "../../data/reviews.json"),
-    "utf8"
+    "utf8",
   );
   const reviews = JSON.parse(rawData);
 
   const [orders] = await connection.query(
-    "SELECT id, userId FROM Orders WHERE status = 'delivered'"
+    "SELECT id, userId FROM Orders WHERE status = 'delivered'",
   );
 
   const reviewRows = [];
@@ -868,7 +877,7 @@ async function seedReviews(connection) {
 
     if (!productId || !userId) {
       console.log(
-        `Skipping: Product "${review.productName}" or user "${review.email}" not found`
+        `Skipping: Product "${review.productName}" or user "${review.email}" not found`,
       );
       continue;
     }
@@ -878,14 +887,18 @@ async function seedReviews(connection) {
        JOIN OrderItems oi ON oi.orderId = o.id
        WHERE o.userId = ? AND oi.productId = ? AND o.status = 'delivered'
        LIMIT 1`,
-      [userId, productId]
+      [userId, productId],
     );
-    const orderId = orderRows[0]?.id || orders.find(o => o.userId === userId)?.id || orders[0]?.id || 1;
+    const orderId =
+      orderRows[0]?.id ||
+      orders.find((o) => o.userId === userId)?.id ||
+      orders[0]?.id ||
+      1;
 
     // Fetch images from the ProductVariants of this product
     const [variants] = await connection.query(
       "SELECT images FROM ProductVariants WHERE productId = ?",
-      [productId]
+      [productId],
     );
 
     const imageUrls = [];
@@ -927,7 +940,6 @@ async function seedReviews(connection) {
       orderId,
       userId,
       productId,
-      null, // variantId
       review.rating,
       0, // isDeleted
       details,
@@ -940,11 +952,11 @@ async function seedReviews(connection) {
   }
 
   // Bulk insert all reviews at once
-  const placeholders = reviewRows.map(() => "(?, ?, ?, ?, ?, ?, ?)").join(", ");
+  const placeholders = reviewRows.map(() => "(?, ?, ?, ?, ?, ?)").join(", ");
   await connection.query(
-    `INSERT INTO Reviews (orderId, userId, productId, variantId, rating, isDeleted, details)
+    `INSERT INTO Reviews (orderId, userId, productId, rating, isDeleted, details)
      VALUES ${placeholders}`,
-    reviewRows.flat()
+    reviewRows.flat(),
   );
 
   console.log(`${reviewRows.length} reviews seeded successfully!`);
@@ -970,7 +982,7 @@ async function seedDatabase() {
     await seedProductsAndVariants(connection);
     await seedDiscounts(connection);
     await seedOrders(connection);
-     await seedReviews(connection);
+    await seedReviews(connection);
 
     console.log("Updating lastOrderDate on seeded users...");
     await connection.query(`

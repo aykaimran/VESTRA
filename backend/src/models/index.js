@@ -52,13 +52,6 @@ ProductVariants.hasMany(OrderItems, {
 });
 OrderItems.belongsTo(ProductVariants, { foreignKey: "productVariantId" });
 
-// ProductVariants (1) --- (N) Reviews   [Reviews.variantId ON DELETE SET NULL]
-ProductVariants.hasMany(Reviews, {
-  foreignKey: "variantId",
-  onDelete: "SET NULL",
-});
-Reviews.belongsTo(ProductVariants, { foreignKey: "variantId" });
-
 // Categories (1) --- (N) Products   [Products.categoryId ON DELETE RESTRICT]
 Categories.hasMany(Products, { foreignKey: "categoryId" });
 Products.belongsTo(Categories, { foreignKey: "categoryId", as: "Category" });

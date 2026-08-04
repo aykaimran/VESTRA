@@ -26,8 +26,7 @@ const STAT_ICON = {
     "M3.75 6.75l8.25-4.5 8.25 4.5m-16.5 0v10.5l8.25 4.5 8.25-4.5V6.75m-16.5 0l8.25 4.5m0 0l8.25-4.5m-8.25 4.5v9",
   empty:
     "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z",
-  star:
-    "M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z",
+  star: "M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z",
 };
 
 const GRID = "grid grid-cols-[1fr_6rem_8rem_9rem] items-center gap-12";
@@ -304,10 +303,13 @@ export default function AdminCategories() {
             <StatCard
               label="Highest rated category"
               value={highestRatedCategory ? highestRatedCategory.name : "N/A"}
-              hint={highestRatedCategory ? `Rating: ${highestRatedCategory.avgRating.toFixed(1)} ★` : "No ratings yet"}
+              hint={
+                highestRatedCategory
+                  ? `Rating: ${highestRatedCategory.avgRating.toFixed(1)} ★`
+                  : "No ratings yet"
+              }
               accent="#facc15"
               icon={STAT_ICON.star}
-              highlight={Boolean(highestRatedCategory)}
             />
             <StatCard
               label="Empty categories"
@@ -349,8 +351,10 @@ export default function AdminCategories() {
             </div>
           </div>
 
-<div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}>
+          <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+            <div
+              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
+            >
               <span>Category</span>
               <span className="text-center">Products</span>
               <span className="text-center">Status</span>

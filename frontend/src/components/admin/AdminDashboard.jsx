@@ -231,7 +231,6 @@ function BestSellers({ products }) {
                   <p className="text-sm font-light tabular-nums text-cream">
                     {formatCount(product.unitsSold)}
                   </p>
-                
                 </div>
               </Link>
             </li>

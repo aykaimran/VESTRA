@@ -11,6 +11,7 @@ import StatCard from "./shared/StatCard";
 import { useQueryState } from "../../utils/useQueryState";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import { fetchReviews, deleteReview } from "../../api/reviews";
+import { toast } from "react-toastify";
 
 const HIGHLIGHT_MS = 3000;
 
@@ -22,8 +23,6 @@ const STAT_ICON = {
   products:
     "M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9",
 };
-
-// REMOVED: RATING_TABS constant - no longer needed
 
 /* ─── Shared sub-components ─────────────────────────────────────────────── */
 
@@ -48,26 +47,99 @@ function StarDisplay({ rating }) {
   );
 }
 
-function HeadCell({ label, align = "left" }) {
+function HeadCell({
+  label,
+  align = "left",
+  sortable = false,
+  onSort,
+  sortDirection,
+}) {
   const alignClass =
     align === "center"
       ? "justify-center"
       : align === "right"
         ? "justify-end"
         : "justify-start";
+
   return (
-    <span
-      className={`flex items-center ${alignClass} text-[0.6rem] uppercase leading-none tracking-[0.15em] text-mist/60 h-full`}
+    <button
+      onClick={sortable ? onSort : undefined}
+      className={`flex items-center ${alignClass} text-[0.6rem] uppercase leading-none tracking-[0.15em] text-mist/60 h-full w-full ${
+        sortable
+          ? "hover:text-cream transition-colors cursor-pointer"
+          : "cursor-default"
+      }`}
     >
       {label}
-    </span>
+      {sortable && (
+        <span className="ml-1 inline-block">
+          {sortDirection === "asc" && (
+            <svg
+              className="h-3 w-3"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 15l7-7 7 7"
+              />
+            </svg>
+          )}
+          {sortDirection === "desc" && (
+            <svg
+              className="h-3 w-3"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+          )}
+          {!sortDirection && (
+            <svg
+              className="h-3 w-3 opacity-40"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M7 16l5-5 5 5"
+              />
+            </svg>
+          )}
+        </span>
+      )}
+    </button>
   );
 }
 
+// Responsive grid: on small screens show chevron + product + rating + delete
+// On md+ screens show all columns
 const GRID =
-  "grid grid-cols-[2rem_minmax(0,2fr)_5rem_minmax(0,1.4fr)_7rem_3rem] items-center gap-3";
+  "grid items-center gap-x-4 " +
+  "grid-cols-[2rem_minmax(0,1fr)_5rem_2.5rem] " +
+  "md:grid-cols-[2rem_minmax(0,2fr)_5.5rem_minmax(0,1.4fr)_9rem_2.5rem]";
 
-function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPreviewImage, navigate }) {
+function ReviewRow({
+  review,
+  expanded,
+  highlighted,
+  onToggle,
+  onDelete,
+  onPreviewImage,
+  navigate,
+}) {
   const formattedDate = review.createdAt
     ? new Date(review.createdAt).toLocaleDateString(undefined, {
         year: "numeric",
@@ -118,7 +190,7 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
         }}
         aria-expanded={expanded}
         aria-label={`${expanded ? "Collapse" : "Expand"} review for ${review.productName}`}
-        className={`${GRID} cursor-pointer px-3 py-3.5 transition-colors hover:bg-white/[0.03] focus:outline-none ${
+        className={`${GRID} cursor-pointer px-4 py-3.5 transition-colors hover:bg-white/[0.03] focus:outline-none ${
           expanded ? "bg-white/[0.03]" : ""
         }`}
       >
@@ -132,32 +204,55 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
           ›
         </span>
 
-        {/* Product name + review title */}
+        {/* Product name + code */}
         <div className="min-w-0">
-          <p className="truncate text-sm font-light text-cream" title={review.productName}>
-            {review.productName}
-          </p>
-          
+          <div className="flex items-center gap-2 flex-wrap">
+            <p
+              className="truncate text-sm font-light text-cream"
+              title={review.productName}
+            >
+              {review.productName}
+            </p>
+            {review.productCode && (
+              <span className="shrink-0 font-mono text-[0.55rem] text-sand/60 border border-sand/20 rounded px-1.5 py-0.5">
+                {review.productCode}
+              </span>
+            )}
+          </div>
+          {review.title && (
+            <p
+              className="truncate text-xs font-light text-mist/50"
+              title={review.title}
+            >
+              {review.title}
+            </p>
+          )}
         </div>
 
         {/* Star rating */}
-        <div className="flex items-center justify-center gap-0.5">
+        <div className="flex items-center justify-center">
           <StarDisplay rating={review.rating} />
         </div>
 
-        {/* Customer */}
-        <div className="min-w-0">
-          <p className="truncate text-sm font-light text-cream" title={review.userName}>
+        {/* Customer — hidden on small screens */}
+        <div className="hidden md:block min-w-0">
+          <p
+            className="truncate text-sm font-light text-cream text-center"
+            title={review.userName}
+          >
             {review.userName}
           </p>
-          <p className="truncate text-xs font-light text-mist/50" title={review.userEmail}>
+          <p
+            className="truncate text-xs font-light text-mist/50 text-center"
+            title={review.userEmail}
+          >
             {review.userEmail}
           </p>
         </div>
 
-        {/* Order No. pill */}
-        <div className="flex justify-center">
-          <span className="inline-flex items-center rounded-lg border border-white/15 bg-white/[0.03] px-3 py-1 text-xs font-light font-mono text-cream">
+        {/* Order No. pill — hidden on small screens */}
+        <div className="hidden md:flex justify-start">
+          <span className="inline-flex items-center rounded-lg border border-white/15 bg-white/[0.03] px-2.5 py-1 text-xs font-light font-mono text-cream whitespace-nowrap">
             {review.orderNo}
           </span>
         </div>
@@ -168,11 +263,11 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
             type="button"
             onClick={handleDeleteClick}
             aria-label={`Delete review for ${review.productName}`}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 transition-all hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/5 text-red-400 transition-all hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
           >
             <svg
               aria-hidden="true"
-              className="h-3.5 w-3.5"
+              className="h-4 w-4"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -191,25 +286,21 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
       {/* ── Expanded panel ── */}
       {expanded && (
         <div className="border-t border-white/5 bg-ink/30 px-4 py-5 pl-11">
-          {/* ✅ Grid with golden separator */}
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-8">
             {/* Left — review content */}
             <div className="pr-4 lg:pr-6">
-              {/* Reviewer + date */}
               <p className="text-xs font-light text-mist/50 mb-3">
                 {review.userName}
                 {" · reviewed "}
                 {formattedDate}
               </p>
 
-              {/* Title */}
               {review.title && (
                 <p className="text-sm font-medium text-cream mb-2">
                   "{review.title}"
                 </p>
               )}
 
-              {/* Review body */}
               {review.description ? (
                 <p className="text-sm font-light leading-relaxed text-mist/80 mb-4 max-w-xl">
                   {review.description}
@@ -220,7 +311,6 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
                 </p>
               )}
 
-              {/* Images */}
               {review.images && review.images.length > 0 && (
                 <div className="flex flex-wrap gap-3">
                   {review.images.map((src, idx) => (
@@ -249,7 +339,11 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
                           stroke="currentColor"
                           strokeWidth={1.5}
                         >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0zm0 0v-.916" />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0zm0 0v-.916"
+                          />
                         </svg>
                       </div>
                     </button>
@@ -258,18 +352,15 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
               )}
             </div>
 
-            {/* ✅ Golden separator - vertical line */}
+            {/* Golden separator - vertical line */}
             <div className="relative">
-              {/* Light golden vertical separator */}
               <div className="absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-amber-400/30 to-transparent" />
-              
-              {/* Right panel with padding */}
+
               <div className="pl-6 lg:pl-8">
                 <p className="text-[0.6rem] uppercase tracking-[0.18em] text-mist/50 mb-3">
                   Review Details
                 </p>
                 <dl className="space-y-2.5 text-sm font-light">
-                  {/* Rating */}
                   <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
                     <dt className="text-mist/60 shrink-0">Rating</dt>
                     <dd className="text-cream tabular-nums">
@@ -277,7 +368,15 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
                     </dd>
                   </div>
 
-                  {/* Product */}
+                  {review.productCode && (
+                    <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
+                      <dt className="text-mist/60 shrink-0">Code</dt>
+                      <dd className="font-mono text-xs text-sand/80">
+                        {review.productCode}
+                      </dd>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
                     <dt className="text-mist/60 shrink-0">Product</dt>
                     <dd>
@@ -291,7 +390,6 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
                     </dd>
                   </div>
 
-                  {/* Customer */}
                   <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
                     <dt className="text-mist/60 shrink-0">Customer</dt>
                     <dd>
@@ -305,7 +403,6 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
                     </dd>
                   </div>
 
-                  {/* Order */}
                   <div className="flex items-center justify-between gap-4 py-1.5 border-b border-white/5">
                     <dt className="text-mist/60 shrink-0">Order</dt>
                     <dd>
@@ -319,7 +416,6 @@ function ReviewRow({ review, expanded, highlighted, onToggle, onDelete, onPrevie
                     </dd>
                   </div>
 
-                  {/* Submitted */}
                   <div className="flex items-center justify-between gap-4 py-1.5">
                     <dt className="text-mist/60 shrink-0">Submitted</dt>
                     <dd className="text-cream text-right">{formattedDate}</dd>
@@ -339,6 +435,7 @@ export default function AdminReviews() {
   const [reviews, setReviews] = useState([]);
   const [expanded, setExpanded] = useState(() => new Set());
   const [previewImage, setPreviewImage] = useState(null);
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
 
   useEffect(() => {
     let active = true;
@@ -356,7 +453,6 @@ export default function AdminReviews() {
   }, []);
 
   const [search, setSearch] = useQueryState("search", "");
-  // REMOVED: ratingTab state - no longer needed
   const [highlighted, setHighlighted] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const focused = useRef(null);
@@ -403,12 +499,25 @@ export default function AdminReviews() {
     return { count, avg, products };
   }, [reviews]);
 
-  const shown = useMemo(() => {
+  // Handle sorting
+  const handleSort = (key) => {
+    setSortConfig((prev) => {
+      if (prev.key === key) {
+        if (prev.direction === "asc") return { key, direction: "desc" };
+        if (prev.direction === "desc") return { key: null, direction: null };
+        return { key, direction: "asc" };
+      }
+      return { key, direction: "asc" };
+    });
+  };
+
+  // Sort and filter reviews
+  const sortedAndFiltered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     const productIdFilter = searchParams.get("productId");
 
-    return reviews.filter((r) => {
-      // REMOVED: rating filter logic
+    // First filter
+    let filtered = reviews.filter((r) => {
       const matchesSearch = productIdFilter
         ? String(r.productId) === String(productIdFilter)
         : !needle ||
@@ -418,7 +527,27 @@ export default function AdminReviews() {
           r.orderNo.toLowerCase().includes(needle);
       return matchesSearch;
     });
-  }, [reviews, search, searchParams]);
+
+    // Then sort
+    if (sortConfig.key) {
+      filtered = [...filtered].sort((a, b) => {
+        let aVal = a[sortConfig.key];
+        let bVal = b[sortConfig.key];
+
+        // Handle different types
+        if (typeof aVal === "string") {
+          aVal = aVal.toLowerCase();
+          bVal = bVal.toLowerCase();
+        }
+
+        if (aVal < bVal) return sortConfig.direction === "asc" ? -1 : 1;
+        if (aVal > bVal) return sortConfig.direction === "asc" ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [reviews, search, searchParams, sortConfig]);
 
   const toggle = (id) =>
     setExpanded((prev) => {
@@ -441,14 +570,21 @@ export default function AdminReviews() {
 
     try {
       await deleteReview(reviewId);
+      toast.success("Review deleted successfully");
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
       setExpanded((prev) => {
         const next = new Set(prev);
         next.delete(reviewId);
         return next;
       });
-      setConfirmState({ isOpen: false, reviewId: null, busy: false, error: null });
+      setConfirmState({
+        isOpen: false,
+        reviewId: null,
+        busy: false,
+        error: null,
+      });
     } catch (error) {
+      toast.error(error.message || "Failed to delete review");
       setConfirmState((prev) => ({
         ...prev,
         busy: false,
@@ -458,7 +594,12 @@ export default function AdminReviews() {
   };
 
   const handleDismissConfirm = () => {
-    setConfirmState({ isOpen: false, reviewId: null, busy: false, error: null });
+    setConfirmState({
+      isOpen: false,
+      reviewId: null,
+      busy: false,
+      error: null,
+    });
   };
 
   useEffect(() => {
@@ -500,10 +641,11 @@ export default function AdminReviews() {
           hint="Unique products with reviews"
           accent="#199e70"
           icon={STAT_ICON.products}
+          highlight={totals.products > 0}
         />
       </div>
 
-      {/* Filters - REMOVED rating filter buttons */}
+      {/* Filters */}
       <div className="mt-6 flex flex-wrap items-center justify-end gap-4">
         <div className="relative">
           <label className="sr-only" htmlFor="reviews-search">
@@ -537,16 +679,30 @@ export default function AdminReviews() {
       {/* Table */}
       <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
         {/* Header */}
-        <div className={`${GRID} border-b border-white/10 bg-white/[0.03] px-3 py-2.5`}>
+        <div
+          className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-3`}
+        >
           <span />
-          <HeadCell label="Product / Review" />
-          <HeadCell label="Rating" align="center" />
-          <HeadCell label="Customer" />
-          <HeadCell label="Order No." align="center" />
+          <HeadCell label="Product" />
+          <HeadCell
+            label="Rating"
+            align="center"
+            sortable={true}
+            onSort={() => handleSort("rating")}
+            sortDirection={
+              sortConfig.key === "rating" ? sortConfig.direction : null
+            }
+          />
+          <span className="hidden md:flex">
+            <HeadCell label="Customer" align="center" />
+          </span>
+          <span className="hidden md:flex">
+            <HeadCell label="Order No." align="left" />
+          </span>
           <HeadCell label="Delete" align="center" />
         </div>
 
-        {shown.length === 0 ? (
+        {sortedAndFiltered.length === 0 ? (
           <div className="py-16 text-center">
             <svg
               aria-hidden="true"
@@ -570,7 +726,7 @@ export default function AdminReviews() {
           </div>
         ) : (
           <ul>
-            {shown.map((review) => (
+            {sortedAndFiltered.map((review) => (
               <ReviewRow
                 key={review.id}
                 review={review}
@@ -592,12 +748,37 @@ export default function AdminReviews() {
           onClick={() => setPreviewImage(null)}
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
         >
-          <img
-            src={previewImage}
-            alt="Review image preview"
-            crossOrigin="anonymous"
-            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
-          />
+          <div className="relative group">
+            <img
+              src={previewImage}
+              alt="Review image preview"
+              crossOrigin="anonymous"
+              className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+            />
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <div className="rounded-full bg-black/50 p-3 backdrop-blur-sm">
+                <svg
+                  aria-hidden="true"
+                  className="h-8 w-8 text-white"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0zm0 0v-.916"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

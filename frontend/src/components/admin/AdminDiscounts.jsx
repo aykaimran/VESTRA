@@ -55,9 +55,7 @@ function Schedule({ discount }) {
 
   return (
     <p className="whitespace-nowrap text-xs font-light tabular-nums text-mist/60">
-      <span className="text-cream/80">
-        {formatDate(discount.startAt)}
-      </span>
+      <span className="text-cream/80">{formatDate(discount.startAt)}</span>
       {discount.endAt ? (
         <span> → {formatDate(discount.endAt)}</span>
       ) : (
@@ -165,10 +163,7 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
               >
                 {discount.code}
               </span>
-              <CopyButton
-                text={discount.code}
-                ariaLabel="Copy discount code"
-              />
+              <CopyButton text={discount.code} ariaLabel="Copy discount code" />
             </div>
           ) : (
             <span
@@ -493,7 +488,10 @@ export default function AdminDiscounts() {
                 onChange={setTypeFilter}
                 options={[
                   { value: "all", label: "All types" },
-                  ...DISCOUNT_TYPES.map((type) => ({ value: type.key, label: type.label })),
+                  ...DISCOUNT_TYPES.map((type) => ({
+                    value: type.key,
+                    label: type.label,
+                  })),
                 ]}
                 placeholder="All types"
                 variant="filter"
@@ -531,17 +529,17 @@ export default function AdminDiscounts() {
           </div>
 
           <div className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02]">
-<div className="flex min-w-[960px] items-center gap-8 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-  <span className="w-48 shrink-0">Discount</span>
-  <span className="w-28 shrink-0 text-center">Type</span>
-  <span className="w-28 shrink-0 text-center">Code</span>
-  <span className="w-28 shrink-0 text-center">Value (Rs)</span>
-  <span className="w-28 shrink-0 text-center">Min Order</span>
-  <span className="w-28 shrink-0 text-center">Usage</span>
-  <span className="w-28 shrink-0 text-center">Status</span>
-  <span className="w-36 shrink-0 text-center">Dates</span>
-  <span className="ml-auto pl-2">Actions</span>
-</div>
+            <div className="flex min-w-[960px] items-center gap-8 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
+              <span className="w-48 shrink-0">Discount</span>
+              <span className="w-28 shrink-0 text-center">Type</span>
+              <span className="w-28 shrink-0 text-center">Code</span>
+              <span className="w-28 shrink-0 text-center">Value (Rs)</span>
+              <span className="w-28 shrink-0 text-center">Min Order</span>
+              <span className="w-28 shrink-0 text-center">Usage</span>
+              <span className="w-28 shrink-0 text-center">Status</span>
+              <span className="w-36 shrink-0 text-center">Dates</span>
+              <span className="ml-auto pl-2">Actions</span>
+            </div>
 
             {shown.length === 0 ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">

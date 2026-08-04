@@ -20,6 +20,7 @@ import AdminLayout from "../../layouts/AdminLayout";
 import ProductEditor from "./ProductEditor";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import StatCard from "./shared/StatCard";
+import CopyButton from "./shared/CopyButton";
 import { useQueryState } from "../../utils/useQueryState";
 import { useSearchParams } from "react-router-dom";
 import FilterDropdown from "./shared/FilterDropdown";
@@ -28,7 +29,7 @@ import { fetchReviews } from "../../api/reviews";
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
 const GRID =
-  "grid grid-cols-[3.5rem_minmax(0,2.5fr)_7rem_minmax(0,1fr)_5rem_7rem] items-center gap-3";
+  "grid grid-cols-[3.5rem_6rem_minmax(0,2.5fr)_7rem_minmax(0,1fr)_5rem_4rem_7rem] items-center gap-3";
 
 const stockLevel = (stock) =>
   stock === 0 ? "out" : stock <= LOW_STOCK ? "low" : "ok";
@@ -83,17 +84,16 @@ const BADGE_TONES = {
 };
 
 function StockBadge({ stock }) {
+  const colorClass =
+    stock === 0
+      ? "text-red-400"
+      : stock <= LOW_STOCK
+        ? "text-amber-300"
+        : "text-emerald-300";
+
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.65rem] font-light tabular-nums ${
-        BADGE_TONES[stockLevel(stock)]
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
-      />
-      {stock === 0 ? "Sold out" : `${stock} in stock`}
+    <span className={`text-sm font-light tabular-nums ${colorClass}`}>
+      {stock}
     </span>
   );
 }
@@ -116,6 +116,7 @@ function HeadCell({ label, align = "left" }) {
 
 function ProductRow({
   product,
+  reviewCount,
   onEdit,
   onDelete,
   onPreviewImage,
@@ -167,6 +168,28 @@ function ProductRow({
             </div>
           )}
         </div>
+
+        {/* Code column */}
+        <div
+          className="flex items-center gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span
+            className="font-mono text-xs text-sand/80 truncate"
+            title={product.code}
+          >
+            {product.code ?? "—"}
+          </span>
+          {product.code && (
+            <CopyButton
+              text={product.code}
+              toastMessage={`Code ${product.code} copied!`}
+              ariaLabel="Copy product code"
+              className="p-0.5"
+            />
+          )}
+        </div>
+
         <div className="min-w-0">
           <p
             className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
@@ -195,6 +218,27 @@ function ProductRow({
         <p className="text-center text-xs font-light text-mist/60 tabular-nums">
           {product.variants.length}
         </p>
+
+        {/* Rating count */}
+        <div className="flex items-center justify-center gap-1">
+          {reviewCount > 0 ? (
+            <>
+              <svg
+                aria-hidden="true"
+                className="h-3 w-3 text-amber-400 shrink-0"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <span className="text-xs font-light tabular-nums text-cream">
+                {reviewCount}
+              </span>
+            </>
+          ) : (
+            <span className="text-xs text-mist/30">—</span>
+          )}
+        </div>
 
         <div className="flex justify-center">
           <StockBadge stock={product.stock} />
@@ -300,6 +344,7 @@ export default function AdminProducts() {
 
   const handleCreate = async (payload, variantFiles = []) => {
     const formData = new FormData();
+    formData.append("code", payload.code);
     formData.append("name", payload.name);
     formData.append("price", payload.price);
     formData.append("categoryId", payload.categoryId);
@@ -434,7 +479,8 @@ export default function AdminProducts() {
       const matchesSearch =
         !needle ||
         p.name.toLowerCase().includes(needle) ||
-        (p.category ?? "").toLowerCase().includes(needle);
+        (p.category ?? "").toLowerCase().includes(needle) ||
+        (p.code ?? "").toLowerCase().includes(needle);
       const matchesLevel = level === "all" || stockLevel(p.stock) === level;
       const matchesCategory =
         categoryFilter === "all" || p.category === categoryFilter;
@@ -445,17 +491,17 @@ export default function AdminProducts() {
     editing && editing !== "new"
       ? products.find((p) => p.id === editing)
       : null;
-useEffect(() => {
-  const handleEscape = (e) => {
-    if (e.key === "Escape" && previewImage) {
-      setPreviewImage(null);
-    }
-  };
-  window.addEventListener("keydown", handleEscape);
-  return () => {
-    window.removeEventListener("keydown", handleEscape);
-  };
-}, [previewImage]);
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === "Escape" && previewImage) {
+        setPreviewImage(null);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [previewImage]);
   return (
     <AdminLayout
       title="Products"
@@ -598,7 +644,7 @@ useEffect(() => {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by name"
+                  placeholder="Search by name, code or category"
                   className="w-56 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
                 />
               </div>
@@ -610,12 +656,13 @@ useEffect(() => {
               className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 pt-4 pb-1 items-center`}
             >
               <span />
+              <HeadCell label="Code" />
               <HeadCell label="Product" />
               <HeadCell label="Category" align="center" />
               <HeadCell label="Price (Rs)" align="center" />
               <HeadCell label="Variants" align="center" />
+              <HeadCell label="Ratings" align="center" />
               <HeadCell label="Stock" align="center" />
-              <span />
             </div>
 
             {shown.length === 0 ? (
@@ -634,6 +681,7 @@ useEffect(() => {
                   <ProductRow
                     key={product.id}
                     product={product}
+                    reviewCount={reviewsByProduct.get(product.id) ?? 0}
                     highlighted={highlighted === product.id}
                     onPreviewImage={setPreviewImage}
                     onEdit={() => {
@@ -656,7 +704,9 @@ useEffect(() => {
         <ProductEditor
           key={editing}
           product={editingProduct}
-          hasReviews={editingProduct ? (reviewsByProduct.get(editingProduct.id) > 0) : false}
+          hasReviews={
+            editingProduct ? reviewsByProduct.get(editingProduct.id) > 0 : false
+          }
           categories={categories}
           onCreate={handleCreate}
           onUpdate={handleUpdate}

@@ -18,8 +18,8 @@ const Icon = {
     "M3.75 6.75l8.25-4.5 8.25 4.5m-16.5 0v10.5l8.25 4.5 8.25-4.5V6.75m-16.5 0l8.25 4.5m0 0l8.25-4.5m-8.25 4.5v9",
   orders:
     "M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12A1.125 1.125 0 0119.75 21.75H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z",
-discount:
-  "M15 8.25H9m6 3H9m3 6-3-3h1.5a3 3 0 1 0 0-6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  discount:
+    "M15 8.25H9m6 3H9m3 6-3-3h1.5a3 3 0 1 0 0-6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   category:
     "M9.75 3.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM3.75 12.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM15.75 15.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v4.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-4.5z",
   reviews:
@@ -138,6 +138,7 @@ function NavItem({ item, expanded }) {
             : "text-mist hover:bg-white/5 hover:text-sand"
         }`
       }
+      title={!expanded ? item.label : undefined}
     >
       <Glyph path={item.icon} />
       <Label text={item.label} expanded={expanded} />
@@ -213,7 +214,7 @@ export default function AdminLayout({
       </header>
 
       <aside
-        className={`fixed bottom-0 left-0 top-16 z-40 flex flex-col border-r border-white/10 bg-ink/80 px-3 pb-4 pt-3 backdrop-blur-md transition-[width] duration-200 ${
+        className={`fixed bottom-0 left-0 top-16 z-40 flex flex-col border-r border-white/10 bg-ink/80 px-3 pb-4 pt-3 backdrop-blur-md transition-[width] duration-200  overflow-visible ${
           expanded ? "w-56" : "w-16"
         }`}
       >
@@ -229,7 +230,7 @@ export default function AdminLayout({
           </button>
         </div>
 
-        <nav className="scroll-none flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">
+        <nav className="scroll-none flex min-h-0 flex-1 flex-col gap-0.5  overflow-visible overscroll-contain">
           <SidebarNav expanded={expanded} />
         </nav>
 

@@ -349,6 +349,7 @@ export default function ProductEditor({
   const firstFieldRef = useRef(null);
 
   const [values, setValues] = useState({
+    code: product?.code ?? "",
     name: product?.name ?? "",
     categoryId: product?.categoryId ? String(product.categoryId) : "",
     price: product?.price ?? "",
@@ -377,6 +378,7 @@ export default function ProductEditor({
   const [hasGenerated, setHasGenerated] = useState(false);
 
   const checkForUnsavedChanges = () => {
+    const codeChanged = values.code.trim() !== (product?.code ?? "");
     const nameChanged = values.name.trim() !== (product?.name ?? "");
     const categoryChanged =
       Number(values.categoryId) !== (product?.categoryId ?? "");
@@ -410,6 +412,7 @@ export default function ProductEditor({
         );
 
       return (
+        codeChanged ||
         nameChanged ||
         categoryChanged ||
         priceChanged ||
@@ -420,6 +423,7 @@ export default function ProductEditor({
     }
 
     return (
+      values.code.trim() !== "" ||
       values.name.trim() !== "" ||
       values.categoryId !== "" ||
       values.price !== "" ||
@@ -595,6 +599,10 @@ export default function ProductEditor({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!isEdit && !values.code.trim()) {
+      setStatus({ saving: false, error: "Please enter a product code." });
+      return;
+    }
     if (!values.categoryId) {
       setStatus({
         saving: false,
@@ -626,6 +634,7 @@ export default function ProductEditor({
 
     try {
       const payload = {
+        code: values.code.trim().toUpperCase(),
         name: values.name.trim(),
         categoryId: Number(values.categoryId),
         price: Number(values.price),
@@ -693,6 +702,12 @@ export default function ProductEditor({
             <div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
               {isEdit ? (
                 <>
+                  {product.code && (
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-sand/70">
+                      {product.code}
+                    </span>
+                  )}
+                  {product.code && <span>·</span>}
                   <span>{product.category} ·</span>
                   <span>{formatPrice(product.price)} ·</span>
                   <span className="inline-flex items-center gap-1">
@@ -714,8 +729,8 @@ export default function ProductEditor({
                 "Details, stock and at least one photo."
               )}
             </div>
-            {isEdit && (
-              hasReviews ? (
+            {isEdit &&
+              (hasReviews ? (
                 <button
                   type="button"
                   onClick={() =>
@@ -745,8 +760,7 @@ export default function ProductEditor({
                 <span className="mt-2 inline-flex items-center text-xs font-light text-mist/40 py-1">
                   No reviews exist
                 </span>
-              )
-            )}
+              ))}
           </div>
 
           <button
@@ -772,14 +786,50 @@ export default function ProductEditor({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-8 py-7">
             <div className="grid gap-4 sm:grid-cols-2">
+              {/* Code */}
+              <div>
+                <label className={LABEL} htmlFor="product-code">
+                  Code <span className="text-sand">*</span>
+                </label>
+                <input
+                  id="product-code"
+                  ref={firstFieldRef}
+                  value={values.code}
+                  onChange={(e) => {
+                    const val = e.target.value
+                      .toUpperCase()
+                      .replace(/[^A-Z0-9]/g, "")
+                      .slice(0, 20);
+                    setValues((prev) => ({ ...prev, code: val }));
+                    setStatus((prev) =>
+                      prev.error ? { ...prev, error: "" } : prev,
+                    );
+                  }}
+                  placeholder="e.g. SLK001"
+                  maxLength={20}
+                  className={`${FIELD} font-mono tracking-widest uppercase`}
+                  required
+                  disabled={isEdit}
+                  title={
+                    isEdit
+                      ? "Product code cannot be changed after creation"
+                      : ""
+                  }
+                />
+                {isEdit && (
+                  <p className="mt-1 text-[0.6rem] text-mist/40">
+                    Code cannot be changed after creation.
+                  </p>
+                )}
+              </div>
+
               {/* Name */}
-              <div className="sm:col-span-2">
+              <div>
                 <label className={LABEL} htmlFor="product-name">
                   Name <span className="text-sand">*</span>
                 </label>
                 <input
                   id="product-name"
-                  ref={firstFieldRef}
                   value={values.name}
                   onChange={set("name")}
                   placeholder="Ivory Chanderi 2-Piece Suit"

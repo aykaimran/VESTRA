@@ -45,7 +45,22 @@ const variant = Joi.object({
 
 export const createVariantSchema = variant;
 
+const code = Joi.string()
+  .trim()
+  .min(2)
+  .max(20)
+  .uppercase()
+  .alphanum()
+  .messages({
+    "string.alphanum": "Code must be alphanumeric (letters and numbers only)",
+    "string.min": "Code must be at least {#limit} characters",
+    "string.max": "Code must be at most {#limit} characters",
+    "string.empty": "Code is required",
+    "any.required": "Code is required",
+  });
+
 export const createProductSchema = Joi.object({
+  code: code.required(),
   name: name.required(),
   categoryId: categoryId.required(),
   price: price.required(),
@@ -58,6 +73,7 @@ export const createProductSchema = Joi.object({
 });
 
 export const updateProductSchema = Joi.object({
+  code,
   name,
   categoryId,
   price,
@@ -95,7 +111,6 @@ export const updateVariantSchema = Joi.object({
 })
   .min(1)
   .messages({ "object.min": "Send at least one field to change" });
-
 
 export const imageSchema = Joi.object({
   variantId: idParam("Variant"),

@@ -21,12 +21,108 @@ import { formatPrice } from "../utils/format";
 import { useScrollMemory } from "../utils/useScrollMemory";
 import ProductReviews from "./ProductReviews";
 
-
 const LOW_STOCK_THRESHOLD = 5;
 const defaultVariantId = (variants = []) =>
   (variants.find((variant) => variant.stock > 0) ?? variants[0])?.id ?? null;
 
-
+const COLOR_PALETTE = [
+  {
+    bg: "bg-blue-500/20",
+    dot: "bg-blue-400",
+    border: "border-blue-500/30",
+    text: "text-blue-300",
+  },
+  {
+    bg: "bg-purple-500/20",
+    dot: "bg-purple-400",
+    border: "border-purple-500/30",
+    text: "text-purple-300",
+  },
+  {
+    bg: "bg-pink-500/20",
+    dot: "bg-pink-400",
+    border: "border-pink-500/30",
+    text: "text-pink-300",
+  },
+  {
+    bg: "bg-green-500/20",
+    dot: "bg-green-400",
+    border: "border-green-500/30",
+    text: "text-green-300",
+  },
+  {
+    bg: "bg-amber-500/20",
+    dot: "bg-amber-400",
+    border: "border-amber-500/30",
+    text: "text-amber-300",
+  },
+  {
+    bg: "bg-yellow-500/20",
+    dot: "bg-yellow-400",
+    border: "border-yellow-500/30",
+    text: "text-yellow-300",
+  },
+  {
+    bg: "bg-red-500/20",
+    dot: "bg-red-400",
+    border: "border-red-500/30",
+    text: "text-red-300",
+  },
+  {
+    bg: "bg-emerald-500/20",
+    dot: "bg-emerald-400",
+    border: "border-emerald-500/30",
+    text: "text-emerald-300",
+  },
+  {
+    bg: "bg-indigo-500/20",
+    dot: "bg-indigo-400",
+    border: "border-indigo-500/30",
+    text: "text-indigo-300",
+  },
+  {
+    bg: "bg-rose-500/20",
+    dot: "bg-rose-400",
+    border: "border-rose-500/30",
+    text: "text-rose-300",
+  },
+  {
+    bg: "bg-orange-500/20",
+    dot: "bg-orange-400",
+    border: "border-orange-500/30",
+    text: "text-orange-300",
+  },
+  {
+    bg: "bg-cyan-500/20",
+    dot: "bg-cyan-400",
+    border: "border-cyan-500/30",
+    text: "text-cyan-300",
+  },
+  {
+    bg: "bg-violet-500/20",
+    dot: "bg-violet-400",
+    border: "border-violet-500/30",
+    text: "text-violet-300",
+  },
+  {
+    bg: "bg-teal-500/20",
+    dot: "bg-teal-400",
+    border: "border-teal-500/30",
+    text: "text-teal-300",
+  },
+  {
+    bg: "bg-lime-500/20",
+    dot: "bg-lime-400",
+    border: "border-lime-500/30",
+    text: "text-lime-300",
+  },
+  {
+    bg: "bg-fuchsia-500/20",
+    dot: "bg-fuchsia-400",
+    border: "border-fuchsia-500/30",
+    text: "text-fuchsia-300",
+  },
+];
 
 const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
@@ -96,7 +192,7 @@ function StarFill({ rating, size = "sm" }) {
             </svg>
           );
         }
-        
+
         // Half star
         if (hasHalfStar && star === fullStars + 1) {
           return (
@@ -125,7 +221,7 @@ function StarFill({ rating, size = "sm" }) {
             </div>
           );
         }
-        
+
         // Empty star
         return (
           <svg
@@ -268,6 +364,18 @@ export default function ProductDetail() {
     if (index === imageIndex) return;
     setImageIndex(index);
   };
+
+  const getTagColor = (label = "") => {
+    // Generate a consistent hash from the label
+    let hash = 0;
+    for (let i = 0; i < label.length; i++) {
+      hash = label.charCodeAt(i) + ((hash << 5) - hash);
+      hash = hash & hash;
+    }
+    const index = Math.abs(hash) % COLOR_PALETTE.length;
+    return COLOR_PALETTE[index];
+  };
+
   return (
     <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 lg:pt-16 pb-12 sm:pb-16">
       <Link
@@ -371,20 +479,24 @@ export default function ProductDetail() {
 
           {/* Product Details */}
           <div className="flex flex-col space-y-4">
-<div className="flex items-center justify-between flex-wrap gap-2">
-  <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/30 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand">
-    <FiScissors className="h-3 w-3" />
-    {product.category || "Uncategorized"}
-  </span>
-  {product.reviews && product.reviews.length > 0 && (
-    <div className="flex items-center gap-1.5">
-      <StarFill rating={calculateAverageRating(product.reviews)} size="sm" />
-      <span className="text-xs font-light text-mist/60">
-        {product.reviews.length} {product.reviews.length === 1 ? "review" : "reviews"}
-      </span>
-    </div>
-  )}
-</div>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/30 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand">
+                <FiScissors className="h-3 w-3" />
+                {product.category || "Uncategorized"}
+              </span>
+              {product.reviews && product.reviews.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <StarFill
+                    rating={calculateAverageRating(product.reviews)}
+                    size="sm"
+                  />
+                  <span className="text-xs font-light text-mist/60">
+                    {product.reviews.length}{" "}
+                    {product.reviews.length === 1 ? "review" : "reviews"}
+                  </span>
+                </div>
+              )}
+            </div>
 
             {product.description && (
               <p className="text-xs sm:text-sm font-light leading-relaxed text-mist max-w-sm">
@@ -397,13 +509,15 @@ export default function ProductDetail() {
               product.details.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {Array.from(new Set(product.details.tags)).map((label) => {
-                    const Icon = getTagIcon(label);
+                    const colors = getTagColor(label);
                     return (
                       <span
                         key={label}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 text-xs font-light text-mist"
+                        className={`inline-flex items-center gap-1.5 rounded-full border ${colors.border} ${colors.bg} px-2.5 py-1 text-xs font-light ${colors.text}`}
                       >
-                        <Icon className="h-3.5 w-3.5 text-sand" />
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${colors.dot} animate-pulse`}
+                        />
                         {label}
                       </span>
                     );

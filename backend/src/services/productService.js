@@ -70,6 +70,7 @@ const toDetail = (row) => {
 
   return {
     id: product.id,
+    code: product.code,
     name: product.name,
     description: product.description,
     categoryId: product.categoryId,
@@ -89,7 +90,7 @@ const toDetail = (row) => {
 const getProducts = async (role = DEFAULT_ROLE) => {
   if (role === "admin") {
     const OVERVIEW_SQL = `
-      SELECT p.id AS productId, p.name AS name, p.price AS price,
+      SELECT p.id AS productId, p.code AS code, p.name AS name, p.price AS price,
              p.description AS description, p.details AS details,
              p.categoryId AS categoryId, c.name AS category,
              v.id AS variantId, v.size AS size, v.colour AS colour,
@@ -132,6 +133,7 @@ const getProducts = async (role = DEFAULT_ROLE) => {
         }
         products.set(row.productId, {
           id: row.productId,
+          code: row.code,
           name: row.name,
           categoryId: row.categoryId,
           category: row.category,
@@ -175,7 +177,15 @@ const getProducts = async (role = DEFAULT_ROLE) => {
 
 const getProductById = async (id) => {
   const product = await Products.findByPk(id, {
-    attributes: ["id", "name", "description", "categoryId", "price", "details"],
+    attributes: [
+      "id",
+      "code",
+      "name",
+      "description",
+      "categoryId",
+      "price",
+      "details",
+    ],
     include: VARIANT_INCLUDE,
     order: VARIANT_ORDER,
   });
