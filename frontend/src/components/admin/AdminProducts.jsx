@@ -30,7 +30,7 @@ import AdminImportProducts from "./AdminImportProducts";
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
 const GRID =
-  "grid grid-cols-[3.5rem_minmax(0,2.5fr)_6rem_7rem_minmax(0,1fr)_5rem_4rem_7rem] items-center gap-3";
+  "grid grid-cols-[3.5rem_minmax(0,2.5fr)_6rem_8rem_9rem_minmax(0,0.8fr)_4rem_7rem] items-center gap-3";
 const stockLevel = (stock) =>
   stock === 0 ? "out" : stock <= LOW_STOCK ? "low" : "ok";
 const STAT_ICON = {
@@ -100,7 +100,6 @@ function StockBadge({ stock }) {
 const HEAD_CELL =
   "flex items-center gap-1 text-[0.6rem] uppercase leading-none tracking-[0.15em] h-full py-2";
 
-
 const HEAD_ALIGN = {
   left: "justify-start",
   right: "justify-end",
@@ -145,6 +144,7 @@ function ProductRow({
         aria-label={`Edit ${product.name}`}
         className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
       >
+        {/* Image - Column 1 */}
         <div className="h-12 w-11 overflow-hidden rounded border border-white/10 bg-stone/60 flex-shrink-0">
           {product.variants?.[0]?.images?.[0] ? (
             <img
@@ -170,8 +170,7 @@ function ProductRow({
           )}
         </div>
 
-
-
+        {/* Product Name - Column 2 */}
         <div className="min-w-0">
           <p
             className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
@@ -188,7 +187,8 @@ function ProductRow({
             </p>
           )}
         </div>
-        {/* Code column */}
+
+        {/* Code column - Column 3 */}
         <div
           className="flex items-center justify-center gap-1"
           onClick={(e) => e.stopPropagation()}
@@ -208,30 +208,34 @@ function ProductRow({
             />
           )}
         </div>
-        <div className="min-w-0 flex justify-center">
-          <CategoryPill category={product.category} />
-        </div>
 
-        <p className="text-center text-sm font-light tabular-nums text-cream">
-          {formatPlainPrice(product.price)}
-        </p>
-
+        {/* Variants - Column 4 (MOVED HERE) */}
         <p className="text-center text-xs font-light text-mist/60 tabular-nums">
           {product.variants.length}
         </p>
 
-        {/* Rating count */}
+        {/* Category - Column 5 */}
+        <div className="min-w-0 flex justify-center">
+          <CategoryPill category={product.category} />
+        </div>
+
+        {/* Price - Column 6 */}
+        <p className="text-center text-sm font-light tabular-nums text-cream">
+          {formatPlainPrice(product.price)}
+        </p>
+
+        {/* Rating count - Column 7 */}
         <div className="flex items-center justify-center gap-1">
           {reviewCount > 0 ? (
-
-              <span className="text-xs font-light tabular-nums text-cream">
-                {reviewCount}
-              </span>
+            <span className="text-xs font-light tabular-nums text-cream">
+              {reviewCount}
+            </span>
           ) : (
             <span className="text-xs text-mist/30">—</span>
           )}
         </div>
 
+        {/* Stock - Column 8 */}
         <div className="flex justify-center">
           <StockBadge stock={product.stock} />
         </div>
@@ -256,7 +260,7 @@ export default function AdminProducts() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [highlighted, setHighlighted] = useState(null);
   const focused = useRef(null);
-  const navigate = useNavigate(); 
+  const navigate = useNavigate();
 
   useEffect(() => {
     let ignore = false;
@@ -496,37 +500,46 @@ export default function AdminProducts() {
     };
   }, [previewImage]);
   return (
-
-<AdminLayout
-  title="Products"
-  subtitle="Add, edit and restock the catalogue."
-  action={
-    <div className="flex gap-3">
-      <button
-        type="button"
-        onClick={() => navigate('/admin/products/import')}
-        className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-medium tracking-wide text-mist transition-all hover:border-cream/40 hover:text-cream"
-      >
-        <span className="flex items-center gap-2">
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-          </svg>
-          Import Products
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setEditorTab("details");
-          setEditing("new");
-        }}
-        className="rounded-xl bg-cream px-5 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand"
-      >
-        + New product
-      </button>
-    </div>
-  }
->
+    <AdminLayout
+      title="Products"
+      subtitle="Add, edit and restock the catalogue."
+      action={
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/admin/products/import")}
+            className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-medium tracking-wide text-mist transition-all hover:border-cream/40 hover:text-cream"
+          >
+            <span className="flex items-center gap-2">
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                />
+              </svg>
+              Import Products
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditorTab("details");
+              setEditing("new");
+            }}
+            className="rounded-xl bg-cream px-5 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand"
+          >
+            + New product
+          </button>
+        </div>
+      }
+    >
       {status.loading && (
         <div className="mt-6 space-y-2">
           {[0, 1, 2, 3, 4].map((row) => (
@@ -665,10 +678,11 @@ export default function AdminProducts() {
             >
               <span />
               <HeadCell label="Product" />
-              <HeadCell label="Code" align="center"/>
+              <HeadCell label="Code" align="center" />
+              <HeadCell label="Variants" align="center" />
+
               <HeadCell label="Category" align="center" />
               <HeadCell label="Price (Rs)" align="center" />
-              <HeadCell label="Variants" align="center" />
               <HeadCell label="Ratings" align="center" />
               <HeadCell label="Stock" align="center" />
             </div>

@@ -51,15 +51,13 @@ export default function ProductList() {
   return (
     <section
       id="shop"
-      className="mx-auto max-w-7xl px-6 py-20 md:py-28 lg:px-10"
+      className="mx-auto max-w-7xl px-6 py-10 md:py-14 lg:px-10"
     >
-      <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h2 className="mt-3 font-sans text-4xl font-extralight leading-none tracking-tight text-cream sm:text-5xl">
-            The collection
-          </h2>
-        </div>
-        <p className="max-w-xs text-sm font-light leading-relaxed text-mist">
+      <div className="mb-12 flex flex-col gap-3">
+        <h2 className="font-sans text-4xl font-extralight leading-none tracking-tight text-cream sm:text-5xl">
+          The collection
+        </h2>
+        <p className="text-sm font-light leading-relaxed text-mist whitespace-nowrap">
           Hand-picked suits, sarees, dupattas and fabric from the best weavers
           and designers in Pakistan, curated for you.
         </p>

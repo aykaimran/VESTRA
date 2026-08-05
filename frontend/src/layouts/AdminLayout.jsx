@@ -189,20 +189,20 @@ export default function AdminLayout({
   const { user, logout } = useAuth();
   const [expanded, setExpanded] = useState(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
-    
+
     if (stored) {
       return stored === "expanded";
     }
-    
+
     return true;
   });
 
   useEffect(() => {
-    const loginSession = sessionStorage.getItem('adminLoginSession');
+    const loginSession = sessionStorage.getItem("adminLoginSession");
     const currentSession = user?.id ? `user_${user.id}` : null;
-    
+
     if (currentSession && loginSession !== currentSession) {
-      sessionStorage.setItem('adminLoginSession', currentSession);
+      sessionStorage.setItem("adminLoginSession", currentSession);
       localStorage.setItem(STORAGE_KEY, "expanded");
       setExpanded(true);
     }
@@ -217,7 +217,7 @@ export default function AdminLayout({
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem('adminLoginSession');
+    sessionStorage.removeItem("adminLoginSession");
     logout();
     navigate("/");
   };

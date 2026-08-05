@@ -4,7 +4,11 @@
  */
 import { useGoogleLogin } from "@react-oauth/google";
 
-export default function GoogleButton({ label = "Continue with Google", onSuccess, onError}) {
+export default function GoogleButton({
+  label = "Continue with Google",
+  onSuccess,
+  onError,
+}) {
   const login = useGoogleLogin({
     onSuccess: (response) => {
       onSuccess?.(response.code); //it gets code, scope(space separated list of permissions my app requested from user)
@@ -13,7 +17,7 @@ export default function GoogleButton({ label = "Continue with Google", onSuccess
       console.error("Google login error:", error);
       onError?.(error);
     },
-    flow: "auth-code",  //tells to use oauth2.0 flow
+    flow: "auth-code", //tells to use oauth2.0 flow
   });
 
   return (

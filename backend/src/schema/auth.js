@@ -10,13 +10,15 @@ import { email } from "./shared/fields.js";
 const passwordRules = {
   min: 8,
   max: 72,
-  pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};:'"\\|,.<>\/?])/,
+  pattern:
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};:'"\\|,.<>\/?])/,
 };
 
 const passwordMessages = {
   "string.min": "Password must be at least {#limit} characters",
   "string.max": "Password cannot exceed {#limit} characters",
-  "string.pattern.base": "Password must contain at least 1 uppercase, 1 lowercase, 1 number, and 1 special character",
+  "string.pattern.base":
+    "Password must contain at least 1 uppercase, 1 lowercase, 1 number, and 1 special character",
   "string.empty": "Password is required",
   "any.required": "Password is required",
 };
@@ -61,40 +63,40 @@ export const updateProfileSchema = Joi.object({
   }),
   email: Joi.any().forbidden().messages({
     "any.unknown": "Email cannot be updated",
-  }), 
+  }),
   phone: Joi.string().trim().max(50).allow("").allow(null),
   address: Joi.string().trim().max(255).allow("").allow(null),
   city: Joi.string().trim().max(100).allow("").allow(null),
   state: Joi.string().trim().max(100).allow("").allow(null),
   postalCode: Joi.string().trim().max(20).allow("").allow(null),
-  
-  currentPassword: Joi.string().when('newPassword', {
+
+  currentPassword: Joi.string().when("newPassword", {
     is: Joi.string().min(1).required(),
     then: Joi.string().required().messages({
-      'any.required': 'Current password is required to set a new password'
+      "any.required": "Current password is required to set a new password",
     }),
-    otherwise: Joi.string().allow('').allow(null)
+    otherwise: Joi.string().allow("").allow(null),
   }),
-  
+
   newPassword: passwordOptional,
 })
-.custom((value, helpers) => {
-  const { newPassword, currentPassword } = value;
+  .custom((value, helpers) => {
+    const { newPassword, currentPassword } = value;
     if (newPassword && !currentPassword) {
-    return helpers.error('any.custom', {
-      message: 'Current password is required to set a new password'
-    });
-  }
-  
-  if (currentPassword && !newPassword) {
+      return helpers.error("any.custom", {
+        message: "Current password is required to set a new password",
+      });
+    }
+
+    if (currentPassword && !newPassword) {
+      return value;
+    }
+
     return value;
-  }
-  
-  return value;
-})
-.messages({
-  'any.custom': 'Current password is required to change password'
-});
+  })
+  .messages({
+    "any.custom": "Current password is required to change password",
+  });
 
 export const forgotPasswordSchema = Joi.object({
   email,

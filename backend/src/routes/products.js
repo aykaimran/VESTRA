@@ -18,5 +18,3 @@ router.get("/", getProducts);
 router.get("/:id", validate(productIdSchema, "params"), getProductById);
 
 export default router;
-
-

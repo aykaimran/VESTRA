@@ -41,8 +41,6 @@ const shape = (row) => ({
   isActive: Boolean(row.isActive),
 });
 
-
-
 const isDuplicateCode = (error) =>
   error?.original?.code === "ER_DUP_ENTRY" ||
   error?.parent?.code === "ER_DUP_ENTRY";

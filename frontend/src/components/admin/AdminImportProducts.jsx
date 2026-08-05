@@ -328,6 +328,11 @@ export default function AdminImportProducts() {
       const result = await importProducts(formData);
       setImportResult(result);
 
+      // Clear the uploaded files after successful import
+      setCsvFile(null);
+      setZipFile(null);
+      setValidationErrors([]);
+
       if (result.summary?.failedCount > 0) {
         toast.warning(
           `Import complete: ${result.summary.successCount} succeeded, ${result.summary.failedCount} failed.`,
@@ -347,8 +352,37 @@ export default function AdminImportProducts() {
   };
 
   const handleDownloadReport = () => {
-    if (!importResult || !importResult.reportCsv) return;
-    const blob = new Blob([importResult.reportCsv], {
+    if (
+      !importResult ||
+      !importResult.issues ||
+      importResult.issues.length === 0
+    ) {
+      toast.info("No issues to report");
+      return;
+    }
+
+    // Use headers from backend or fallback to default
+    const headers = importResult.reportCsvHeaders || [
+      "Original Row",
+      "Code",
+      "Status",
+      "Errors / Warnings",
+    ];
+
+    // Generate CSV content
+    let csv = headers.join(",") + "\n";
+
+    importResult.issues.forEach((issue) => {
+      const row = [
+        issue.row,
+        `"${issue.code || "N/A"}"`,
+        `"${issue.status}"`,
+        `"${(issue.details || "").replace(/"/g, '""')}"`,
+      ];
+      csv += row.join(",") + "\n";
+    });
+
+    const blob = new Blob([csv], {
       type: "text/csv;charset=utf-8;",
     });
     const url = window.URL.createObjectURL(blob);
@@ -365,6 +399,12 @@ export default function AdminImportProducts() {
   const readyToSubmit =
     Boolean(csvFile) && Boolean(zipFile) && validationErrors.length === 0;
 
+  // Separate issues into errors and warnings for display
+  const errors =
+    importResult?.issues?.filter((i) => i.status === "Failed") || [];
+  const warnings =
+    importResult?.issues?.filter((i) => i.status === "Succeeded") || [];
+
   return (
     <AdminLayout
       title="Import Products"
@@ -373,110 +413,108 @@ export default function AdminImportProducts() {
         <button
           type="button"
           onClick={() => navigate("/admin/products")}
-          className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-medium tracking-wide text-mist transition-all hover:border-cream/40 hover:text-cream"
+          className="flex items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-medium tracking-wide text-mist transition-all hover:border-cream/40 hover:text-cream"
+          aria-label="Back to products"
         >
-          ← Back to products
+          <svg
+            aria-hidden="true"
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
+            />
+          </svg>
+          Back to products
         </button>
       }
     >
-<div className="flex w-full flex-col gap-3 overflow-hidden py-3">        {/* How it works */}
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-1 sm:p-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/25 bg-amber-400/10 text-amber-300">
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={1.5}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
-                />
-              </svg>
-            </span>
-            <h2 className="text-lg font-semibold text-cream">How to import</h2>
-          </div>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 px-4 py-2 sm:px-6 lg:px-8">
+        {/* How it works */}
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-6">
+          <h2 className="text-lg font-semibold text-cream">How to import</h2>
+          <div className="mt-6">
+            <div className="grid grid-cols-4 gap-0">
+              {STEPS.map((step, i) => (
+                <div key={step.title} className="flex flex-col items-center">
+                  <div className="relative flex w-full items-center justify-center">
+                    {i < STEPS.length - 1 && (
+                      <div className="absolute top-1/2 h-px -translate-y-1/2 bg-white/10 left-[calc(50%+20px)] right-[calc(-50%+20px)] sm:left-[calc(50%+32px)] sm:right-[calc(-50%+32px)]" />
+                    )}
 
-          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:flex sm:items-start sm:gap-0">
-            {STEPS.map((step, i) => (
-              <Fragment key={step.title}>
-                <div className="flex min-w-0 flex-1 flex-col items-center px-1 text-center sm:px-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-400/40 bg-white/[0.02] text-amber-300 sm:h-16 sm:w-16">
-                    <span className="h-5 w-5 sm:h-6 sm:w-6">
-                      <StepIcon name={step.icon} />
+                    <span className="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-400/40 bg-white/[0.02] text-amber-300 sm:h-16 sm:w-16">
+                      <span className="h-4 w-4 sm:h-6 sm:w-6">
+                        <StepIcon name={step.icon} />
+                      </span>
                     </span>
-                  </span>
-                  <p className="mt-2.5 text-sm font-semibold text-cream sm:mt-3 sm:text-base">
+                  </div>
+
+                  <p className="mt-2 text-center text-[11px] font-semibold text-cream sm:mt-3 sm:text-base">
                     {step.title}
                   </p>
-                  <p className="mt-1 text-xs font-light leading-relaxed text-mist/50">
+                  <p className="mt-1 hidden text-center text-xs font-light leading-relaxed text-mist/50 sm:block">
                     {step.body}
                   </p>
                 </div>
-                {i < STEPS.length - 1 && (
-                  <div className="mt-6 hidden h-px flex-1 bg-white/10 sm:mt-8 sm:block" />
-                )}
-              </Fragment>
-            ))}
-          </div>
-
-          {/* Download button and max products note - moved under stepper */}
-          <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              onClick={handleDownloadTemplate}
-              className="flex items-center gap-2 rounded-xl bg-amber-400/10 px-6 py-3 text-sm font-medium text-amber-300 transition-all hover:bg-amber-400/20 hover:text-amber-200 border border-amber-400/20 hover:border-amber-400/40"
-            >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                />
-              </svg>
-              Download Template CSV
-            </button>
-
-            <div className="flex items-center gap-2 rounded-lg border border-amber-400/20 bg-amber-400/5 px-4 py-2">
-  <svg
-    className="h-4 w-4 text-amber-300/60 shrink-0"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={1.5}
-  >
-    {/* Full circle */}
-    <circle cx="12" cy="12" r="9" strokeLinecap="round" strokeLinejoin="round" />
-    {/* Plus sign - perfectly centered */}
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M12 9v6M9 12h6"
-    />
-  </svg>
-  <span className="text-sm font-light text-amber-300/80">
-    Max 100 products per import
-  </span>
-</div>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Upload */}
+        {/* Import requirements */}
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+          <h3 className="text-[0.6rem] font-semibold uppercase tracking-[0.15em] text-cream/70">
+            Before you upload
+          </h3>
+          <ul className="mt-3 space-y-2 text-sm font-light text-mist/70">
+            <li className="flex gap-2">
+              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-mist/40" />
+              <span>
+                The CSV file can't be empty, it needs a header row plus at least
+                one product.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-mist/40" />
+              <span>The CSV can't contain more than 100 rows.</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-mist/40" />
+              <span>
+                The ZIP file can't be empty, it should include every image
+                referenced in your CSV.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-mist/40" />
+              <span>
+                Column names need to match the template exactly.{" "}
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="font-medium text-amber-300 underline underline-offset-2 transition-colors hover:text-amber-200"
+                >
+                  Download the template
+                </button>{" "}
+                to see the correct format.
+              </span>
+            </li>
+          </ul>
+        </div>
 
-<div className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-2 sm:p-3">          <h3 className="text-[0.6rem] font-light uppercase tracking-[0.15em] text-mist/60">
+        {/* Upload */}
+        <div className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+          <h3 className="text-[0.6rem] font-semibold uppercase tracking-[0.15em] text-cream/70">
             Upload files
           </h3>
 
-<div className="mt-2 grid gap-3 sm:grid-cols-2">            <div className="flex flex-col">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col">
               <label className="mb-1 block text-xs font-light text-cream">
                 CSV file <span className="text-red-400">*</span>
               </label>
@@ -553,7 +591,7 @@ export default function AdminImportProducts() {
             </div>
           </div>
 
-          <div className="mt-2 flex gap-2">
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
               onClick={handleSubmit}
@@ -570,140 +608,126 @@ export default function AdminImportProducts() {
               Cancel
             </button>
           </div>
+
           {/* Import Results & Report Download Section */}
-{importResult && (
-  <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
-      <div>
-        <h3 className="text-base font-medium text-cream">
-          Import Processing Report
-        </h3>
-        <p className="mt-0.5 text-xs font-light text-mist/60">
-          {importResult.message || "Bulk import completed"}
-        </p>
-      </div>
+          {importResult && (
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
+                <div>
+                  <h3 className="text-base font-medium text-cream">
+                    Import Processing Report
+                  </h3>
+                  <p className="mt-0.5 text-xs font-light text-mist/60">
+                    Bulk import completed
+                  </p>
+                </div>
 
-      {importResult.reportCsv && (
-        <button
-          type="button"
-          onClick={handleDownloadReport}
-          className="flex items-center gap-2 rounded-xl border border-sand/40 bg-sand/20 px-4 py-2 text-sm font-medium text-sand transition-all hover:bg-sand/30 hover:text-cream"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-            />
-          </svg>
-          Download Report CSV
-        </button>
-      )}
-    </div>
-
-    {importResult.summary && (
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-lg border border-white/10 bg-ink/40 p-2 text-center">
-          <p className="text-[0.6rem] uppercase tracking-wider text-mist/60">
-            Total Rows
-          </p>
-          <p className="mt-1 text-base font-semibold text-cream">
-            {importResult.summary.totalRows}
-          </p>
-        </div>
-        <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-2 text-center">
-          <p className="text-[0.6rem] uppercase tracking-wider text-emerald-300">
-            Successful
-          </p>
-          <p className="mt-1 text-base font-semibold text-emerald-400">
-            {importResult.summary.successCount}
-          </p>
-        </div>
-        <div className="rounded-lg border border-red-400/20 bg-red-400/5 p-2 text-center">
-          <p className="text-[0.6rem] uppercase tracking-wider text-red-300">
-            Failed Rows
-          </p>
-          <p className="mt-1 text-base font-semibold text-red-400">
-            {importResult.summary.failedCount}
-          </p>
-        </div>
-        <div className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-center">
-          <p className="text-[0.6rem] uppercase tracking-wider text-amber-300">
-            Warnings
-          </p>
-          <p className="mt-1 text-base font-semibold text-amber-400">
-            {importResult.summary.warningCount}
-          </p>
-        </div>
-      </div>
-    )}
-
-    {/* Errors list */}
-    {importResult.invalid && importResult.invalid.length > 0 && (
-      <div className="mt-4">
-        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-red-400">
-          Failed Rows ({importResult.invalid.length})
-        </h4>
-        <div className="max-h-36 overflow-y-auto space-y-1.5 rounded-lg border border-red-400/20 bg-red-400/5 p-2 text-xs font-light">
-          {importResult.invalid.map((item, idx) => (
-            <div
-              key={idx}
-              className="flex items-start gap-2 border-b border-white/5 pb-1.5 last:border-b-0"
-            >
-              <span className="shrink-0 font-mono text-red-300">
-                Row {item.row} ({item.code}):
-              </span>
-              <div className="text-mist/80 min-w-0">
-                {Array.isArray(item.errors) && item.errors.length > 1 ? (
-                  <ul className="list-disc pl-4 space-y-0.5">
-                    {item.errors.map((err, errIdx) => (
-                      <li key={errIdx}>{err}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span>{item.error}</span>
+                {importResult.issues && importResult.issues.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadReport}
+                    className="flex items-center gap-2 rounded-xl border border-sand/40 bg-sand/20 px-4 py-2 text-sm font-medium text-sand transition-all hover:bg-sand/30 hover:text-cream"
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                      />
+                    </svg>
+                    Download Report CSV
+                  </button>
                 )}
               </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    )}
 
-    {/* Warnings list */}
-    {importResult.valid &&
-      importResult.valid.some((v) => v.warnings !== "None") && (
-        <div className="mt-3">
-          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
-            Warnings
-          </h4>
-          <div className="max-h-36 overflow-y-auto space-y-1.5 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-xs font-light">
-            {importResult.valid
-              .filter((v) => v.warnings !== "None")
-              .map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-2 border-b border-white/5 pb-1.5 last:border-b-0"
-                >
-                  <span className="shrink-0 font-mono text-amber-300">
-                    Row {item.row} ({item.code}):
-                  </span>
-                  <span className="text-mist/80">
-                    {item.warnings}
-                  </span>
+              {importResult.summary && (
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded-lg border border-white/10 bg-ink/40 p-2 text-center">
+                    <p className="text-[0.6rem] uppercase tracking-wider text-mist/60">
+                      Total Rows
+                    </p>
+                    <p className="mt-1 text-base font-semibold text-cream">
+                      {importResult.summary.totalRows}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-2 text-center">
+                    <p className="text-[0.6rem] uppercase tracking-wider text-emerald-300">
+                      Successful
+                    </p>
+                    <p className="mt-1 text-base font-semibold text-emerald-400">
+                      {importResult.summary.successCount}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-red-400/20 bg-red-400/5 p-2 text-center">
+                    <p className="text-[0.6rem] uppercase tracking-wider text-red-300">
+                      Failed Rows
+                    </p>
+                    <p className="mt-1 text-base font-semibold text-red-400">
+                      {importResult.summary.failedCount}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-center">
+                    <p className="text-[0.6rem] uppercase tracking-wider text-amber-300">
+                      Warnings
+                    </p>
+                    <p className="mt-1 text-base font-semibold text-amber-400">
+                      {importResult.summary.warningCount}
+                    </p>
+                  </div>
                 </div>
-              ))}
-          </div>
-        </div>
-      )}
-  </div>
-)}
+              )}
+
+              {/* Errors list */}
+              {errors.length > 0 && (
+                <div className="mt-4">
+                  <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-red-400">
+                    Failed Rows ({errors.length})
+                  </h4>
+                  <div className="max-h-36 overflow-y-auto space-y-1.5 rounded-lg border border-red-400/20 bg-red-400/5 p-2 text-xs font-light">
+                    {errors.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-2 border-b border-white/5 pb-1.5 last:border-b-0"
+                      >
+                        <span className="shrink-0 font-mono text-red-300">
+                          Row {item.row} ({item.code}):
+                        </span>
+                        <span className="text-mist/80">{item.details}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Warnings list */}
+              {warnings.length > 0 && (
+                <div className="mt-3">
+                  <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                    Warnings ({warnings.length})
+                  </h4>
+                  <div className="max-h-36 overflow-y-auto space-y-1.5 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-xs font-light">
+                    {warnings.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-2 border-b border-white/5 pb-1.5 last:border-b-0"
+                      >
+                        <span className="shrink-0 font-mono text-amber-300">
+                          Row {item.row} ({item.code}):
+                        </span>
+                        <span className="text-mist/80">{item.details}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </AdminLayout>

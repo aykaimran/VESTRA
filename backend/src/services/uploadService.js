@@ -1,5 +1,5 @@
 /**
- * Upload service configuration using multer to handle file upload limits, 
+ * Upload service configuration using multer to handle file upload limits,
  * directory organization, and uniqueness verification for images.
  */
 
@@ -103,9 +103,4 @@ const receiveBulkFiles = (req, res, next) =>
     res.status(400).json({ message: error.message || "File upload error" });
   });
 
-export {
-  discardOnFailure,
-  receiveImage,
-  uploadAny,
-  receiveBulkFiles,
-};
+export { discardOnFailure, receiveImage, uploadAny, receiveBulkFiles };

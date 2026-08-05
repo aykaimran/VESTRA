@@ -49,13 +49,14 @@ const valueLabel = (discount) =>
     ? `${discount.value}% off`
     : `${formatPlainPrice(discount.value)} off`;
 
-
 const ROW_GRID =
   "grid grid-cols-[minmax(120px,1.6fr)_minmax(64px,0.8fr)_minmax(64px,0.8fr)_minmax(64px,0.8fr)_minmax(64px,0.8fr)_minmax(56px,0.7fr)_minmax(76px,0.9fr)_minmax(92px,1fr)_minmax(56px,0.7fr)]";
 
 function Schedule({ discount }) {
   if (!discount.startAt)
-    return <p className="text-[0.65rem] font-light text-mist/40">Not scheduled</p>;
+    return (
+      <p className="text-[0.65rem] font-light text-mist/40">Not scheduled</p>
+    );
 
   return (
     <p className="whitespace-nowrap text-[0.65rem] font-light tabular-nums text-mist/60">

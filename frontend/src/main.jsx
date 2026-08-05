@@ -12,7 +12,7 @@ import "./index.css";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
-import { GOOGLE_CLIENT_ID } from "./config"; 
+import { GOOGLE_CLIENT_ID } from "./config";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

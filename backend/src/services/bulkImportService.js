@@ -333,7 +333,7 @@ export const processBulkImport = async ({ csvFile, zipFile }) => {
   const BATCH_SIZE = 50;
 
   if (validRows.length > 0) {
-    //process images first and map them to rows
+    //processing images first and map them to rows
     const rowsWithImages = validRows.map((row) => {
       const imagesJson = [];
       for (const imgObj of row.foundImages) {
@@ -494,7 +494,6 @@ export const processBulkImport = async ({ csvFile, zipFile }) => {
     }
   }
 
-  // Format Output Reports
   const reportIssueRows = [
     ...invalidRows.map((r) => ({
       row: r.row,
@@ -507,22 +506,28 @@ export const processBulkImport = async ({ csvFile, zipFile }) => {
       .map((r) => ({
         row: r.row,
         code: r.code,
-        status: "Success with Warning",
+        status: "Succeeded",
         details: r.warnings.join(" | "),
       })),
   ].sort((a, b) => a.row - b.row);
 
-  const csvHeaders = "Row,Code,Status,Errors / Warnings\n";
-  const reportCsvLines = reportIssueRows.map(
-    (r) =>
-      `${r.row},"${r.code}","${r.status}","${r.details.replace(/"/g, '""')}"`,
-  );
-  const reportCsv = csvHeaders + reportCsvLines.join("\n");
-
   const warningCount = validRows.reduce((sum, r) => sum + r.warnings.length, 0);
 
+  const issuesList = reportIssueRows.map((r) => ({
+    row: r.row,
+    code: r.code,
+    status: r.status,
+    details: r.details,
+  }));
+
+  const reportCsvHeaders = [
+    "Original Row",
+    "Code",
+    "Status",
+    "Errors / Warnings",
+  ];
+
   return {
-    message: "Bulk import processing completed",
     summary: {
       totalRows: records.length,
       successCount: validRows.length,
@@ -531,14 +536,7 @@ export const processBulkImport = async ({ csvFile, zipFile }) => {
       createdProductsCount,
       createdVariantsCount,
     },
-    valid: validRows.map((r) => ({
-      row: r.row,
-      code: r.code,
-      status: r.isNewProduct ? "Product & Variant Created" : "Variant Added",
-      warnings: r.warnings.length > 0 ? r.warnings.join(" | ") : "None",
-    })),
-    invalid: invalidRows,
-    reportIssues: reportIssueRows,
-    reportCsv,
+    issues: issuesList,
+    reportCsvHeaders: reportCsvHeaders,
   };
 };

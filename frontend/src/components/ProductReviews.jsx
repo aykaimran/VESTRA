@@ -289,17 +289,17 @@ export default function ProductReviews({
     }, 3000);
     return () => clearTimeout(timer);
   }, [highlightedId]);
-useEffect(() => {
-  const handleEscape = (e) => {
-    if (e.key === "Escape" && previewImage) {
-      setPreviewImage(null);
-    }
-  };
-  window.addEventListener("keydown", handleEscape);
-  return () => {
-    window.removeEventListener("keydown", handleEscape);
-  };
-}, [previewImage]);
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === "Escape" && previewImage) {
+        setPreviewImage(null);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [previewImage]);
 
   return (
     <section

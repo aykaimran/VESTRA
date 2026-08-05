@@ -43,7 +43,6 @@ const code = Joi.string()
     "string.min": "Code must be at least {#limit} characters",
   });
 
-
 const value = Joi.when("valueType", {
   is: "percentage",
   then: Joi.number().greater(0).max(100).precision(2).messages({
@@ -108,13 +107,17 @@ export const updateDiscountSchema = Joi.object({
 
 export const validateDiscountSchema = Joi.object({
   couponCode: Joi.string().trim().uppercase().allow(null, "").default(null),
-  items: Joi.array().items(
-    Joi.object({
-      variantId: Joi.number().integer().positive().required(),
-      quantity: Joi.number().integer().positive().required(),
-    })
-  ).min(1).required().messages({
-    "array.min": "Cart items cannot be empty",
-    "any.required": "Cart items are required",
-  }),
+  items: Joi.array()
+    .items(
+      Joi.object({
+        variantId: Joi.number().integer().positive().required(),
+        quantity: Joi.number().integer().positive().required(),
+      }),
+    )
+    .min(1)
+    .required()
+    .messages({
+      "array.min": "Cart items cannot be empty",
+      "any.required": "Cart items are required",
+    }),
 });

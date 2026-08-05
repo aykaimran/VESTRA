@@ -24,7 +24,12 @@ function Field({ label, value, span }) {
   );
 }
 
-export default function UserDetails({ user, onToggleBlock, onDismiss, hasReviews }) {
+export default function UserDetails({
+  user,
+  onToggleBlock,
+  onDismiss,
+  hasReviews,
+}) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [isClosing, setIsClosing] = useState(false);

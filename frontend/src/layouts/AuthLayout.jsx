@@ -3,7 +3,7 @@
  * The form itself is passed in as children.
  */
 
-export default function AuthLayout({ title, subtitle, children }) { 
+export default function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="relative flex h-screen items-center justify-center overflow-hidden bg-ink px-4 py-4 md:px-6">
       <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-stone/60 blur-3xl" />
@@ -22,5 +22,5 @@ export default function AuthLayout({ title, subtitle, children }) {
         </div>
       </div>
     </div>
-  )
+  );
 }

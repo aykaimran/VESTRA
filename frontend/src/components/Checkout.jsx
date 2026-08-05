@@ -106,7 +106,7 @@ function LastOrderBanner({ order, onUsePrevious, onUseDifferent }) {
           {order.city}, {order.state} {order.postalCode}
         </p>
       </div>
-      
+
       <div className="mt-4 flex flex-wrap gap-3">
         <button
           type="button"
@@ -437,16 +437,16 @@ export function Confirmation({ order }) {
         </div>
 
         <div className="flex items-center justify-between gap-4 border-t border-white/10 px-6 py-4">
-  <div className="flex items-center gap-2">
-    <span className="font-light text-mist/60">Pay on delivery</span>
-    <span className="rounded-full border border-sand/30 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-sand text-center">
-      Cash
-    </span>
-  </div>
-  <span className="text-lg font-medium tabular-nums text-cream">
-    {formatPrice(order.total)}
-  </span>
-</div>
+          <div className="flex items-center gap-2">
+            <span className="font-light text-mist/60">Pay on delivery</span>
+            <span className="rounded-full border border-sand/30 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-sand text-center">
+              Cash
+            </span>
+          </div>
+          <span className="text-lg font-medium tabular-nums text-cream">
+            {formatPrice(order.total)}
+          </span>
+        </div>
       </div>
 
       <div className="mt-6 w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-left">

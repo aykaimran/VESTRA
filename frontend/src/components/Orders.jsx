@@ -48,7 +48,8 @@ function ListSkeleton() {
 }
 function OrderRow({ order, onGiveReview }) {
   const items = countItems(order);
-  const allReviewed = order.items.length > 0 && order.items.every((item) => item.isReviewed);
+  const allReviewed =
+    order.items.length > 0 && order.items.every((item) => item.isReviewed);
 
   return (
     <li className="flex flex-wrap items-center gap-4 border-b border-white/10 px-5 py-4 transition-colors last:border-b-0 hover:bg-white/5">
@@ -66,21 +67,39 @@ function OrderRow({ order, onGiveReview }) {
             {items === 1 ? "item" : "items"}
           </p>
         </div>
-
-        <div className="text-right">
-          <p className="text-sm font-medium tabular-nums text-cream">
-            {formatPrice(order.total)}
-          </p>
-        </div>
       </Link>
 
-      <div className="flex shrink-0 items-center gap-3">
-        {/* Give Review link */}
-        {!allReviewed && (
+      {/* Right side: Review button + Price + View details */}
+      <div className="flex items-center gap-4 ml-auto">
+        {/* Review button or "All reviewed" badge */}
+        {allReviewed ? (
+          <div className="flex items-center gap-1.5 rounded-full border border-green-400/30 bg-green-400/5 px-3 py-1.5">
+            <svg
+              aria-hidden="true"
+              className="h-3.5 w-3.5 text-green-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <span className="text-xs font-medium text-green-300 whitespace-nowrap">
+              All items reviewed
+            </span>
+          </div>
+        ) : (
           <button
             type="button"
-            onClick={() => onGiveReview(order)}
-            className="flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/5 px-3 py-1.5 text-xs font-medium text-amber-300 transition-all hover:border-amber-400/50 hover:bg-amber-400/10"
+            onClick={(e) => {
+              e.stopPropagation();
+              onGiveReview(order);
+            }}
+            className="flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/5 px-3 py-1.5 text-xs font-medium text-amber-300 transition-all hover:border-amber-400/50 hover:bg-amber-400/10 whitespace-nowrap"
           >
             <svg
               aria-hidden="true"
@@ -100,9 +119,17 @@ function OrderRow({ order, onGiveReview }) {
           </button>
         )}
 
+        {/* Price */}
+        <Link to={`/orders/${order.id}`} className="text-right cursor-pointer">
+          <p className="text-sm font-medium tabular-nums text-cream">
+            {formatPrice(order.total)}
+          </p>
+        </Link>
+
+        {/* View details link */}
         <Link
           to={`/orders/${order.id}`}
-          className="flex items-center gap-1 text-xs font-medium text-mist/60 transition-all hover:text-cream"
+          className="flex items-center gap-1 text-xs font-medium text-mist/60 transition-all hover:text-cream whitespace-nowrap"
         >
           View details
           <svg
@@ -317,7 +344,7 @@ export default function Orders() {
                   };
                 }
                 return o;
-              })
+              }),
             );
           }}
         />

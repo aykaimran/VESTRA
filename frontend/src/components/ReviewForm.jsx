@@ -112,7 +112,6 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
   const selectedProduct = products.find((p) => String(p.id) === productId);
   const isSelectedReviewed = selectedProduct?.isReviewed || false;
 
-  // ✅ Only set initial product, don't auto-change when selection changes
   useEffect(() => {
     if (products.length > 0 && !productId) {
       const notReviewed = products.find((p) => !p.isReviewed);
@@ -277,7 +276,8 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
     }, 300);
   };
 
-  const allReviewed = products.length > 0 && products.every((p) => p.isReviewed);
+  const allReviewed =
+    products.length > 0 && products.every((p) => p.isReviewed);
   const hasProducts = products.length > 0;
   const hasReviewedProducts = products.some((p) => p.isReviewed);
 
@@ -296,6 +296,11 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
         className={`w-full max-w-4xl rounded-2xl border border-white/10 bg-gradient-to-b from-stone to-ink shadow-2xl shadow-ink/60 flex flex-col max-h-[90vh] ${
           isClosing ? "drawer-out" : "drawer-in"
         }`}
+        style={{
+          backgroundColor: "rgba(0, 0, 0, 0.6)",
+          backdropFilter: "blur(8px)",
+          WebkitBackdropFilter: "blur(8px)",
+        }}
       >
         {/* Header */}
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-8 py-5">
@@ -461,7 +466,10 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
                         (optional)
                       </span>
                     </label>
-                    <CharCounter current={title.length} max={MAX_TITLE_LENGTH} />
+                    <CharCounter
+                      current={title.length}
+                      max={MAX_TITLE_LENGTH}
+                    />
                   </div>
                   <input
                     id="review-title"
@@ -516,7 +524,10 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
                             stroke="currentColor"
                             strokeWidth={2}
                           >
-                            <path strokeLinecap="round" d="M6 18L18 6M6 6l12 12" />
+                            <path
+                              strokeLinecap="round"
+                              d="M6 18L18 6M6 6l12 12"
+                            />
                           </svg>
                         </button>
                       </div>
@@ -579,7 +590,10 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
                     id="review-description"
                     value={description}
                     onChange={(e) => {
-                      const val = e.target.value.slice(0, MAX_DESCRIPTION_LENGTH);
+                      const val = e.target.value.slice(
+                        0,
+                        MAX_DESCRIPTION_LENGTH,
+                      );
                       setDescription(val);
                       if (errors.description) {
                         setErrors((prev) => ({ ...prev, description: "" }));
@@ -591,7 +605,9 @@ export default function ReviewForm({ order, onDismiss, onSubmit }) {
                     className={`${INPUT} resize-none flex-1 min-h-[180px]`}
                   />
                   {errors.description && (
-                    <p className="mt-1 text-xs text-red-400">{errors.description}</p>
+                    <p className="mt-1 text-xs text-red-400">
+                      {errors.description}
+                    </p>
                   )}
                 </div>
               </div>

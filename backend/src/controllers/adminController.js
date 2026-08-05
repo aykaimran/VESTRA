@@ -143,4 +143,3 @@ export const bulkImportProducts = async (req, res) => {
     return handleError(res, error, "Bulk import products");
   }
 };
-

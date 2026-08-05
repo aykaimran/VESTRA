@@ -16,15 +16,22 @@ export const exchangeCodeForTokens = async (code) => {
       grant_type: "authorization_code",
     });
 
-    const response = await axios.post(config.google.tokenUri, params.toString(), {
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
+    const response = await axios.post(
+      config.google.tokenUri,
+      params.toString(),
+      {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
       },
-    });
+    );
 
     return response.data;
   } catch (error) {
-    console.error("Google token exchange error:", error.response?.data || error.message);
+    console.error(
+      "Google token exchange error:",
+      error.response?.data || error.message,
+    );
     throwError(401, "Failed to authenticate with Google");
   }
 };
@@ -39,7 +46,10 @@ export const getGoogleUserInfo = async (accessToken) => {
 
     return response.data;
   } catch (error) {
-    console.error("Google user info error:", error.response?.data || error.message);
+    console.error(
+      "Google user info error:",
+      error.response?.data || error.message,
+    );
     throwError(401, "Failed to get user info from Google");
   }
 };
