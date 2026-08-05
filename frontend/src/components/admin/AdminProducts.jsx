@@ -373,11 +373,16 @@ export default function AdminProducts() {
     }));
 
     const updatedVariants = (variantChanges.updated || []).map((v) => {
-      const relativeImages = (v.images || []).map((img) => ({
-        imageUrl: img.url.startsWith("http")
-          ? new URL(img.url).pathname
-          : img.url,
-      }));
+      // Strip to bare filename so the backend stores "uuid.jpg", not "/clothes/uuid.jpg".
+      // The order of this array is the display order — index 0 is the cover photo.
+      const relativeImages = (v.images || []).map((img) => {
+        let raw = img.url ?? "";
+        if (raw.startsWith("http")) {
+          try { raw = new URL(raw).pathname; } catch { /* keep raw */ }
+        }
+        const filename = raw.replace(/^\/?(clothes\/)?/i, "").replace(/^\//, "");
+        return { imageUrl: filename };
+      });
       return {
         id: v.id,
         size: v.size.trim(),

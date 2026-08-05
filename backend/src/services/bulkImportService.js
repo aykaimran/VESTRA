@@ -6,7 +6,7 @@ import {
   createProducts,
   createVariants,
 } from "./productService.js";
-import { validateBulkRow, extractUniqueCodes } from "../utils/validators.js";
+import { validateBulkRow } from "../utils/validators.js";
 import { saveRowImages } from "./uploadService.js";
 
 const buildExistingMaps = async (uniqueCodes) => {
@@ -145,7 +145,7 @@ const toVariantPayload = (productId, row) => ({
   images: row.imagesJson || [],
 });
 
-const buildReport = (records, validRows, invalidRows, counts) => {
+const buildResponse = (records, validRows, invalidRows, counts) => {
   const issues = [
     ...invalidRows.map((r) => ({
       row: r.row,
@@ -175,14 +175,19 @@ const buildReport = (records, validRows, invalidRows, counts) => {
     reportCsvHeaders: ["Original Row", "Code", "Status", "Errors / Warnings"],
   };
 };
+const extractUniqueCodes = (records) => [
+  ...new Set(
+    records.map((r) => (r.code || "").trim().toUpperCase()).filter(Boolean),
+  ),
+];
 
 export const processBulkImport = async (records, zipImageMap) => {
   if (!records?.length) throwError(400, "No records provided for import");
 
-  const [categoryMap, { productMap, variantSet }] = await Promise.all([
-    getCategoryMap(),
-    buildExistingMaps(extractUniqueCodes(records)),
-  ]);
+  const categoryMap = await getCategoryMap();
+  const { productMap, variantSet } = await buildExistingMaps(
+    extractUniqueCodes(records),
+  );
 
   const validRows = [];
   const invalidRows = [];
@@ -274,5 +279,5 @@ export const processBulkImport = async (records, zipImageMap) => {
       ? await persistRows(validRows, batchProductsMap, productMap)
       : { createdProductsCount: 0, createdVariantsCount: 0 };
 
-  return buildReport(records, validRows, invalidRows, counts);
+  return buildResponse(records, validRows, invalidRows, counts);
 };

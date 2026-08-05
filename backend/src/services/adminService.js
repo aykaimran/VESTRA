@@ -310,8 +310,18 @@ const updateProduct = async (id, body) => {
         replacements.stock = v.stock;
       }
       if (v.images !== undefined) {
+        // Normalise each entry to a bare filename ("uuid.jpg") so the stored
+        // array is clean regardless of what the client sends.  The order of
+        // the array determines which image is the cover photo (index 0).
+        const cleanImages = (v.images || []).map((img) => {
+          let raw = img?.imageUrl || img?.url || "";
+          if (/^https?:\/\//i.test(raw)) {
+            try { raw = new URL(raw).pathname; } catch { /* keep raw */ }
+          }
+          return { imageUrl: raw.replace(/^\/?clothes\//i, "").replace(/^\//, "").trim() };
+        });
         updates.push("images = :images");
-        replacements.images = JSON.stringify(v.images || []);
+        replacements.images = JSON.stringify(cleanImages);
       }
 
       if (updates.length > 0) {
@@ -415,9 +425,7 @@ const updateProduct = async (id, body) => {
       size: v.size,
       colour: v.colour,
       stock: Number(v.stock),
-      images: imgs.map((img) => ({
-        url: toAbsoluteImageUrl(img.imageUrl),
-      })),
+      images: imgs.map((img) => ({ url: toAbsoluteImageUrl(img.imageUrl) })),
     };
   });
 
@@ -773,10 +781,7 @@ const updateProductVariant = async (id, body) => {
 
   return {
     ...updated,
-    images: parseImages(updated.images).map((img) => ({
-      id: null,
-      url: toAbsoluteImageUrl(img?.imageUrl),
-    })),
+    images: parseImages(updated.images).map((img) => ({ url: toAbsoluteImageUrl(img?.imageUrl) })),
   };
 };
 

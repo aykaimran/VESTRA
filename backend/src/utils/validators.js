@@ -10,9 +10,3 @@ export const validateBulkRow = (rawRow) => {
   const errors = error ? error.details.map((d) => d.message) : [];
   return { value, errors };
 };
-
-export const extractUniqueCodes = (records) => [
-  ...new Set(
-    records.map((r) => (r.code || "").trim().toUpperCase()).filter(Boolean),
-  ),
-];

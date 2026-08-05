@@ -190,6 +190,9 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
+  const [draggedIndex, setDraggedIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
+
   const totalPhotosCount = images.length + files.length;
   const full = totalPhotosCount >= MAX_PHOTOS;
 
@@ -213,6 +216,67 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
       });
     };
   }, [previews]);
+
+  const reorderPhotos = (reorderedPreviews) => {
+    const newImages = [];
+    const newFiles = [];
+
+    reorderedPreviews.forEach((preview) => {
+      if (preview.type === "existing") {
+        newImages.push(preview.data);
+      } else {
+        newFiles.push(preview.data);
+      }
+    });
+
+    onChange({
+      images: newImages,
+      files: newFiles,
+    });
+  };
+
+  const handleDragStart = (e, index) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+    // Add a small delay to allow the drag image to render
+    setTimeout(() => {
+      e.currentTarget.classList.add("opacity-50");
+    }, 0);
+  };
+
+  const handleDragEnd = (e) => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+    e.currentTarget.classList.remove("opacity-50");
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handleDrop = (e, dropIndex) => {
+    e.preventDefault();
+    const dragIndex = draggedIndex;
+
+    if (dragIndex === null || dragIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const newPreviews = [...previews];
+    const [removed] = newPreviews.splice(dragIndex, 1);
+    newPreviews.splice(dropIndex, 0, removed);
+
+    reorderPhotos(newPreviews);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnter = (index) => {
+    setDragOverIndex(index);
+  };
 
   const addFile = (file) => {
     if (!file || full) return;
@@ -243,14 +307,27 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
         {previews.map((preview, index) => (
           <div
             key={`${preview.url}-${index}`}
-            className={`${SLOT} group border border-white/10 bg-ink/60`}
+            draggable={true}
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragEnd={handleDragEnd}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnter={() => handleDragEnter(index)}
+            className={`${SLOT} group border border-white/10 bg-ink/60 transition-all duration-200 ${
+              dragOverIndex === index &&
+              draggedIndex !== null &&
+              draggedIndex !== index
+                ? "border-sand border-2 scale-105 shadow-lg shadow-sand/20"
+                : ""
+            } ${draggedIndex === index ? "opacity-50" : ""}`}
           >
             <img
               src={preview.url}
               alt=""
               crossOrigin="anonymous"
-              className="h-full w-full object-cover cursor-zoom-in hover:opacity-90"
+              className="h-full w-full object-cover cursor-grab active:cursor-grabbing hover:opacity-90"
               onClick={() => setPreviewImage(preview.url)}
+              draggable={false}
             />
             {index === 0 && (
               <span className="absolute inset-x-0 bottom-0 bg-amber-400/80 py-0.5 text-center text-[0.5rem] font-semibold uppercase tracking-[0.1em] text-ink">
@@ -322,7 +399,7 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-[9999]  flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
         >
           <img
             src={previewImage}
@@ -914,7 +991,6 @@ export default function ProductEditor({
                     )}
                   </label>
 
-                  {/* ✅ SINGLE BUTTON - Changes text dynamically */}
                   <button
                     type="button"
                     onClick={handleGenerateDescription}
@@ -1053,7 +1129,10 @@ export default function ProductEditor({
                     {/* Photo strip */}
                     <div className="mt-4 border-t border-white/5 pt-3">
                       <p className="mb-2 text-[0.6rem] uppercase tracking-[0.12em] text-mist/50">
-                        Photos
+                        Photos{" "}
+                        <span className="normal-case text-mist/30">
+                          (Drag to reorder)
+                        </span>
                       </p>
                       <VariantPhotosUnified
                         images={variant.images}
@@ -1089,7 +1168,7 @@ export default function ProductEditor({
             <button
               type="submit"
               disabled={status.saving || (isEdit && !hasUnsavedChanges)}
-              className="rounded-xl bg-cream px-6 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-xl bg-cream px-6 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand disabled:hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40"
             >
               {status.saving
                 ? "Saving…"
