@@ -1,500 +1,152 @@
-/**
- * Bulk product import service. Parses CSV + ZIP files, validates rows,
- * checks for duplicate codes and variant size/colour combinations,
- * processes images with UUIDs, and inserts data into the database in bulk.
- */
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import AdmZip from "adm-zip";
-import { parse } from "csv-parse/sync";
-import { QueryTypes } from "sequelize";
-import sequelize from "../config/db.js";
-import config from "../config/config.js";
 import { throwError } from "./errorService.js";
+import { getCategoryMap } from "./categoryService.js";
+import {
+  getExistingProductsByCodes,
+  getExistingVariantsByProductIds,
+  createProducts,
+  createVariants,
+} from "./productService.js";
+import { validateBulkRow, extractUniqueCodes } from "../utils/validators.js";
+import { saveRowImages } from "./uploadService.js";
 
-const clothesUploadDir = path.join(config.uploads.dir, "clothes");
-fs.mkdirSync(clothesUploadDir, { recursive: true });
+const buildExistingMaps = async (uniqueCodes) => {
+  const existingProducts = await getExistingProductsByCodes(uniqueCodes);
+  const productMap = new Map(existingProducts.map((p) => [p.code, p]));
+  //gives hte result in the form [['ABC123', {id:101,...}], ['XYZ789', {id:102,...}]]
 
-export const processBulkImport = async ({ csvFile, zipFile }) => {
-  if (!csvFile || !csvFile.buffer || csvFile.size === 0) {
-    throwError(400, "CSV file is required and cannot be empty");
-  }
-  if (!zipFile || !zipFile.buffer || zipFile.size === 0) {
-    throwError(400, "ZIP file is required and cannot be empty");
-  }
-
-  const csvExt = path.extname(csvFile.originalname || "").toLowerCase();
-  if (csvExt !== ".csv") {
-    throwError(400, "First file must be a .csv file");
-  }
-
-  const zipExt = path.extname(zipFile.originalname || "").toLowerCase();
-  if (zipExt !== ".zip") {
-    throwError(400, "Second file must be a .zip file");
-  }
-
-  //extract ZIP contents in memory
-  let zip;
-  try {
-    zip = new AdmZip(zipFile.buffer);
-  } catch {
-    throwError(
-      400,
-      "Failed to read ZIP archive. Please ensure it is a valid .zip file",
-    );
-  }
-
-  const zipEntries = zip.getEntries();
-  const zipImageMap = new Map();
-  for (const entry of zipEntries) {
-    if (!entry.isDirectory) {
-      const baseName = path.basename(entry.entryName).toLowerCase();
-      zipImageMap.set(baseName, entry);
-    }
-  }
-
-  //parse CSV
-  let records;
-  try {
-    records = parse(csvFile.buffer, {
-      columns: true,
-      skip_empty_lines: true,
-      trim: true,
-    });
-  } catch (err) {
-    throwError(400, `CSV parse error: ${err.message}`);
-  }
-
-  if (!Array.isArray(records) || records.length === 0) {
-    throwError(400, "CSV file contains no data rows");
-  }
-
-  //prefetch existing Categories, Products, and ProductVariants
-  const categories = await sequelize.query(
-    `SELECT id, LOWER(name) AS nameLower FROM Categories`,
-    { type: QueryTypes.SELECT },
+  const existingVariants = await getExistingVariantsByProductIds(
+    existingProducts.map((p) => p.id),
   );
-  const categoryMap = new Map(categories.map((c) => [c.nameLower, c.id]));
-
-  const rawCodes = records
-    .map((r) =>
-      (r.code || r.Code || r.product_code || r.productCode || "")
-        .trim()
-        .toUpperCase(),
-    )
-    .filter(Boolean);
-  const uniqueCodes = [...new Set(rawCodes)];
-
-  let existingProducts = [];
-  if (uniqueCodes.length > 0) {
-    existingProducts = await sequelize.query(
-      `SELECT id, code, categoryId, details FROM Products WHERE code IN (:codes)`,
-      { replacements: { codes: uniqueCodes }, type: QueryTypes.SELECT },
-    );
-  }
-  const existingProductMap = new Map(existingProducts.map((p) => [p.code, p]));
-
-  const existingProductIds = existingProducts.map((p) => p.id);
-  let existingVariants = [];
-  if (existingProductIds.length > 0) {
-    existingVariants = await sequelize.query(
-      `SELECT id, productId, UPPER(TRIM(COALESCE(size, ''))) AS sizeNorm, LOWER(TRIM(COALESCE(colour, ''))) AS colourNorm FROM ProductVariants WHERE productId IN (:ids)`,
-      { replacements: { ids: existingProductIds }, type: QueryTypes.SELECT },
-    );
-  }
-  const existingVariantSet = new Set(
+  const variantSet = new Set( //made to store unique variant keys for quick lookup and checking duplicates
     existingVariants.map((v) => `${v.productId}_${v.sizeNorm}_${v.colourNorm}`),
   );
 
-  //row-by-Row Scan & Comprehensive Error Gathering
-  const validRows = [];
-  const invalidRows = [];
-  const batchProductsMap = new Map();
-  const batchVariantSet = new Set();
+  return { productMap, variantSet };
+};
 
-  for (let i = 0; i < records.length; i++) {
-    const rawRow = records[i];
-    const rowIndex = i + 1;
-    const code = (
-      rawRow.code ||
-      rawRow.Code ||
-      rawRow.product_code ||
-      rawRow.productCode ||
-      ""
-    )
-      .trim()
-      .toUpperCase();
+const isVariantDuplicate = (variantSet, batchVariantSet, key) =>
+  variantSet.has(key) || batchVariantSet.has(key);
 
-    const name = (
-      rawRow.name ||
-      rawRow.Name ||
-      rawRow.product_name ||
-      rawRow.productName ||
-      ""
-    ).trim();
+const applyBusinessRules = (
+  row,
+  { categoryMap, productMap, variantSet, batchProductsMap, batchVariantSet },
+) => {
+  const errors = [];
+  const isInDb = productMap.has(row.code);
+  const isInBatch = batchProductsMap.has(row.code);
+  const isExisting = isInDb || isInBatch;
 
-    const category = (
-      rawRow.category ||
-      rawRow.Category ||
-      rawRow.category_name ||
-      rawRow.categoryName ||
-      ""
-    ).trim();
-
-    const priceRaw = rawRow.price || rawRow.Price;
-    const description = (rawRow.description || rawRow.Description || "").trim();
-    const size = (rawRow.size || rawRow.Size || "").trim();
-    const sizeUpper = size.toUpperCase();
-    const colour = (
-      rawRow.colour ||
-      rawRow.Colour ||
-      rawRow.color ||
-      rawRow.Color ||
-      ""
-    ).trim();
-
-    const stockRaw =
-      rawRow.stock ||
-      rawRow.Stock ||
-      rawRow.stock_quantity ||
-      rawRow.stockQuantity ||
-      0;
-    const stock = Math.max(0, parseInt(stockRaw, 10) || 0);
-
-    const imagesRaw =
-      rawRow.images ||
-      rawRow.Images ||
-      rawRow.image ||
-      rawRow.Image ||
-      rawRow.photos ||
-      "";
-    const imagesList = imagesRaw
-      ? imagesRaw
-          .split(/[,|]/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : [];
-
-    const tagsRaw = rawRow.tags || rawRow.Tags || "";
-    const tagsList = tagsRaw
-      ? tagsRaw
-          .split(/[,|]/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : [];
-
-    const isExistingInDb = code ? existingProductMap.has(code) : false;
-    const isExistingInBatch = code ? batchProductsMap.has(code) : false;
-    const isExistingProduct = isExistingInDb || isExistingInBatch;
-
-    const rowErrors = [];
-
-    //code Validation
-    if (!code) {
-      rowErrors.push("Product code is compulsory");
-    } else if (!/^[A-Z0-9]{2,20}$/i.test(code)) {
-      rowErrors.push("Product code must be alphanumeric (2 to 20 characters)");
+  if (!isExisting) {
+    if (!row.name) errors.push("Product name is required for new products");
+    if (!row.category) {
+      errors.push("Category is required for new products");
+    } else if (!categoryMap.has(row.category.toLowerCase())) {
+      errors.push(`Category "${row.category}" does not exist in database`);
     }
-
-    //size Validation
-    if (!size) {
-      rowErrors.push("Size is compulsory (must be S, M, or L)");
-    } else if (!["S", "M", "L"].includes(sizeUpper)) {
-      rowErrors.push(`Size "${size}" is invalid (only S, M, or L allowed)`);
+    if (row.price === undefined || row.price === null || row.price === "") {
+      errors.push("Price is required for new products");
     }
-
-    //colour Validation
-    if (!colour) {
-      rowErrors.push("Colour is compulsory");
-    }
-
-    //new product specific validations
-    if (!isExistingProduct) {
-      if (!name) {
-        rowErrors.push("Product name is compulsory for new products");
-      }
-
-      if (!category) {
-        rowErrors.push("Category is compulsory for new products");
-      } else if (!categoryMap.has(category.toLowerCase())) {
-        rowErrors.push(`Category "${category}" does not exist in database`);
-      }
-
-      if (priceRaw === undefined || priceRaw === "" || priceRaw === null) {
-        rowErrors.push("Price is compulsory for new products");
-      } else if (isNaN(Number(priceRaw)) || Number(priceRaw) < 0) {
-        rowErrors.push("Price must be a valid non-negative number");
-      }
-    } else {
-      if (category && !categoryMap.has(category.toLowerCase())) {
-        rowErrors.push(`Category "${category}" does not exist in database`);
-      }
-      if (priceRaw !== undefined && priceRaw !== "" && priceRaw !== null) {
-        if (isNaN(Number(priceRaw)) || Number(priceRaw) < 0) {
-          rowErrors.push("Price must be a valid non-negative number");
-        }
-      }
-    }
-
-    //duplicate Variant Check
-    if (isExistingProduct && sizeUpper && colour) {
-      const productId = isExistingInDb ? existingProductMap.get(code).id : null;
-      const variantKey = productId
-        ? `${productId}_${sizeUpper}_${colour.toLowerCase()}`
-        : `${code}_${sizeUpper}_${colour.toLowerCase()}`;
-
-      if (
-        existingVariantSet.has(variantKey) ||
-        batchVariantSet.has(variantKey)
-      ) {
-        rowErrors.push(
-          `Variant with size "${sizeUpper}" and colour "${colour}" already exists for product "${code}"`,
-        );
-      }
-    }
-
-    //image Validation
-    const foundImages = [];
-    const missingImages = [];
-
-    if (imagesList.length === 0) {
-      rowErrors.push("At least 1 image is compulsory");
-    } else {
-      for (const imgName of imagesList) {
-        const cleanName = path.basename(imgName).toLowerCase();
-        const zipEntry = zipImageMap.get(cleanName);
-        if (zipEntry) {
-          foundImages.push({ originalName: imgName, entry: zipEntry });
-        } else {
-          missingImages.push(imgName);
-        }
-      }
-
-      if (foundImages.length === 0) {
-        rowErrors.push(
-          "At least 1 image specified in CSV must be present in the ZIP file, but none were found",
-        );
-      }
-    }
-
-    if (rowErrors.length > 0) {
-      invalidRows.push({
-        row: rowIndex,
-        code: code || "N/A",
-        errors: rowErrors,
-        error: rowErrors.join("; "),
-      });
-      continue;
-    }
-
-    const rowWarnings = [];
-    if (missingImages.length > 0) {
-      rowWarnings.push(
-        `${missingImages.length} image(s) missing from ZIP: ${missingImages.join(", ")}`,
-      );
-    }
-
-    const productId = isExistingInDb ? existingProductMap.get(code).id : null;
-    const variantKey = productId
-      ? `${productId}_${sizeUpper}_${colour.toLowerCase()}`
-      : `${code}_${sizeUpper}_${colour.toLowerCase()}`;
-    batchVariantSet.add(variantKey);
-
-    if (!isExistingProduct) {
-      batchProductsMap.set(code, {
-        code,
-        name,
-        categoryId: categoryMap.get(category.toLowerCase()),
-        price: Number(priceRaw),
-        description,
-        tags: tagsList,
-      });
-    }
-
-    validRows.push({
-      row: rowIndex,
-      code,
-      name,
-      category,
-      price: Number(priceRaw),
-      description,
-      size: sizeUpper,
-      colour,
-      stock,
-      foundImages,
-      warnings: rowWarnings,
-      isNewProduct: !isExistingProduct,
-    });
+  } else if (row.category && !categoryMap.has(row.category.toLowerCase())) {
+    errors.push(`Category "${row.category}" does not exist in database`);
   }
 
+  const dbProductId = isInDb ? productMap.get(row.code).id : null;
+  const variantKey = dbProductId //gets actual db id of product
+    ? `${dbProductId}_${row.size}_${row.colour.toLowerCase()}`
+    : `${row.code}_${row.size}_${row.colour.toLowerCase()}`;
+
+  if (isVariantDuplicate(variantSet, batchVariantSet, variantKey)) {
+    errors.push(
+      `Variant with size "${row.size}" and colour "${row.colour}" already exists for product "${row.code}"`,
+    );
+  }
+
+  return { errors, isExisting, variantKey };
+};
+
+const resolveImages = (imagesList, zipImageMap) => {
+  const found = [];
+  const missing = [];
+
+  for (const imgName of imagesList) {
+    //split by / or \ to get the last part of the path, then convert to lowercase for case-insensitive matching
+    //and also .pop to get the last element of the array after splitting ie. the actual filename
+    const entry = zipImageMap?.get(imgName.split(/[\\/]/).pop().toLowerCase());
+
+    entry
+      ? found.push({ originalName: imgName, entry })
+      : missing.push(imgName);
+  }
+
+  return { found, missing };
+};
+
+const persistRows = async (validRows, batchProductsMap, productMap) => {
+  const rowsWithImages = validRows.map((row) => ({
+    ...row,
+    imagesJson: saveRowImages(row.foundImages),
+  }));
+
+  const newRows = rowsWithImages.filter((r) => r.isNewProduct);
+  const existingRows = rowsWithImages.filter((r) => !r.isNewProduct);
+  const newProductIdsMap = new Map();
   let createdProductsCount = 0;
   let createdVariantsCount = 0;
-  const BATCH_SIZE = 50;
 
-  if (validRows.length > 0) {
-    //processing images first and map them to rows
-    const rowsWithImages = validRows.map((row) => {
-      const imagesJson = [];
-      for (const imgObj of row.foundImages) {
-        const ext = path.extname(imgObj.originalName) || ".jpeg";
-        const uniqueFilename = `${crypto.randomUUID()}${ext.toLowerCase()}`;
-        const destPath = path.join(clothesUploadDir, uniqueFilename);
-
-        const imageBuffer = imgObj.entry.getData();
-        fs.writeFileSync(destPath, imageBuffer);
-
-        imagesJson.push({ imageUrl: uniqueFilename });
-      }
-      return { ...row, imagesJson };
+  if (newRows.length > 0) {
+    const productsData = newRows.map((row) => {
+      const p = batchProductsMap.get(row.code);
+      return {
+        code: p.code,
+        name: p.name,
+        description: p.description || null,
+        categoryId: p.categoryId,
+        price: p.price,
+        details: p.details || { tags: [], isBulkImport: true },
+      };
     });
 
-    //separate new products and existing products
-    const newProductRows = rowsWithImages.filter((r) => r.isNewProduct);
-    const existingProductRows = rowsWithImages.filter((r) => !r.isNewProduct);
+    const insertedIds = await createProducts(productsData);
+    newRows.forEach((row, i) => {
+      newProductIdsMap.set(row.code, insertedIds[i]); //code and id of newly created product
+      createdProductsCount++;
+    });
 
-    //map to store product IDs for new products
-    const newProductIdsMap = new Map();
+    await createVariants(
+      newRows.map((row, i) => toVariantPayload(insertedIds[i], row)), //create arr of objects with productId, size, colour, stockQuantity, images
+    ); // the productId is the id of the newly created product, which is insertedIds[i]
+    createdVariantsCount += newRows.length;
+  }
 
-    if (newProductRows.length > 0) {
-      for (let i = 0; i < newProductRows.length; i += BATCH_SIZE) {
-        const batch = newProductRows.slice(i, i + BATCH_SIZE);
-        const productData = [];
-        const variantData = [];
-        const batchRowMap = new Map(); // Map row to its index in productData
+  if (existingRows.length > 0) {
+    //for existing products, we need to create variants for them
+    const variantsData = existingRows
+      .map((row) => {
+        const productId =
+          productMap.get(row.code)?.id || newProductIdsMap.get(row.code);
+        return productId ? toVariantPayload(productId, row) : null;
+      })
+      .filter(Boolean);
 
-        for (const row of batch) {
-          const productInfo = batchProductsMap.get(row.code);
-          const details = JSON.stringify({
-            tags: productInfo.tags || [],
-            isBulkImport: true,
-          });
-
-          const rowIndex = productData.length;
-          batchRowMap.set(row.code, rowIndex);
-
-          productData.push([
-            productInfo.code,
-            productInfo.name,
-            productInfo.description || null,
-            productInfo.categoryId,
-            productInfo.price,
-            details,
-          ]);
-
-          //store variant data with reference to product index
-          variantData.push({
-            productIndex: rowIndex,
-            size: row.size || null,
-            colour: row.colour || null,
-            stockQuantity: row.stock,
-            images: JSON.stringify(row.imagesJson),
-          });
-        }
-
-        //bulk insert products
-        if (productData.length > 0) {
-          const productPlaceholders = productData
-            .map(() => "(?, ?, ?, ?, ?, ?)")
-            .join(", ");
-
-          const [result] = await sequelize.query(
-            `INSERT INTO Products (code, name, description, categoryId, price, details) 
-             VALUES ${productPlaceholders}`,
-            {
-              replacements: productData.flat(),
-              type: QueryTypes.INSERT,
-            },
-          );
-
-          // Get the first inserted ID (for MySQL/Sequelize)
-          const firstProductId = result;
-
-          // Map each product code to its new ID
-          let currentId = firstProductId;
-          for (const [code, rowIndex] of batchRowMap) {
-            const productId = Number(currentId) + rowIndex;
-            newProductIdsMap.set(code, productId);
-            createdProductsCount++;
-          }
-
-          // Bulk insert variants for this batch
-          if (variantData.length > 0) {
-            const variantValues = variantData.map((v) => [
-              Number(firstProductId) + v.productIndex,
-              v.size,
-              v.colour,
-              v.stockQuantity,
-              v.images,
-            ]);
-
-            const variantPlaceholders = variantValues
-              .map(() => "(?, ?, ?, ?, ?)")
-              .join(", ");
-
-            await sequelize.query(
-              `INSERT INTO ProductVariants (productId, size, colour, stockQuantity, images) 
-               VALUES ${variantPlaceholders}`,
-              {
-                replacements: variantValues.flat(),
-                type: QueryTypes.INSERT,
-              },
-            );
-
-            createdVariantsCount += variantValues.length;
-          }
-        }
-      }
-    }
-
-    if (existingProductRows.length > 0) {
-      // Process in batches
-      for (let i = 0; i < existingProductRows.length; i += BATCH_SIZE) {
-        const batch = existingProductRows.slice(i, i + BATCH_SIZE);
-        const variantValues = [];
-
-        for (const row of batch) {
-          let targetProductId;
-
-          if (existingProductMap.has(row.code)) {
-            targetProductId = existingProductMap.get(row.code).id;
-          } else if (newProductIdsMap.has(row.code)) {
-            targetProductId = newProductIdsMap.get(row.code);
-          } else {
-            // Skip if product not found
-            continue;
-          }
-
-          variantValues.push([
-            targetProductId,
-            row.size || null,
-            row.colour || null,
-            row.stock,
-            JSON.stringify(row.imagesJson),
-          ]);
-        }
-
-        if (variantValues.length > 0) {
-          const variantPlaceholders = variantValues
-            .map(() => "(?, ?, ?, ?, ?)")
-            .join(", ");
-
-          await sequelize.query(
-            `INSERT INTO ProductVariants (productId, size, colour, stockQuantity, images) 
-             VALUES ${variantPlaceholders}`,
-            {
-              replacements: variantValues.flat(),
-              type: QueryTypes.INSERT,
-            },
-          );
-
-          createdVariantsCount += variantValues.length;
-        }
-      }
+    if (variantsData.length > 0) {
+      await createVariants(variantsData);
+      createdVariantsCount += variantsData.length;
     }
   }
 
-  const reportIssueRows = [
+  return { createdProductsCount, createdVariantsCount };
+};
+
+const toVariantPayload = (productId, row) => ({
+  productId,
+  size: row.size || null,
+  colour: row.colour || null,
+  stockQuantity: row.stock || 0,
+  images: row.imagesJson || [],
+});
+
+const buildReport = (records, validRows, invalidRows, counts) => {
+  const issues = [
     ...invalidRows.map((r) => ({
       row: r.row,
       code: r.code,
@@ -511,32 +163,116 @@ export const processBulkImport = async ({ csvFile, zipFile }) => {
       })),
   ].sort((a, b) => a.row - b.row);
 
-  const warningCount = validRows.reduce((sum, r) => sum + r.warnings.length, 0);
-
-  const issuesList = reportIssueRows.map((r) => ({
-    row: r.row,
-    code: r.code,
-    status: r.status,
-    details: r.details,
-  }));
-
-  const reportCsvHeaders = [
-    "Original Row",
-    "Code",
-    "Status",
-    "Errors / Warnings",
-  ];
-
   return {
     summary: {
       totalRows: records.length,
       successCount: validRows.length,
       failedCount: invalidRows.length,
-      warningCount,
-      createdProductsCount,
-      createdVariantsCount,
+      warningCount: validRows.reduce((n, r) => n + r.warnings.length, 0),
+      ...counts,
     },
-    issues: issuesList,
-    reportCsvHeaders: reportCsvHeaders,
+    issues,
+    reportCsvHeaders: ["Original Row", "Code", "Status", "Errors / Warnings"],
   };
+};
+
+export const processBulkImport = async (records, zipImageMap) => {
+  if (!records?.length) throwError(400, "No records provided for import");
+
+  const [categoryMap, { productMap, variantSet }] = await Promise.all([
+    getCategoryMap(),
+    buildExistingMaps(extractUniqueCodes(records)),
+  ]);
+
+  const validRows = [];
+  const invalidRows = [];
+  const batchProductsMap = new Map();
+  const batchVariantSet = new Set();
+
+  for (let i = 0; i < records.length; i++) {
+    const rowIndex = i + 1;
+
+    //structural validation via Joi
+    const { value: row, errors: schemaErrors } = validateBulkRow(records[i]);
+    if (schemaErrors.length > 0) {
+      invalidRows.push({
+        row: rowIndex,
+        code: records[i].code || "N/A",
+        errors: schemaErrors,
+        error: schemaErrors.join("; "),
+      });
+      continue;
+    }
+
+    //business-rule validation
+    const {
+      errors: bizErrors,
+      isExisting,
+      variantKey,
+    } = applyBusinessRules(row, {
+      categoryMap,
+      productMap,
+      variantSet,
+      batchProductsMap,
+      batchVariantSet,
+    });
+
+    //image resolution
+    const { found: foundImages, missing: missingImages } = resolveImages(
+      row.images,
+      zipImageMap,
+    );
+
+    if (foundImages.length === 0) {
+      bizErrors.push(
+        "At least 1 image specified in CSV must be present in the ZIP file",
+      );
+    }
+
+    if (bizErrors.length > 0) {
+      invalidRows.push({
+        row: rowIndex,
+        code: row.code,
+        errors: bizErrors,
+        error: bizErrors.join("; "),
+      });
+      continue;
+    }
+
+    //track batch state
+    batchVariantSet.add(variantKey);
+    if (!isExisting) {
+      batchProductsMap.set(row.code, {
+        code: row.code,
+        name: row.name,
+        categoryId: categoryMap.get(row.category.toLowerCase()),
+        price: row.price,
+        description: row.description,
+        tags: row.tags,
+        details: { tags: row.tags, isBulkImport: true },
+      });
+    }
+
+    const warnings =
+      missingImages.length > 0
+        ? [
+            `${missingImages.length} image(s) missing from ZIP: ${missingImages.join(", ")}`,
+          ]
+        : [];
+
+    validRows.push({
+      ...row,
+      row: rowIndex,
+      foundImages,
+      warnings,
+      isNewProduct: !isExisting,
+    });
+  }
+
+  const counts =
+    validRows.length > 0
+      ? await persistRows(validRows, batchProductsMap, productMap)
+      : { createdProductsCount: 0, createdVariantsCount: 0 };
+
+  return buildReport(records, validRows, invalidRows, counts);
 };

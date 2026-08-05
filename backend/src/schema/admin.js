@@ -45,7 +45,7 @@ const variant = Joi.object({
 
 export const createVariantSchema = variant;
 
-const code = Joi.string()
+export const code = Joi.string()
   .trim()
   .min(2)
   .max(20)

@@ -125,10 +125,20 @@ const deleteCategory = async (id) => {
   return true;
 };
 
+const getCategoryMap = async () => {
+  const categories = await getCategories();
+  const categoryMap = new Map();
+  categories.forEach((c) => {
+    categoryMap.set(c.name.toLowerCase(), c.id);
+  });
+  return categoryMap;
+};
+
 export {
   getCategoryById,
   getCategories,
   createCategory,
   updateCategory,
   deleteCategory,
+  getCategoryMap,
 };

@@ -17,6 +17,10 @@ import {
 import { handleError } from "../services/errorService.js";
 import { generateProductDescription } from "../services/aiService.js";
 import { processBulkImport } from "../services/bulkImportService.js";
+import { parse } from "csv-parse/sync";
+import fs from "node:fs";
+import path from "node:path";
+import AdmZip from "adm-zip";
 
 export const addVariantImage = async (req, res) => {
   try {
@@ -137,7 +141,60 @@ export const bulkImportProducts = async (req, res) => {
     const csvFile = req.files?.csv?.[0];
     const zipFile = req.files?.zip?.[0];
 
-    const result = await processBulkImport({ csvFile, zipFile });
+    if (!csvFile || !csvFile.buffer || csvFile.size === 0) {
+      throw new Error("CSV file is required and cannot be empty");
+    }
+    if (!zipFile || !zipFile.buffer || zipFile.size === 0) {
+      throw new Error("ZIP file is required and cannot be empty");
+    }
+
+    const csvExt = path.extname(csvFile.originalname || "").toLowerCase();
+    if (csvExt !== ".csv") {
+      throw new Error("First file must be a .csv file");
+    }
+
+    const zipExt = path.extname(zipFile.originalname || "").toLowerCase();
+    if (zipExt !== ".zip") {
+      throw new Error("Second file must be a .zip file");
+    }
+
+    //extract ZIP contents
+    let zip;
+    try {
+      zip = new AdmZip(zipFile.buffer);
+    } catch {
+      throw new Error(
+        "Failed to read ZIP archive. Please ensure it is a valid .zip file",
+      );
+    }
+
+    const zipEntries = zip.getEntries();
+    const zipImageMap = new Map();
+    for (const entry of zipEntries) {
+      if (!entry.isDirectory) {
+        const baseName = path.basename(entry.entryName).toLowerCase();
+        zipImageMap.set(baseName, entry);
+      }
+    }
+
+    //parse CSV
+    let records;
+    try {
+      records = parse(csvFile.buffer, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+      });
+    } catch (err) {
+      throw new Error(`CSV parse error: ${err.message}`);
+    }
+
+    if (!Array.isArray(records) || records.length === 0) {
+      throw new Error("CSV file contains no data rows");
+    }
+
+    // Process the import
+    const result = await processBulkImport(records, zipImageMap);
     res.status(200).json(result);
   } catch (error) {
     return handleError(res, error, "Bulk import products");

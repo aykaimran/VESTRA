@@ -103,6 +103,7 @@ function DropZone({
   isDragging,
   onDrag,
   onFile,
+  onClear,
   accentIcon,
   accentClass,
   title,
@@ -130,17 +131,8 @@ function DropZone({
             : "border-white/10 hover:border-white/20"
       }`}
     >
-      <input
-        type="file"
-        accept={accept}
-        onChange={(e) => {
-          const selected = e.target.files?.[0];
-          if (selected) onFile(selected);
-        }}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-      />
       {file ? (
-        <div className="flex items-center gap-3 text-left">
+        <div className="flex w-full items-center gap-3 text-left">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-400/10">
             <svg
               className="h-4 w-4 text-emerald-400"
@@ -156,7 +148,7 @@ function DropZone({
               />
             </svg>
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p
               className="truncate text-sm font-light text-cream"
               title={file.name}
@@ -167,6 +159,30 @@ function DropZone({
               {formatSize(file)} · click or drop to replace
             </p>
           </div>
+          {/* Clear button with higher z-index */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+            }}
+            className="relative z-20 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 text-mist/50 transition-all hover:border-red-400/30 hover:bg-red-400/10 hover:text-red-400"
+            aria-label="Clear file"
+          >
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
         </div>
       ) : (
         <div className="flex items-center justify-center gap-3">
@@ -181,6 +197,17 @@ function DropZone({
           </div>
         </div>
       )}
+
+      {/* File input - stays at the bottom of the stack */}
+      <input
+        type="file"
+        accept={accept}
+        onChange={(e) => {
+          const selected = e.target.files?.[0];
+          if (selected) onFile(selected);
+        }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
     </div>
   );
 }
@@ -469,7 +496,7 @@ export default function AdminImportProducts() {
         {/* Import requirements */}
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
           <h3 className="text-[0.6rem] font-semibold uppercase tracking-[0.15em] text-cream/70">
-            Before you upload
+            Before you upload make sure that:
           </h3>
           <ul className="mt-3 space-y-2 text-sm font-light text-mist/70">
             <li className="flex gap-2">
@@ -524,6 +551,10 @@ export default function AdminImportProducts() {
                 isDragging={csvDragging}
                 onDrag={setCsvDragging}
                 onFile={processCsvFile}
+                onClear={() => {
+                  setCsvFile(null);
+                  setValidationErrors([]);
+                }}
                 accentClass="bg-sky-400/10"
                 accentIcon={
                   <svg
@@ -568,6 +599,7 @@ export default function AdminImportProducts() {
                 isDragging={zipDragging}
                 onDrag={setZipDragging}
                 onFile={processZipFile}
+                onClear={() => setZipFile(null)}
                 accentClass="bg-violet-400/10"
                 accentIcon={
                   <svg
@@ -599,13 +631,6 @@ export default function AdminImportProducts() {
               className="flex-1 rounded-xl bg-cream px-4 py-2 text-xs font-medium text-ink transition-all hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isUploading ? "Importing…" : "Import products"}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/admin/products")}
-              className="rounded-xl border border-white/10 px-4 py-2 text-xs font-light text-mist transition-colors hover:border-white/20 hover:text-cream"
-            >
-              Cancel
             </button>
           </div>
 
