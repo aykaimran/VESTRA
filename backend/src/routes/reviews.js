@@ -7,10 +7,11 @@ import {
   createReview,
   deleteReview,
 } from "../controllers/reviewController.js";
+import { queryRoute } from "../utils/queryMethod.js";
 
 const router = Router();
 
-router.get("/", getReviews);
+queryRoute(router, "/", getReviews);
 
 router.post("/", uploadAny, validate(createReviewSchema), createReview);
 

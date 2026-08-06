@@ -1,5 +1,5 @@
 /**
- * Discount controllers managing CRUD operations for coupon and automatic 
+ * Discount controllers managing CRUD operations for coupon and automatic
  * discounts, as well as checking code applicability for carts.
  */
 
@@ -12,11 +12,32 @@ import {
   getAutomaticDiscount as fetchAutomaticDiscount,
 } from "../services/discountService.js";
 import { handleError } from "../services/errorService.js";
+import { buildPage } from "../utils/paginate.js";
+import config from "../config/config.js";
+
+const MAX_LIMIT = config.pagination.maxLimit;
 
 export const getDiscounts = async (req, res) => {
   try {
-    const data = await fetchDiscounts();
-    res.json(data);
+    const pagination = req.body?.pagination || {};
+    const cursor = Number(pagination.cursor ?? 0);
+    const limit = Math.min(
+      Math.max(Number(pagination.limit ?? req.body?.limit ?? MAX_LIMIT), 1),
+      MAX_LIMIT,
+    );
+    const search = req.body?.search ?? "";
+    const type = req.body?.type ?? undefined;
+    const isActive = req.body?.isActive ?? undefined;
+    const result = await fetchDiscounts({
+      cursor,
+      limit,
+      search,
+      type,
+      isActive,
+    });
+    const page = buildPage(result.rows, limit, result.total);
+    if (result.summary) page.summary = result.summary;
+    res.json(page);
   } catch (error) {
     return handleError(res, error, "Fetch discounts");
   }
@@ -36,10 +57,7 @@ export const createDiscount = async (req, res) => {
 
 export const updateDiscount = async (req, res) => {
   try {
-    const discount = await modifyDiscount(
-      req.params.id,
-      req.body,
-    );
+    const discount = await modifyDiscount(req.params.id, req.body);
     res.json({
       message: "Discount updated",
       discount,

@@ -30,8 +30,8 @@ export async function placeOrder({
 }
 
 export async function fetchOrders() {
-  const data = await api.get("/api/orders");
-  return data.orders ?? [];
+  const data = await api({ method: "QUERY", url: "/api/orders", data: {} });
+  return data.orders ?? data.data ?? [];
 }
 
 export async function fetchOrder(id) {

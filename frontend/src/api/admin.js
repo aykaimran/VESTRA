@@ -4,9 +4,23 @@
  * attaches the token, the backend decides whether it is allowed.
  */
 import api from "./axios";
+import { PAGE_LIMIT } from "../config";
 
-export const fetchStockOverview = () =>
-  api.get("/api/products").then((data) => data.products ?? []);
+export const fetchStockOverview = ({ cursor = 0, limit = PAGE_LIMIT, search = "", category, categoryId, stockLevel, pagination } = {}) => {
+  const c = pagination?.cursor ?? cursor;
+  const l = pagination?.limit ?? limit;
+  const cat = category || categoryId;
+  return api({
+    method: "QUERY",
+    url: "/api/products",
+    data: {
+      pagination: { cursor: c, limit: l },
+      search,
+      ...(cat ? { category: cat } : {}),
+      ...(stockLevel ? { stockLevel } : {}),
+    },
+  });
+};
 
 export const createProduct = (product) =>
   api
@@ -18,7 +32,7 @@ export const createProduct = (product) =>
     .then((data) => data.product);
 
 export const updateProduct = (id, changes) =>
-  api.put(`/api/admin/products/${id}`, changes).then((data) => data.product);
+  api.patch(`/api/admin/products/${id}`, changes).then((data) => data.product);
 
 export const deleteProduct = (id) => api.delete(`/api/admin/products/${id}`);
 
@@ -27,8 +41,19 @@ export const createVariant = (productId, variant) =>
     .post(`/api/admin/products/${productId}/variants`, variant)
     .then((data) => data.variant);
 
-export const fetchOrders = () =>
-  api.get("/api/orders").then((data) => data.orders ?? []);
+export const fetchOrders = ({ cursor = 0, limit = PAGE_LIMIT, status, search = "", pagination } = {}) => {
+  const c = pagination?.cursor ?? cursor;
+  const l = pagination?.limit ?? limit;
+  return api({
+    method: "QUERY",
+    url: "/api/orders",
+    data: {
+      pagination: { cursor: c, limit: l },
+      search,
+      ...(status ? { status } : {}),
+    },
+  });
+};
 
 export const fetchStats = (range) =>
   api.get("/api/admin/stats", { params: { range } });
@@ -44,11 +69,20 @@ export const updateProductVariant = (id, changes) =>
 export const deleteProductVariant = (id) =>
   api.delete(`/api/admin/variants/${id}`);
 
-export const fetchDiscounts = () =>
-  api.get("/api/admin/discounts").then((data) => ({
-    discounts: data.discounts ?? [],
-    summary: data.summary ?? { redemptions: 0, impact: 0 },
-  }));
+export const fetchDiscounts = ({ cursor = 0, limit = PAGE_LIMIT, search = "", type, isActive, pagination } = {}) => {
+  const c = pagination?.cursor ?? cursor;
+  const l = pagination?.limit ?? limit;
+  return api({
+    method: "QUERY",
+    url: "/api/admin/discounts",
+    data: {
+      pagination: { cursor: c, limit: l },
+      search,
+      ...(type ? { type } : {}),
+      ...(isActive !== undefined ? { isActive } : {}),
+    },
+  });
+};
 
 export const createDiscount = (discount) =>
   api.post("/api/admin/discounts", discount).then((data) => data.discount);
@@ -60,8 +94,18 @@ export const updateDiscount = (id, changes) =>
 
 export const deleteDiscount = (id) => api.delete(`/api/admin/discounts/${id}`);
 
-export const fetchCategories = () =>
-  api.get("/api/admin/categories").then((data) => data.categories ?? []);
+export const fetchCategories = ({ cursor = 0, limit = PAGE_LIMIT, search = "", pagination } = {}) => {
+  const c = pagination?.cursor ?? cursor;
+  const l = pagination?.limit ?? limit;
+  return api({
+    method: "QUERY",
+    url: "/api/admin/categories",
+    data: {
+      pagination: { cursor: c, limit: l },
+      search,
+    },
+  });
+};
 
 export const createCategory = (category) =>
   api.post("/api/admin/categories", category).then((data) => data.category);
@@ -73,8 +117,20 @@ export const updateCategory = (id, changes) =>
 
 export const deleteCategory = (id) => api.delete(`/api/admin/categories/${id}`);
 
-export const fetchUsers = () =>
-  api.get("/api/admin/users").then((data) => data.users ?? []);
+export const fetchUsers = ({ cursor = 0, limit = PAGE_LIMIT, search = "", isBlocked, role, pagination } = {}) => {
+  const c = pagination?.cursor ?? cursor;
+  const l = pagination?.limit ?? limit;
+  return api({
+    method: "QUERY",
+    url: "/api/admin/users",
+    data: {
+      pagination: { cursor: c, limit: l },
+      search,
+      ...(isBlocked !== undefined ? { isBlocked } : {}),
+      ...(role ? { role } : {}),
+    },
+  });
+};
 
 export const setUserBlocked = (id, isBlocked) =>
   api.patch(`/api/admin/users/${id}`, { isBlocked }).then((data) => data.user);
@@ -103,4 +159,4 @@ export const importProducts = (formData) =>
         "Content-Type": "multipart/form-data",
       },
     })
-    .then((data) => data);
+    .then((data) => data);

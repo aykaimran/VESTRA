@@ -3,12 +3,12 @@
  * Selecting a row opens it read-only — blocking is the one change that can be
  * made from here.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { fetchUsers, setUserBlocked } from "../../api/admin";
 import { useQueryState } from "../../utils/useQueryState";
 import { useSearchParams } from "react-router-dom";
-import { formatCount, formatPlainPrice, formatPrice } from "../../utils/format";
+import { formatCount, formatPlainPrice } from "../../utils/format";
 import AdminLayout from "../../layouts/AdminLayout";
 import StatCard from "./shared/StatCard";
 import UserDetails from "./UserDetails";
@@ -16,6 +16,10 @@ import Toggle from "./shared/Toggle";
 import { useAuth } from "../../context/AuthContext";
 import FilterDropdown from "./shared/FilterDropdown";
 import { fetchReviews } from "../../api/reviews";
+import useInfiniteList from "../../utils/useInfiniteList";
+import { PAGE_LIMIT } from "../../config";
+import { useDebounce } from "../../utils/useDebounce";
+
 const STAT_ICON = {
   users:
     "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z",
@@ -92,8 +96,8 @@ function RolePill({ role }) {
     <Pill
       tone={
         role === "admin"
-          ? "border-violet-400/30 bg-violet-400/10 text-violet-300"
-          : "border-blue-400/30 bg-blue-400/10 text-blue-300"
+          ? "border-amber-400/40 bg-amber-400/10 text-amber-300 font-medium"
+          : "border-white/15 bg-white/5 text-mist/70"
       }
     >
       {role === "admin" ? "Admin" : "Customer"}
@@ -104,38 +108,35 @@ function RolePill({ role }) {
 function StatusPill({ isBlocked }) {
   return (
     <Pill
-      dot
       tone={
         isBlocked
           ? "border-red-400/40 bg-red-400/10 text-red-300"
           : "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
       }
+      dot
     >
       {isBlocked ? "Blocked" : "Active"}
     </Pill>
   );
 }
 
-function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
-  const isAdmin = user.role === "admin";
+function UserRow({ user, highlighted, onOpen, onToggle, currentUserId }) {
   const isSelf = user.id === currentUserId;
-  const lastOrderDisplay =
-    isAdmin || !user.lastOrderDate ? "—" : timeAgo(user.lastOrderDate);
-
-  const lastOrderFull =
-    isAdmin || !user.lastOrderDate ? "—" : formatFullDate(user.lastOrderDate);
+  const isAdmin = user.role === "admin";
+  const lastOrderDisplay = timeAgo(user.lastOrderAt) || "—";
+  const lastOrderFull = formatFullDate(user.lastOrderAt);
 
   const openProps = {
     role: "button",
     tabIndex: 0,
     onClick: onOpen,
-    onKeyDown: (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
+    onKeyDown: (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
         onOpen();
       }
     },
-    "aria-label": `View ${user.name}`,
+    "aria-label": `View details for ${user.name}`,
   };
 
   return (
@@ -260,7 +261,6 @@ function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
           <StatusPill isBlocked={user.isBlocked} />
         </div>
 
-        {/* Fix: Make this column align consistently */}
         <div className="flex items-center justify-center">
           {isAdmin ? (
             <span className="text-xs font-light text-mist/40">—</span>
@@ -276,41 +276,75 @@ function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
     </li>
   );
 }
+
 export default function AdminUsers() {
-  const [users, setUsers] = useState([]);
   const [reviews, setReviews] = useState([]);
-  const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search");
+  const debouncedSearch = useDebounce(search);
   const [roleFilter, setRoleFilter] = useQueryState("role", "all");
   const [viewing, setViewing] = useState(null);
   const [highlighted, setHighlighted] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const focused = useRef(null);
+  const sentinelRef = useRef(null);
   const { user: currentUser } = useAuth();
   const currentUserId = currentUser?.id;
   const HIGHLIGHT_MS = 3000;
 
+  const filters = useMemo(
+    () => ({
+      ...(debouncedSearch ? { search: debouncedSearch.trim() } : {}),
+      ...(roleFilter !== "all" ? { role: roleFilter } : {}),
+    }),
+    [debouncedSearch, roleFilter],
+  );
+
+  const fetchFn = useCallback((params) => fetchUsers(params), []);
+
+  const {
+    items: users,
+    total,
+    hasMore,
+    loading,
+    error,
+    loadMore,
+    reset,
+  } = useInfiniteList(fetchFn, { limit: PAGE_LIMIT, filters });
+
+  const firstMount = useRef(true);
+  useEffect(() => {
+    if (firstMount.current) {
+      firstMount.current = false;
+      return;
+    }
+    reset();
+  }, [debouncedSearch, roleFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!loading && !users.length && !error) loadMore();
+  }, [users.length, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
+
   useEffect(() => {
     let ignore = false;
-
-    fetchUsers()
-      .then((data) => {
-        if (ignore) return;
-        setUsers(data);
-        setStatus({ loading: false, error: "" });
-      })
-      .catch((err) => {
-        if (ignore) return;
-        setStatus({ loading: false, error: err.message });
-      });
-
     fetchReviews()
       .then((data) => {
         if (ignore) return;
-        setReviews(data);
+        setReviews(data.data ?? []);
       })
       .catch((err) => console.error("Failed to load reviews:", err));
-
     return () => {
       ignore = true;
     };
@@ -327,7 +361,6 @@ export default function AdminUsers() {
     return map;
   }, [reviews]);
 
-  // Deep-link: ?user=ID — highlight the matching row (from Reviews page)
   useEffect(() => {
     const wanted = Number(searchParams.get("user"));
     if (!wanted || focused.current === wanted) return;
@@ -361,48 +394,18 @@ export default function AdminUsers() {
     [users],
   );
 
-  const shown = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    const role = roleFilter;
-
-    return users.filter((user) => {
-      // Filter by role
-      if (role !== "all" && user.role !== role) {
-        return false;
-      }
-
-      // Filter by search
-      if (needle) {
-        return (
-          user.name.toLowerCase().includes(needle) ||
-          user.email.toLowerCase().includes(needle)
-        );
-      }
-
-      return true;
-    });
-  }, [users, search, roleFilter]);
-
   const viewingUser = viewing ? users.find((u) => u.id === viewing) : null;
 
   const handleToggle = async (user, isBlocked) => {
-    setUsers((prev) =>
-      prev.map((u) => (u.id === user.id ? { ...u, isBlocked } : u)),
-    );
     try {
       const updated = await setUserBlocked(user.id, isBlocked);
-      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      reset();
       toast.success(
         isBlocked
           ? `${updated.name} is blocked.`
           : `${updated.name} can sign in again.`,
       );
     } catch (err) {
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === user.id ? { ...u, isBlocked: user.isBlocked } : u,
-        ),
-      );
       toast.error(err.message);
     }
   };
@@ -412,7 +415,7 @@ export default function AdminUsers() {
       title="Users"
       subtitle="Every account registered on the store."
     >
-      {status.loading && (
+      {loading && users.length === 0 && (
         <div className="mt-6 space-y-2">
           {[0, 1, 2, 3, 4].map((row) => (
             <div
@@ -423,22 +426,22 @@ export default function AdminUsers() {
         </div>
       )}
 
-      {status.error && (
+      {error && (
         <p
           role="alert"
           className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
         >
-          {status.error}
+          {error}
         </p>
       )}
 
-      {!status.loading && !status.error && (
+      {!error && (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               label="Accounts"
-              value={formatCount(users.length)}
-              hint={`${users.length - totals.blocked} active · ${totals.blocked} blocked`}
+              value={formatCount(total)}
+              hint={`${total - totals.blocked} active · ${totals.blocked} blocked`}
               accent="#3987e5"
               icon={STAT_ICON.users}
             />
@@ -460,7 +463,6 @@ export default function AdminUsers() {
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            {/* Role Filter Dropdown - Left */}
             <div className="relative">
               <label className="sr-only" htmlFor="user-role-filter">
                 Filter by role
@@ -500,7 +502,7 @@ export default function AdminUsers() {
               <input
                 id="user-search"
                 type="search"
-                value={search}
+                value={search || ""}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name or email"
                 className="w-full rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
@@ -510,7 +512,6 @@ export default function AdminUsers() {
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
             <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_140px] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60 lg:grid xl:gap-4">
-              {" "}
               <span>User</span>
               <span className="text-center">Role</span>
               <span className="text-center">Orders</span>
@@ -520,15 +521,13 @@ export default function AdminUsers() {
               <span className="text-center">Block</span>
             </div>
 
-            {shown.length === 0 ? (
+            {users.length === 0 && !loading ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
-                {users.length === 0
-                  ? "No accounts yet."
-                  : "No users match the current filters."}
+                No users match the current filters.
               </p>
             ) : (
               <ul>
-                {shown.map((user) => (
+                {users.map((user) => (
                   <UserRow
                     key={user.id}
                     user={user}
@@ -540,6 +539,12 @@ export default function AdminUsers() {
                 ))}
               </ul>
             )}
+            {loading && users.length > 0 && (
+              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                Loading more users...
+              </div>
+            )}
+            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           </div>
         </>
       )}

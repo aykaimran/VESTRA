@@ -2,7 +2,7 @@
  * The admin product screen, at /admin/products: add, edit, delete, and adjust
  * stock.
  */
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchStockOverview,
   fetchCategories,
@@ -26,6 +26,9 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import FilterDropdown from "./shared/FilterDropdown";
 import { fetchReviews } from "../../api/reviews";
 import AdminImportProducts from "./AdminImportProducts";
+import useInfiniteList from "../../utils/useInfiniteList";
+import { PAGE_LIMIT } from "../../config";
+import { useDebounce } from "../../utils/useDebounce";
 
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
@@ -245,11 +248,10 @@ function ProductRow({
 }
 
 export default function AdminProducts() {
-  const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [reviews, setReviews] = useState([]);
-  const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search", "");
+  const debouncedSearch = useDebounce(search);
   const [level, setLevel] = useQueryState("level", "all");
   const [categoryFilter, setCategoryFilter] = useQueryState("category", "all");
   const [editing, setEditing] = useState(null); // null | 'new' | product id
@@ -260,29 +262,75 @@ export default function AdminProducts() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [highlighted, setHighlighted] = useState(null);
   const focused = useRef(null);
+  const sentinelRef = useRef(null);
   const navigate = useNavigate();
+
+  const filters = useMemo(
+    () => ({
+      search: debouncedSearch ? debouncedSearch.trim() : "",
+      ...(level !== "all" ? { stockLevel: level } : {}),
+      ...(categoryFilter !== "all" ? { category: categoryFilter } : {}),
+    }),
+    [debouncedSearch, level, categoryFilter],
+  );
+
+  const fetchFn = useCallback((params) => fetchStockOverview(params), []);
+
+  const {
+    items: products,
+    total,
+    hasMore,
+    loading,
+    error,
+    loadMore,
+    reset,
+  } = useInfiniteList(fetchFn, { limit: PAGE_LIMIT, filters });
+
+  // Reset and reload when filters change
+  const firstMount = useRef(true);
+  useEffect(() => {
+    if (firstMount.current) {
+      firstMount.current = false;
+      return;
+    }
+    reset();
+  }, [debouncedSearch, level, categoryFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load first page or after reset
+  useEffect(() => {
+    if (!loading && !products.length && !error) loadMore();
+  }, [products.length, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // IntersectionObserver sentinel
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
 
   useEffect(() => {
     let ignore = false;
-
-    fetchStockOverview()
-      .then((data) => {
-        if (ignore) return;
-        setProducts(data);
-        setStatus({ loading: false, error: "" });
-      })
-      .catch((err) => {
-        if (ignore) return;
-        setStatus({ loading: false, error: err.message });
-      });
-
     fetchReviews()
       .then((data) => {
         if (ignore) return;
-        setReviews(data);
+        setReviews(data.data ?? []);
       })
       .catch((err) => console.error("Failed to load reviews:", err));
-
+    fetchCategories()
+      .then((data) => {
+        if (ignore) return;
+        setCategories(
+          (data.data ?? []).map((c) => ({ id: c.id, name: c.name })),
+        );
+      })
+      .catch(() => {});
     return () => {
       ignore = true;
     };
@@ -298,46 +346,6 @@ export default function AdminProducts() {
     });
     return map;
   }, [reviews]);
-
-  useEffect(() => {
-    let ignore = false;
-
-    fetchCategories()
-      .then((data) => {
-        if (ignore) return;
-        setCategories(data.map((c) => ({ id: c.id, name: c.name })));
-      })
-      .catch(() => {});
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const wanted = Number(searchParams.get("product"));
-    if (!wanted || focused.current === wanted) return;
-    if (!products.some((p) => p.id === wanted)) return;
-
-    focused.current = wanted;
-    setHighlighted(wanted);
-    setEditorTab("details");
-    setEditing(wanted);
-    setSearchParams({}, { replace: true });
-
-    const frame = requestAnimationFrame(() => {
-      document
-        .getElementById(`product-${wanted}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [products, searchParams, setSearchParams]);
-
-  useEffect(() => {
-    if (highlighted === null) return;
-    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS);
-    return () => clearTimeout(timer);
-  }, [highlighted]);
 
   const handleCreate = async (payload, variantFiles = []) => {
     const formData = new FormData();
@@ -360,9 +368,7 @@ export default function AdminProducts() {
     });
 
     const created = await createProduct(formData);
-
-    const data = await fetchStockOverview();
-    setProducts(data);
+    reset();
     toast.success(`${created.name} created.`);
   };
 
@@ -372,25 +378,35 @@ export default function AdminProducts() {
       _destroy: true,
     }));
 
-    const updatedVariants = (variantChanges.updated || []).map((v) => {
-      // Strip to bare filename so the backend stores "uuid.jpg", not "/clothes/uuid.jpg".
-      // The order of this array is the display order — index 0 is the cover photo.
-      const relativeImages = (v.images || []).map((img) => {
-        let raw = img.url ?? "";
-        if (raw.startsWith("http")) {
-          try { raw = new URL(raw).pathname; } catch { /* keep raw */ }
-        }
-        const filename = raw.replace(/^\/?(clothes\/)?/i, "").replace(/^\//, "");
-        return { imageUrl: filename };
-      });
-      return {
-        id: v.id,
-        size: v.size.trim(),
-        colour: v.colour.trim(),
-        stock: Number(v.stock) || 0,
-        images: relativeImages,
-      };
-    });
+    const origVariantsMap = new Map();
+    const editingProduct = products.find((p) => p.id === id);
+    if (editingProduct?.variants) {
+      editingProduct.variants.forEach((v) => origVariantsMap.set(v.id, v));
+    }
+
+    const updatedVariants = (variantChanges.updated || [])
+      .map((v) => {
+        const orig = origVariantsMap.get(v.id);
+        const relativeImages = (v.images || []).map((img) => {
+          let raw = img.url ?? "";
+          if (raw.startsWith("http")) {
+            try { raw = new URL(raw).pathname; } catch {}
+          }
+          const filename = raw.replace(/^\/?(clothes\/)?/i, "").replace(/^\//, "");
+          return { imageUrl: filename };
+        });
+
+        const varPatch = { id: v.id };
+        let changed = false;
+
+        if (!orig || v.size.trim() !== (orig.size || "")) { varPatch.size = v.size.trim(); changed = true; }
+        if (!orig || v.colour.trim() !== (orig.colour || "")) { varPatch.colour = v.colour.trim(); changed = true; }
+        if (!orig || Number(v.stock) !== (orig.stock || 0)) { varPatch.stock = Number(v.stock) || 0; changed = true; }
+        if (!orig || JSON.stringify(relativeImages) !== JSON.stringify(orig.images || [])) { varPatch.images = relativeImages; changed = true; }
+
+        return changed ? varPatch : null;
+      })
+      .filter(Boolean);
 
     const addedVariants = (variantChanges.added || []).map((v) => ({
       size: v.size.trim(),
@@ -399,12 +415,23 @@ export default function AdminProducts() {
       images: [],
     }));
 
-    const fullPayload = {
+    const allVariantChanges = [...deletedVariants, ...updatedVariants, ...addedVariants];
+
+    const changes = {
       ...payload,
-      variants: [...updatedVariants, ...deletedVariants, ...addedVariants],
+      ...(allVariantChanges.length > 0 ? { variants: allVariantChanges } : {}),
     };
 
-    const updated = await updateProduct(id, fullPayload);
+    const hasNewFiles =
+      variantChanges.updated?.some((v) => v.files?.length) ||
+      variantChanges.added?.some((v) => v.files?.length);
+
+    if (Object.keys(changes).length === 0 && !hasNewFiles) {
+      toast.info("No changes to save.");
+      return;
+    }
+
+    const updated = Object.keys(changes).length > 0 ? await updateProduct(id, changes) : editingProduct;
 
     if (variantChanges.updated?.length) {
       await Promise.all(
@@ -446,8 +473,7 @@ export default function AdminProducts() {
       );
     }
 
-    const data = await fetchStockOverview();
-    setProducts(data);
+    reset();
     toast.success(`${updated.name} updated.`);
   };
 
@@ -455,7 +481,7 @@ export default function AdminProducts() {
     setDeleteState({ busy: true, error: "" });
     try {
       await deleteProduct(deleting.id);
-      setProducts((prev) => prev.filter((p) => p.id !== deleting.id));
+      reset();
       toast.success(`${deleting.name} deleted.`);
       setDeleting(null);
       setDeleteState({ busy: false, error: "" });
@@ -466,33 +492,20 @@ export default function AdminProducts() {
 
   const totals = useMemo(
     () => ({
-      products: products.length,
+      products: total,
       low: products.filter((p) => stockLevel(p.stock) === "low").length,
       out: products.filter((p) => stockLevel(p.stock) === "out").length,
       categories: new Set(products.map((p) => p.category).filter(Boolean)).size,
       value: products.reduce((sum, p) => sum + p.price * p.stock, 0),
     }),
-    [products],
+    [products, total],
   );
 
-  const shown = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return products.filter((p) => {
-      const matchesSearch =
-        !needle ||
-        p.name.toLowerCase().includes(needle) ||
-        (p.category ?? "").toLowerCase().includes(needle) ||
-        (p.code ?? "").toLowerCase().includes(needle);
-      const matchesLevel = level === "all" || stockLevel(p.stock) === level;
-      const matchesCategory =
-        categoryFilter === "all" || p.category === categoryFilter;
-      return matchesSearch && matchesLevel && matchesCategory;
-    });
-  }, [products, search, level, categoryFilter]);
   const editingProduct =
     editing && editing !== "new"
       ? products.find((p) => p.id === editing)
       : null;
+
   useEffect(() => {
     const handleEscape = (e) => {
       if (e.key === "Escape" && previewImage) {
@@ -504,6 +517,7 @@ export default function AdminProducts() {
       window.removeEventListener("keydown", handleEscape);
     };
   }, [previewImage]);
+
   return (
     <AdminLayout
       title="Products"
@@ -545,7 +559,7 @@ export default function AdminProducts() {
         </div>
       }
     >
-      {status.loading && (
+      {loading && products.length === 0 && (
         <div className="mt-6 space-y-2">
           {[0, 1, 2, 3, 4].map((row) => (
             <div
@@ -556,16 +570,16 @@ export default function AdminProducts() {
         </div>
       )}
 
-      {status.error && (
+      {error && (
         <p
           role="alert"
           className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
         >
-          {status.error}
+          {error}
         </p>
       )}
 
-      {!status.loading && !status.error && (
+      {!error && (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
@@ -671,7 +685,7 @@ export default function AdminProducts() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by name, code or category"
-                  className="w-56 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
+                  className="w-80 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
                 />
               </div>
             </div>
@@ -692,19 +706,13 @@ export default function AdminProducts() {
               <HeadCell label="Stock" align="center" />
             </div>
 
-            {shown.length === 0 ? (
+            {products.length === 0 && !loading ? (
               <p className="px-4 py-10 text-center text-sm font-light text-mist/70">
-                {products.length === 0
-                  ? "No products yet. Use “New product” to add the first one."
-                  : search.trim() || level === "all"
-                    ? "No products match that search."
-                    : level === "low"
-                      ? "Nothing is running low."
-                      : "Nothing is out of stock."}
+                No products found matching criteria.
               </p>
             ) : (
               <ul>
-                {shown.map((product) => (
+                {products.map((product) => (
                   <ProductRow
                     key={product.id}
                     product={product}
@@ -723,6 +731,13 @@ export default function AdminProducts() {
                 ))}
               </ul>
             )}
+
+            {loading && products.length > 0 && (
+              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                Loading more products...
+              </div>
+            )}
+            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           </div>
         </>
       )}

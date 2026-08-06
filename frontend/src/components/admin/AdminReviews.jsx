@@ -4,7 +4,7 @@
  * Clicking a row expands it to reveal the full review content and a details
  * panel (rating, product, customer, order, date). Images open a lightbox.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import StatCard from "./shared/StatCard";
@@ -12,6 +12,9 @@ import { useQueryState } from "../../utils/useQueryState";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import { fetchReviews, deleteReview } from "../../api/reviews";
 import { toast } from "react-toastify";
+import useInfiniteList from "../../utils/useInfiniteList";
+import { PAGE_LIMIT } from "../../config";
+import { useDebounce } from "../../utils/useDebounce";
 
 const HIGHLIGHT_MS = 3000;
 
@@ -23,8 +26,6 @@ const STAT_ICON = {
   products:
     "M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9",
 };
-
-/* ─── Shared sub-components ─────────────────────────────────────────────── */
 
 const StarIcon = ({ filled }) => (
   <svg
@@ -103,33 +104,14 @@ function HeadCell({
               />
             </svg>
           )}
-          {!sortDirection && (
-            <svg
-              className="h-3 w-3 opacity-40"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M7 16l5-5 5 5"
-              />
-            </svg>
-          )}
         </span>
       )}
     </button>
   );
 }
 
-// Responsive grid: on small screens show chevron + product + rating + delete
-// On md+ screens show all columns
 const GRID =
-  "grid items-center gap-x-4 " +
-  "grid-cols-[2rem_minmax(0,1fr)_5rem_2.5rem] " +
-  "md:grid-cols-[2rem_minmax(0,2fr)_5.5rem_minmax(0,1.4fr)_9rem_2.5rem]";
+  "grid grid-cols-[2rem_minmax(0,1.8fr)_7rem_minmax(0,1.2fr)_8rem_3.5rem] items-center gap-4";
 
 function ReviewRow({
   review,
@@ -177,7 +159,6 @@ function ReviewRow({
           : "ring-0 ring-transparent"
       }`}
     >
-      {/* ── Collapsed summary row ── */}
       <div
         role="button"
         tabIndex={0}
@@ -194,7 +175,6 @@ function ReviewRow({
           expanded ? "bg-white/[0.03]" : ""
         }`}
       >
-        {/* Chevron */}
         <span
           className={`flex h-7 w-7 items-center justify-center rounded text-lg text-mist transition-all select-none ${
             expanded ? "rotate-90 text-sand" : ""
@@ -204,7 +184,6 @@ function ReviewRow({
           ›
         </span>
 
-        {/* Product name  */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p
@@ -216,12 +195,10 @@ function ReviewRow({
           </div>
         </div>
 
-        {/* Star rating */}
         <div className="flex items-center justify-center">
           <StarDisplay rating={review.rating} />
         </div>
 
-        {/* Customer — hidden on small screens */}
         <div className="hidden md:block min-w-0">
           <p
             className="truncate text-sm font-light text-cream text-center"
@@ -237,14 +214,12 @@ function ReviewRow({
           </p>
         </div>
 
-        {/* Order No. pill — hidden on small screens */}
         <div className="hidden md:flex justify-start">
           <span className="inline-flex items-center rounded-lg border border-white/15 bg-white/[0.03] px-2.5 py-1 text-xs font-light font-mono text-cream whitespace-nowrap">
             {review.orderNo}
           </span>
         </div>
 
-        {/* Delete */}
         <div className="flex justify-center">
           <button
             type="button"
@@ -270,79 +245,49 @@ function ReviewRow({
         </div>
       </div>
 
-      {/* ── Expanded panel ── */}
       {expanded && (
-        <div className="border-t border-white/5 bg-ink/30 px-4 py-5 pl-11">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-8">
-            {/* Left — review content */}
-            <div className="pr-4 lg:pr-6">
-              <p className="text-xs font-light text-mist/50 mb-3">
-                {review.userName}
-                {" · reviewed "}
-                {formattedDate}
-              </p>
-
+        <div className="border-t border-white/5 bg-ink/40 px-6 py-6 transition-all animate-fade-in">
+          <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+            <div className="space-y-4">
               {review.title && (
-                <p className="text-sm font-medium text-cream mb-2">
-                  "{review.title}"
-                </p>
+                <h4 className="text-base font-light text-cream font-serif tracking-wide">
+                  &ldquo;{review.title}&rdquo;
+                </h4>
               )}
 
               {review.description ? (
-                <p className="text-sm font-light leading-relaxed text-mist/80 mb-4 max-w-xl">
+                <p className="text-sm font-light text-mist/90 leading-relaxed whitespace-pre-wrap">
                   {review.description}
                 </p>
               ) : (
-                <p className="text-sm font-light text-mist/30 italic mb-4">
-                  No description provided.
+                <p className="text-sm font-light italic text-mist/40">
+                  No written review provided.
                 </p>
               )}
 
               {review.images && review.images.length > 0 && (
-                <div className="flex flex-wrap gap-3">
-                  {review.images.map((src, idx) => (
+                <div className="pt-2 flex flex-wrap gap-3">
+                  {review.images.map((img, idx) => (
                     <button
                       key={idx}
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onPreviewImage(src);
-                      }}
-                      className="group relative h-16 w-14 overflow-hidden rounded-lg border border-white/10 bg-stone/60 transition-all hover:border-sand/40 hover:scale-105 cursor-zoom-in"
-                      aria-label={`Preview review image ${idx + 1}`}
+                      onClick={() => onPreviewImage(img)}
+                      className="group/img relative h-20 w-20 overflow-hidden rounded-lg border border-white/10 bg-white/5 hover:border-amber-400/50 transition-all cursor-zoom-in"
                     >
                       <img
-                        src={src}
-                        alt={`Review photo ${idx + 1}`}
+                        src={img}
+                        alt={`Review image ${idx + 1}`}
                         crossOrigin="anonymous"
-                        className="h-full w-full object-cover transition-opacity group-hover:opacity-80"
+                        className="h-full w-full object-cover group-hover/img:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-                        <svg
-                          aria-hidden="true"
-                          className="h-4 w-4 text-white drop-shadow"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={1.5}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0zm0 0v-.916"
-                          />
-                        </svg>
-                      </div>
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Golden separator - vertical line */}
             <div className="relative">
               <div className="absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-amber-400/30 to-transparent" />
-
               <div className="pl-6 lg:pl-8">
                 <p className="text-[0.6rem] uppercase tracking-[0.18em] text-mist/50 mb-3">
                   Review Details
@@ -410,30 +355,14 @@ function ReviewRow({
 
 export default function AdminReviews() {
   const navigate = useNavigate();
-  const [reviews, setReviews] = useState([]);
   const [expanded, setExpanded] = useState(() => new Set());
   const [previewImage, setPreviewImage] = useState(null);
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
-
-  useEffect(() => {
-    let active = true;
-    fetchReviews()
-      .then((data) => {
-        if (!active) return;
-        setReviews(data);
-      })
-      .catch((err) => {
-        console.error("Failed to load reviews:", err);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const [search, setSearch] = useQueryState("search", "");
+  const debouncedSearch = useDebounce(search);
   const [highlighted, setHighlighted] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const focused = useRef(null);
+  const sentinelRef = useRef(null);
 
   const [confirmState, setConfirmState] = useState({
     isOpen: false,
@@ -442,7 +371,51 @@ export default function AdminReviews() {
     error: null,
   });
 
-  /* Deep-link: ?review=ID */
+  const filters = useMemo(
+    () => ({
+      ...(debouncedSearch ? { search: debouncedSearch.trim() } : {}),
+    }),
+    [debouncedSearch],
+  );
+
+  const fetchFn = useCallback((params) => fetchReviews(params), []);
+
+  const {
+    items: reviews,
+    total,
+    hasMore,
+    loading,
+    error,
+    loadMore,
+    reset,
+  } = useInfiniteList(fetchFn, { limit: PAGE_LIMIT, filters });
+
+  const firstMount = useRef(true);
+  useEffect(() => {
+    if (firstMount.current) {
+      firstMount.current = false;
+      return;
+    }
+    reset();
+  }, [debouncedSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!loading && !reviews.length && !error) loadMore();
+  }, [reviews.length, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
+
   useEffect(() => {
     const wanted = Number(searchParams.get("review"));
     if (!wanted || focused.current === wanted) return;
@@ -468,64 +441,16 @@ export default function AdminReviews() {
   }, [highlighted]);
 
   const totals = useMemo(() => {
-    const count = reviews.length;
+    const count = total;
     const avg =
-      count > 0
-        ? (reviews.reduce((s, r) => s + r.rating, 0) / count).toFixed(1)
+      reviews.length > 0
+        ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(
+            1,
+          )
         : "—";
     const products = new Set(reviews.map((r) => r.productId)).size;
     return { count, avg, products };
-  }, [reviews]);
-
-  // Handle sorting
-  const handleSort = (key) => {
-    setSortConfig((prev) => {
-      if (prev.key === key) {
-        if (prev.direction === "asc") return { key, direction: "desc" };
-        if (prev.direction === "desc") return { key: null, direction: null };
-        return { key, direction: "asc" };
-      }
-      return { key, direction: "asc" };
-    });
-  };
-
-  // Sort and filter reviews
-  const sortedAndFiltered = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    const productIdFilter = searchParams.get("productId");
-
-    // First filter
-    let filtered = reviews.filter((r) => {
-      const matchesSearch = productIdFilter
-        ? String(r.productId) === String(productIdFilter)
-        : !needle ||
-          r.productName.toLowerCase().includes(needle) ||
-          r.userName.toLowerCase().includes(needle) ||
-          r.userEmail.toLowerCase().includes(needle) ||
-          r.orderNo.toLowerCase().includes(needle);
-      return matchesSearch;
-    });
-
-    // Then sort
-    if (sortConfig.key) {
-      filtered = [...filtered].sort((a, b) => {
-        let aVal = a[sortConfig.key];
-        let bVal = b[sortConfig.key];
-
-        // Handle different types
-        if (typeof aVal === "string") {
-          aVal = aVal.toLowerCase();
-          bVal = bVal.toLowerCase();
-        }
-
-        if (aVal < bVal) return sortConfig.direction === "asc" ? -1 : 1;
-        if (aVal > bVal) return sortConfig.direction === "asc" ? 1 : -1;
-        return 0;
-      });
-    }
-
-    return filtered;
-  }, [reviews, search, searchParams, sortConfig]);
+  }, [reviews, total]);
 
   const toggle = (id) =>
     setExpanded((prev) => {
@@ -549,12 +474,7 @@ export default function AdminReviews() {
     try {
       await deleteReview(reviewId);
       toast.success("Review deleted successfully");
-      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
-      setExpanded((prev) => {
-        const next = new Set(prev);
-        next.delete(reviewId);
-        return next;
-      });
+      reset();
       setConfirmState({
         isOpen: false,
         reviewId: null,
@@ -597,205 +517,152 @@ export default function AdminReviews() {
       title="Reviews"
       subtitle="All customer reviews across your catalogue."
     >
-      {/* KPI cards */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          label="Total Reviews"
-          value={totals.count}
-          hint="Submitted all-time"
-          accent="#3987e5"
-          icon={STAT_ICON.reviews}
-        />
-        <StatCard
-          label="Average Rating"
-          value={totals.avg}
-          hint="Out of 5 stars"
-          accent="#c98500"
-          icon={STAT_ICON.rating}
-        />
-        <StatCard
-          label="Products Reviewed"
-          value={totals.products}
-          hint="Unique products with reviews"
-          accent="#199e70"
-          icon={STAT_ICON.products}
-          highlight={totals.products > 0}
-        />
-      </div>
-
-      {/* Filters */}
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-4">
-        <div className="relative">
-          <label className="sr-only" htmlFor="reviews-search">
-            Search reviews
-          </label>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
+      {loading && reviews.length === 0 && (
+        <div className="mt-6 space-y-2">
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div
+              key={row}
+              className="h-14 animate-pulse rounded-lg border border-white/10 bg-stone/60"
             />
-          </svg>
-          <input
-            id="reviews-search"
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by product, user or order number"
-            className="w-90 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-10 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none"
-          />
+          ))}
+        </div>
+      )}
 
-          {/* Custom clear button - always visible when there's text */}
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-mist/50 hover:text-cream transition-colors cursor-pointer"
-              aria-label="Clear search"
-            >
+      {error && (
+        <p
+          role="alert"
+          className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
+        >
+          {error}
+        </p>
+      )}
+
+      {!error && (
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <StatCard
+              label="Total Reviews"
+              value={totals.count}
+              hint="Across catalogue"
+              accent="#3987e5"
+              icon={STAT_ICON.reviews}
+            />
+            <StatCard
+              label="Average Rating"
+              value={totals.avg === "—" ? "—" : `${totals.avg} ★`}
+              hint="Out of 5 stars"
+              accent="#facc15"
+              icon={STAT_ICON.rating}
+            />
+            <StatCard
+              label="Products Reviewed"
+              value={totals.products}
+              hint="With at least 1 review"
+              accent="#34d399"
+              icon={STAT_ICON.products}
+            />
+          </div>
+
+          <div className="mt-6 flex justify-end">
+            <div className="relative">
+              <label className="sr-only" htmlFor="review-search">
+                Search reviews
+              </label>
               <svg
                 aria-hidden="true"
-                className="h-4 w-4"
-                fill="none"
                 viewBox="0 0 24 24"
+                fill="none"
                 stroke="currentColor"
-                strokeWidth={2}
+                strokeWidth={1.5}
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
               >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  d="M6 18L18 6M6 6l12 12"
+                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
                 />
               </svg>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-        {/* Header */}
-        <div
-          className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-3`}
-        >
-          <span />
-          <HeadCell label="Product" />
-          <HeadCell
-            label="Rating"
-            align="center"
-            sortable={true}
-            onSort={() => handleSort("rating")}
-            sortDirection={
-              sortConfig.key === "rating" ? sortConfig.direction : null
-            }
-          />
-          <span className="hidden md:flex">
-            <HeadCell label="Customer" align="center" />
-          </span>
-          <span className="hidden md:flex">
-            <HeadCell label="Order No." align="left" />
-          </span>
-          <HeadCell label="Delete" align="center" />
-        </div>
-
-        {sortedAndFiltered.length === 0 ? (
-          <div className="py-16 text-center">
-            <svg
-              aria-hidden="true"
-              className="mx-auto mb-4 h-12 w-12 text-mist/20"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.562.562 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"
+              <input
+                id="review-search"
+                type="search"
+                value={search || ""}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search product, customer or order number"
+                className="w-90 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
               />
-            </svg>
-            <p className="text-sm font-light text-mist/70">
-              {reviews.length === 0
-                ? "No reviews yet."
-                : "No reviews match that search."}
-            </p>
-          </div>
-        ) : (
-          <ul>
-            {sortedAndFiltered.map((review) => (
-              <ReviewRow
-                key={review.id}
-                review={review}
-                expanded={expanded.has(review.id)}
-                highlighted={highlighted === review.id}
-                onToggle={() => toggle(review.id)}
-                onDelete={handleDeleteRequest}
-                onPreviewImage={setPreviewImage}
-                navigate={navigate}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* Lightbox */}
-      {previewImage && (
-        <div
-          onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
-        >
-          <div className="relative group">
-            <img
-              src={previewImage}
-              alt="Review image preview"
-              crossOrigin="anonymous"
-              className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
-            />
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-              <div className="rounded-full bg-black/50 p-3 backdrop-blur-sm">
-                <svg
-                  aria-hidden="true"
-                  className="h-8 w-8 text-white"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0zm0 0v-.916"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-              </div>
             </div>
           </div>
-        </div>
+
+          <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+            <div
+              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 py-2.5`}
+            >
+              <span />
+              <HeadCell label="Product" />
+              <HeadCell label="Rating" align="center" />
+              <div className="hidden md:block">
+                <HeadCell label="Customer" align="center" />
+              </div>
+              <div className="hidden md:block">
+                <HeadCell label="Order" />
+              </div>
+              <HeadCell label="Action" align="center" />
+            </div>
+
+            {reviews.length === 0 && !loading ? (
+              <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
+                No reviews found matching criteria.
+              </p>
+            ) : (
+              <ul>
+                {reviews.map((review) => (
+                  <ReviewRow
+                    key={review.id}
+                    review={review}
+                    expanded={expanded.has(review.id)}
+                    highlighted={highlighted === review.id}
+                    onToggle={() => toggle(review.id)}
+                    onDelete={handleDeleteRequest}
+                    onPreviewImage={setPreviewImage}
+                    navigate={navigate}
+                  />
+                ))}
+              </ul>
+            )}
+            {loading && reviews.length > 0 && (
+              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                Loading more reviews...
+              </div>
+            )}
+            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
+          </div>
+        </>
       )}
 
-      {/* Delete confirm */}
       {confirmState.isOpen && (
         <ConfirmDialog
-          title="Delete this review?"
+          title="Delete Review?"
           body="Are you sure you want to delete this review? This action cannot be undone."
-          confirmLabel={confirmState.busy ? "Deleting…" : "Yes, delete review"}
+          confirmLabel="Delete Review"
           busy={confirmState.busy}
           error={confirmState.error}
           onConfirm={handleConfirmDelete}
           onDismiss={handleDismissConfirm}
         />
+      )}
+
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+        >
+          <img
+            src={previewImage}
+            alt="Preview"
+            crossOrigin="anonymous"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
+          />
+        </div>
       )}
     </AdminLayout>
   );

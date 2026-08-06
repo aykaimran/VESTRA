@@ -1,13 +1,14 @@
 /**
- * The catalogue section on the landing page: fetches every product once on
- * mount and lays them out as a grid of cards. It also owns the landing page's
- * scroll restoration, because it is the part that knows when the grid is tall.
+ * The catalogue section on the landing page: infinite-scroll grid of cards
+ * using cursor-based pagination. Scroll restoration is owned here.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import ProductCard from "./ProductCard";
 import { getProducts } from "../api/products";
 import { useScrollMemory } from "../utils/useScrollMemory";
+import useInfiniteList from "../utils/useInfiniteList";
+import { PAGE_LIMIT } from "../config";
 
 const SKELETON_COUNT = 8;
 
@@ -25,28 +26,31 @@ function CardSkeleton() {
 }
 
 export default function ProductList() {
-  const [products, setProducts] = useState([]);
-  const [status, setStatus] = useState({ loading: true, error: "" });
-  useScrollMemory(!status.loading);
+  const fetchFn = useCallback((params) => getProducts(params), []);
+  const { items, hasMore, loading, error, loadMore } = useInfiniteList(
+    fetchFn,
+    { limit: PAGE_LIMIT },
+  );
+
+  const sentinelRef = useRef(null);
+  useScrollMemory(!loading && items.length > 0);
 
   useEffect(() => {
-    let ignore = false;
-
-    getProducts()
-      .then((data) => {
-        if (ignore) return;
-        setProducts(data);
-        setStatus({ loading: false, error: "" });
-      })
-      .catch((err) => {
-        if (ignore) return;
-        setStatus({ loading: false, error: err.message });
-      });
-
-    return () => {
-      ignore = true;
-    };
+    loadMore();
   }, []);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
 
   return (
     <section
@@ -63,29 +67,39 @@ export default function ProductList() {
         </p>
       </div>
 
-      {status.error ? (
+      {error ? (
         <p
           role="alert"
           className="rounded-lg border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
         >
-          {status.error}
+          {error}
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
-          {status.loading
-            ? Array.from({ length: SKELETON_COUNT }, (_, i) => (
-                <CardSkeleton key={i} />
-              ))
-            : products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+        <>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+            {items.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+            {loading &&
+              Array.from({ length: SKELETON_COUNT }, (_, i) => (
+                <CardSkeleton key={`sk-${i}`} />
               ))}
-        </div>
-      )}
+          </div>
 
-      {!status.loading && !status.error && products.length === 0 && (
-        <p className="text-sm font-light text-mist">
-          No products to show just yet. Please check back soon.
-        </p>
+          {!hasMore && items.length === 0 && (
+            <p className="text-sm font-light text-mist">
+              No products to show just yet. Please check back soon.
+            </p>
+          )}
+
+          {!hasMore && items.length > 0 && (
+            <p className="mt-10 text-center text-xs font-light text-mist/40">
+              You&rsquo;ve seen everything
+            </p>
+          )}
+
+          <div ref={sentinelRef} className="h-1" aria-hidden="true" />
+        </>
       )}
     </section>
   );

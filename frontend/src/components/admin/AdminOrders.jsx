@@ -2,7 +2,7 @@
  * The admin order book, at /admin/orders. Every order placed, newest first,
  * with its status editable inline.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { fetchOrders } from "../../api/admin";
 import { fetchReviews } from "../../api/reviews";
@@ -14,27 +14,15 @@ import OrderInvoice from "./OrderInvoice";
 import StatCard from "./shared/StatCard";
 import CopyButton from "./shared/CopyButton";
 import { useQueryState } from "../../utils/useQueryState";
+import useInfiniteList from "../../utils/useInfiniteList";
+import { PAGE_LIMIT } from "../../config";
+import { useDebounce } from "../../utils/useDebounce";
 
 const TABS = [
-  { key: "all", label: "All", dot: "#e9e4da", matches: () => true },
-  {
-    key: "active",
-    label: "In progress",
-    dot: "#c98500",
-    matches: (o) => IN_PROGRESS.has(o.status),
-  },
-  {
-    key: "delivered",
-    label: "Delivered",
-    dot: "#199e70",
-    matches: (o) => o.status === "delivered",
-  },
-  {
-    key: "closed",
-    label: "Cancelled",
-    dot: "#e05252",
-    matches: (o) => o.status === "cancelled" || o.status === "refunded",
-  },
+  { key: "all", label: "All", dot: "#e9e4da" },
+  { key: "active", label: "In progress", dot: "#c98500" },
+  { key: "delivered", label: "Delivered", dot: "#199e70" },
+  { key: "closed", label: "Cancelled", dot: "#e05252" },
 ];
 
 const STAT_ICON = {
@@ -63,7 +51,7 @@ function StatusPill({ status }) {
   );
 }
 
-const HIGHLIGHT_MS = 3000; // 3 seconds of blue ring after deep-linking to an order
+const HIGHLIGHT_MS = 3000;
 
 const PAYMENT_LINE = "COD";
 const SHIPPING_LINE = "Standard · 2–3 days";
@@ -78,72 +66,75 @@ function OrderRow({
   highlighted,
   onToggle,
   onViewInvoice,
-  onPreviewImage,
   hasReview,
+  onPreviewImage,
 }) {
   const navigate = useNavigate();
 
   return (
     <li
       id={`order-${order.id}`}
-      className={`scroll-mt-24 border-b border-white/5 transition-shadow duration-500 last:border-b-0 ${
+      className={`scroll-mt-24 transition-shadow duration-500 border-b border-white/5 last:border-b-0 ${
         highlighted
           ? "rounded-lg ring-2 ring-inset ring-sky-300/70"
           : "ring-0 ring-transparent"
       }`}
     >
       <div
-        className={`${GRID} px-3 py-3 transition-colors hover:bg-white/[0.03] cursor-pointer`}
+        role="button"
+        tabIndex={0}
         onClick={onToggle}
-      >
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation(); // Prevent double triggering
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
             onToggle();
-          }}
-          aria-expanded={expanded}
-          aria-label={
-            expanded ? `Collapse ${order.orderNo}` : `Expand ${order.orderNo}`
           }
-          className="flex h-7 w-7 items-center justify-center rounded text-mist transition-colors hover:bg-white/10 hover:text-cream"
+        }}
+        aria-expanded={expanded}
+        aria-label={`Order ${order.orderNo} for ${order.customerName}, ${order.total}`}
+        className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
+      >
+        <span
+          aria-hidden="true"
+          className={`text-mist/40 transition-transform group-hover:text-cream ${
+            expanded ? "rotate-90 text-cream" : ""
+          }`}
         >
-          <span
-            className={`transition-transform ${expanded ? "rotate-90" : ""}`}
-          >
-            ›
-          </span>
-        </button>
+          ▶
+        </span>
 
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
+        <div>
+          <div
+            className="flex items-center gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
             <p
-              className="truncate text-sm font-light text-cream font-mono"
+              className="font-mono text-xs text-sand font-medium transition-colors group-hover:text-sand"
               title={order.orderNo}
             >
               {order.orderNo}
             </p>
             <CopyButton
               text={order.orderNo}
-              toastMessage={`Order number ${order.orderNo} copied!`}
-              ariaLabel="Copy order number"
-              className="p-0.5"
+              toastMessage={`Order ID ${order.orderNo} copied!`}
+              ariaLabel="Copy order ID"
+              className="p-0.5 text-mist/50 hover:text-cream"
             />
           </div>
-          <p className="mt-0.5 text-xs font-light text-mist/50">
+          <p className="mt-0.5 text-[0.65rem] font-light text-mist/50">
             {formatDate(order.placedAt)}
           </p>
         </div>
 
         <div className="min-w-0">
           <p
-            className="truncate text-sm font-light text-sand"
+            className="truncate text-sm font-light text-cream"
             title={order.customerName}
           >
             {order.customerName}
           </p>
           <p
-            className="truncate text-xs font-light text-mist/50"
+            className="mt-0.5 truncate text-xs font-light text-mist/50"
             title={order.customerEmail}
           >
             {order.customerEmail}
@@ -172,7 +163,6 @@ function OrderRow({
 
       {expanded && (
         <div className="grid gap-10 border-t border-white/5 bg-ink/30 px-3 py-5 pl-11 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          {" "}
           <div>
             <p className={PANEL_LABEL}>Items ({order.items.length})</p>
             <ul>
@@ -291,41 +281,72 @@ function OrderRow({
 }
 
 export default function AdminOrders() {
-  const [orders, setOrders] = useState([]);
   const [reviews, setReviews] = useState([]);
-  const [status, setStatus] = useState({ loading: true, error: "" });
   const [tab, setTab] = useQueryState("tab", "all");
   const [search, setSearch] = useQueryState("search", "");
+  const debouncedSearch = useDebounce(search);
   const [expanded, setExpanded] = useState(() => new Set());
   const [highlighted, setHighlighted] = useState(null);
   const [invoiceId, setInvoiceId] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const focused = useRef(null);
+  const sentinelRef = useRef(null);
+
+  const filters = useMemo(
+    () => ({
+      ...(tab !== "all" ? { status: tab } : {}),
+      ...(debouncedSearch ? { search: debouncedSearch.trim() } : {}),
+    }),
+    [tab, debouncedSearch],
+  );
+
+  const fetchFn = useCallback((params) => fetchOrders(params), []);
+
+  const {
+    items: orders,
+    total,
+    hasMore,
+    loading,
+    error,
+    loadMore,
+    reset,
+  } = useInfiniteList(fetchFn, { limit: PAGE_LIMIT, filters });
+
+  const firstMount = useRef(true);
+  useEffect(() => {
+    if (firstMount.current) {
+      firstMount.current = false;
+      return;
+    }
+    reset();
+  }, [tab, debouncedSearch]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!loading && !orders.length && !error) loadMore();
+  }, [orders.length, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
 
   useEffect(() => {
     let ignore = false;
-
-    fetchOrders()
-      .then((data) => {
-        if (ignore) return;
-        setOrders(data);
-        setStatus({ loading: false, error: "" });
-      })
-      .catch((err) => {
-        if (ignore) return;
-        setStatus({ loading: false, error: err.message });
-      });
-
     fetchReviews()
       .then((data) => {
         if (ignore) return;
-        setReviews(data);
+        setReviews(data.data ?? []);
       })
-      .catch((err) => {
-        console.error("Failed to load reviews:", err);
-      });
-
+      .catch((err) => console.error("Failed to load reviews:", err));
     return () => {
       ignore = true;
     };
@@ -342,33 +363,30 @@ export default function AdminOrders() {
   useEffect(() => {
     const customer = searchParams.get("customer");
     if (!customer) return;
-
     setSearchParams({ search: customer, tab: "all" }, { replace: true });
   }, [searchParams, setSearchParams]);
 
   useEffect(() => {
-    const wanted = Number(searchParams.get("order")); //get order id from url
-    if (!wanted || focused.current === wanted) return; //already focused on this order, do nothing
-    if (!orders.some((o) => o.id === wanted)) return; //order not found, do nothing
+    const wanted = Number(searchParams.get("order"));
+    if (!wanted || focused.current === wanted) return;
+    if (!orders.some((o) => o.id === wanted)) return;
 
-    focused.current = wanted; //mark this order as focused so we don't focus it again on rerender
-    setExpanded((prev) => new Set(prev).add(wanted)); // expand the order row
+    focused.current = wanted;
+    setExpanded((prev) => new Set(prev).add(wanted));
     setHighlighted(wanted);
-    setSearchParams({}, { replace: true }); //keep the deep link out of the history
+    setSearchParams({}, { replace: true });
 
-    const frame = requestAnimationFrame(
-      () =>
-        //scrolling animation
-        document
-          .getElementById(`order-${wanted}`) // get the order row
-          ?.scrollIntoView({ behavior: "smooth", block: "center" }), //scroll to the order row
+    const frame = requestAnimationFrame(() =>
+      document
+        .getElementById(`order-${wanted}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
     );
     return () => cancelAnimationFrame(frame);
   }, [orders, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (highlighted === null) return;
-    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS); //start timer when highlight change and set it null when it ends
+    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS);
     return () => clearTimeout(timer);
   }, [highlighted]);
 
@@ -380,7 +398,6 @@ export default function AdminOrders() {
       document.body.style.overflow = "";
       document.body.style.paddingRight = "";
     }
-
     return () => {
       document.body.style.overflow = "";
       document.body.style.paddingRight = "";
@@ -395,96 +412,68 @@ export default function AdminOrders() {
       return next;
     });
 
-  const applyStatus = (updated) =>
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === updated.id ? { ...o, status: updated.status } : o,
-      ),
-    );
-
-  const revenue = useMemo(
-    //calculates revenue from all orders that are not cancelled or refunded
-    () =>
-      orders
-        .filter((o) => o.status !== "cancelled" && o.status !== "refunded")
-        .reduce((sum, o) => sum + o.total, 0),
-    [orders],
+  const totals = useMemo(
+    () => ({
+      orders: total,
+      inProgress: orders.filter((o) => IN_PROGRESS.has(o.status)).length,
+      revenue: orders.reduce((sum, o) => sum + o.total, 0),
+    }),
+    [orders, total],
   );
 
-  const active = TABS.find((t) => t.key === tab) ?? TABS[0];
-
-  const invoiced = orders.find((o) => o.id === invoiceId) ?? null;
-
-  const shown = useMemo(() => {
-    //without usememo it runs on every rerender
-    const needle = search.trim().toLowerCase();
-    return orders.filter(
-      (o) =>
-        active.matches(o) && //match active filter
-        (!needle ||
-          o.orderNo.toLowerCase().includes(needle) ||
-          o.customerName.toLowerCase().includes(needle) ||
-          o.customerEmail.toLowerCase().includes(needle)),
-    );
-  }, [orders, active, search]);
-
-  useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === "Escape" && previewImage) {
-        setPreviewImage(null);
-      }
-    };
-    window.addEventListener("keydown", handleEscape);
-    return () => {
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, [previewImage]);
+  const invoiceOrder = useMemo(
+    () => orders.find((o) => o.id === invoiceId),
+    [orders, invoiceId],
+  );
 
   return (
-    <AdminLayout title="Orders" subtitle="Every order placed, newest first.">
-      {status.loading && (
+    <AdminLayout
+      title="Orders"
+      subtitle="Track, fulfill and review customer orders."
+    >
+      {loading && orders.length === 0 && (
         <div className="mt-6 space-y-2">
           {[0, 1, 2, 3, 4].map((row) => (
             <div
               key={row}
-              className="h-14 rounded-lg border border-white/10 bg-stone/60 animate-pulse"
+              className="h-14 animate-pulse rounded-lg border border-white/10 bg-stone/60"
             />
           ))}
         </div>
       )}
 
-      {status.error && (
+      {error && (
         <p
           role="alert"
           className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
         >
-          {status.error}
+          {error}
         </p>
       )}
 
-      {!status.loading && !status.error && (
+      {!error && (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
-              label="Orders"
-              value={orders.length}
-              hint="Placed all-time"
+              label="Total orders"
+              value={totals.orders}
+              hint="All-time bookings"
               accent="#3987e5"
               icon={STAT_ICON.orders}
             />
             <StatCard
               label="In progress"
-              value={orders.filter((o) => IN_PROGRESS.has(o.status)).length}
-              hint="Orders not delivered yet"
+              value={totals.inProgress}
+              hint="Pending, confirmed, shipped"
               accent="#c98500"
               icon={STAT_ICON.progress}
             />
             <StatCard
-              label="Revenue"
-              value={formatPrice(revenue)}
-              title={formatPrice(revenue)}
-              hint="Total order value"
-              accent="#c98500"
+              label="Gross revenue"
+              value={formatPrice(totals.revenue)}
+              title={formatPrice(totals.revenue)}
+              hint="Delivered + in progress"
+              accent="#199e70"
               icon={STAT_ICON.revenue}
               highlight
             />
@@ -512,9 +501,6 @@ export default function AdminOrders() {
                       style={{ backgroundColor: entry.dot }}
                     />
                     {entry.label}
-                    <span className="tabular-nums text-mist/50">
-                      {orders.filter(entry.matches).length}
-                    </span>
                   </button>
                 );
               })}
@@ -541,62 +527,68 @@ export default function AdminOrders() {
               <input
                 id="order-search"
                 type="search"
-                value={search}
+                value={search || ""}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Order no, name or email"
-                className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
+                placeholder="Search by order ID or customer"
+                className="w-70 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
               />
             </div>
           </div>
 
           <div className="mt-6 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
             <div
-              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-3 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
+              className={`${GRID} border-b border-white/10 bg-white/[0.03] px-4 pt-2 pb-1 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60`}
             >
               <span />
               <span>Order</span>
               <span>Customer</span>
-              <span>Ships to</span>
+              <span>City</span>
               <span className="text-center">Items</span>
-              <span className="text-center">Total (RS)</span>
+              <span className="text-center">Total (Rs)</span>
               <span className="text-center">Status</span>
             </div>
 
-            {shown.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm font-light text-mist/70">
-                {orders.length === 0
-                  ? "No orders have been placed yet."
-                  : "No orders match that filter."}
+            {orders.length === 0 && !loading ? (
+              <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
+                No orders match that filter.
               </p>
             ) : (
               <ul>
-                {shown.map((order) => (
+                {orders.map((order) => (
                   <OrderRow
                     key={order.id}
                     order={order}
-                    hasReview={reviewsMap.has(order.id)}
                     expanded={expanded.has(order.id)}
                     highlighted={highlighted === order.id}
                     onToggle={() => toggle(order.id)}
-                    onStatusChange={applyStatus}
                     onViewInvoice={() => setInvoiceId(order.id)}
+                    hasReview={reviewsMap.has(order.id)}
                     onPreviewImage={setPreviewImage}
                   />
                 ))}
               </ul>
             )}
+            {loading && orders.length > 0 && (
+              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                Loading more orders...
+              </div>
+            )}
+            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           </div>
         </>
       )}
 
-      {invoiced && (
-        <OrderInvoice order={invoiced} onClose={() => setInvoiceId(null)} />
+      {invoiceOrder && (
+        <OrderInvoice
+          order={invoiceOrder}
+          onDismiss={() => setInvoiceId(null)}
+        />
       )}
 
       {previewImage && (
         <div
           onClick={() => setPreviewImage(null)}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
         >
           <img
             src={previewImage}

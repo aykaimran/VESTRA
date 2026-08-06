@@ -65,18 +65,26 @@ export function useScrollMemory(ready = true) {
     };
   }, [pathname]);
 
+  const restoredRef = useRef(false);
+
+  useEffect(() => {
+    restoredRef.current = false;
+  }, [pathname]);
+
   useLayoutEffect(() => {
-    //runs before the browser paints, so the user doesn't see a jump
-    if (!ready) return; //the page is still short; restoring now would clamp
+    // runs before the browser paints, so the user doesn't see a jump
+    if (!ready || restoredRef.current) return; // the page is still short or already restored
 
     if (wantsRestore) {
       const saved = read(pathname);
       if (saved !== null && saved > 0) {
         window.scrollTo({ top: saved, behavior: "instant" });
+        restoredRef.current = true;
         return;
       }
     }
 
     window.scrollTo({ top: 0, behavior: "instant" });
+    restoredRef.current = true;
   }, [ready, pathname, wantsRestore]);
 }

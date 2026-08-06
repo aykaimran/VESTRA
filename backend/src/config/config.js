@@ -70,6 +70,11 @@ const config = {
     prefix: "/api",
   },
 
+  pagination: {
+    maxLimit: 20,
+    searchDebounceMs: 500,
+  },
+
   roles: {
     default: process.env.DEFAULT_ROLE || "customer",
     admin: "admin",

@@ -3,7 +3,7 @@
  * catalogue is filed into. Selecting a row opens it in the same drawer a new
  * one is written in, the way the discounts screen works.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import {
   fetchCategories,
@@ -18,6 +18,9 @@ import StatCard from "./shared/StatCard";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import CategoryEditor from "./CategoryEditor";
 import Toggle from "./shared/Toggle";
+import useInfiniteList from "../../utils/useInfiniteList";
+import { PAGE_LIMIT } from "../../config";
+import { useDebounce } from "../../utils/useDebounce";
 
 const STAT_ICON = {
   categories:
@@ -48,6 +51,7 @@ function StatusPill({ visible }) {
     </span>
   );
 }
+
 function CategoryRow({ category, onEdit, onToggle, onDelete }) {
   return (
     <li className="border-b border-white/5 last:border-b-0">
@@ -124,32 +128,57 @@ function CategoryRow({ category, onEdit, onToggle, onDelete }) {
     </li>
   );
 }
+
 export default function AdminCategories() {
-  const [categories, setCategories] = useState([]);
-  const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search");
+  const debouncedSearch = useDebounce(search);
   const [editing, setEditing] = useState(null); // null | 'new' | category id
   const [deleting, setDeleting] = useState(null);
   const [deleteState, setDeleteState] = useState({ busy: false, error: "" });
+  const sentinelRef = useRef(null);
+
+  const filters = useMemo(
+    () => ({ search: debouncedSearch ? debouncedSearch.trim() : "" }),
+    [debouncedSearch],
+  );
+
+  const fetchFn = useCallback((params) => fetchCategories(params), []);
+
+  const {
+    items: categories,
+    total,
+    hasMore,
+    loading,
+    error,
+    loadMore,
+    reset,
+  } = useInfiniteList(fetchFn, { limit: PAGE_LIMIT, filters });
+
+  const firstMount = useRef(true);
+  useEffect(() => {
+    if (firstMount.current) {
+      firstMount.current = false;
+      return;
+    }
+    reset();
+  }, [debouncedSearch]);
 
   useEffect(() => {
-    let ignore = false;
+    if (!loading && !categories.length && !error) loadMore();
+  }, [categories.length, loading, error]);
 
-    fetchCategories()
-      .then((data) => {
-        if (ignore) return;
-        setCategories(data);
-        setStatus({ loading: false, error: "" });
-      })
-      .catch((err) => {
-        if (ignore) return;
-        setStatus({ loading: false, error: err.message });
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
 
   const totals = useMemo(
     () => ({
@@ -175,16 +204,6 @@ export default function AdminCategories() {
     })[0];
   }, [categories]);
 
-  const shown = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    if (!needle) return categories;
-    return categories.filter(
-      (category) =>
-        category.name.toLowerCase().includes(needle) ||
-        (category.description ?? "").toLowerCase().includes(needle),
-    );
-  }, [categories, search]);
-
   const editingCategory =
     editing && editing !== "new"
       ? categories.find((c) => c.id === editing)
@@ -199,37 +218,24 @@ export default function AdminCategories() {
   const handleSave = async (payload) => {
     if (editingCategory) {
       const updated = await updateCategory(editingCategory.id, payload);
-      setCategories((prev) =>
-        prev.map((c) => (c.id === updated.id ? updated : c)),
-      );
+      reset();
       toast.success(`${updated.name} updated.`);
     } else {
       const created = await createCategory(payload);
-      setCategories((prev) =>
-        [...prev, created].sort((a, b) => a.name.localeCompare(b.name)),
-      );
+      reset();
       toast.success(`${created.name} created.`);
     }
   };
 
   const handleToggle = async (category, isVisible) => {
-    setCategories((prev) =>
-      prev.map((c) => (c.id === category.id ? { ...c, isVisible } : c)),
-    );
     try {
-      const updated = await updateCategory(category.id, { isVisible });
-      setCategories((prev) =>
-        prev.map((c) => (c.id === updated.id ? updated : c)),
-      );
+      await updateCategory(category.id, { isVisible });
+      reset();
     } catch (err) {
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === category.id ? { ...c, isVisible: category.isVisible } : c,
-        ),
-      );
       toast.error(err.message);
     }
   };
+
   const handleDelete = async () => {
     if (deleting && deleting.productCount > 0) {
       const productCount = deleting.productCount;
@@ -246,7 +252,7 @@ export default function AdminCategories() {
     setDeleteState({ busy: true, error: "" });
     try {
       await deleteCategory(deleting.id);
-      setCategories((prev) => prev.filter((c) => c.id !== deleting.id));
+      reset();
       toast.success(`${deleting.name} deleted.`);
       setDeleting(null);
       setDeleteState({ busy: false, error: "" });
@@ -270,7 +276,7 @@ export default function AdminCategories() {
         </button>
       }
     >
-      {status.loading && (
+      {loading && categories.length === 0 && (
         <div className="mt-6 space-y-2">
           {[0, 1, 2, 3, 4].map((row) => (
             <div
@@ -281,21 +287,21 @@ export default function AdminCategories() {
         </div>
       )}
 
-      {status.error && (
+      {error && (
         <p
           role="alert"
           className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
         >
-          {status.error}
+          {error}
         </p>
       )}
 
-      {!status.loading && !status.error && (
+      {!error && (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               label="Categories"
-              value={formatCount(categories.length)}
+              value={formatCount(total)}
               hint={`${totals.visible} active · ${totals.hidden} hidden`}
               accent="#3987e5"
               icon={STAT_ICON.categories}
@@ -343,7 +349,7 @@ export default function AdminCategories() {
               <input
                 id="category-search"
                 type="search"
-                value={search}
+                value={search || ""}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search categories"
                 className="w-64 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
@@ -360,15 +366,13 @@ export default function AdminCategories() {
               <span className="text-center">Status</span>
               <span className="text-right">Visible</span>
             </div>
-            {shown.length === 0 ? (
+            {categories.length === 0 && !loading ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
-                {categories.length === 0
-                  ? "No categories yet. Use “New category” to create the first one."
-                  : "No categories match that search."}
+                No categories found matching criteria.
               </p>
             ) : (
               <ul>
-                {shown.map((category) => (
+                {categories.map((category) => (
                   <CategoryRow
                     key={category.id}
                     category={category}
@@ -382,6 +386,12 @@ export default function AdminCategories() {
                 ))}
               </ul>
             )}
+            {loading && categories.length > 0 && (
+              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                Loading more categories...
+              </div>
+            )}
+            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           </div>
         </>
       )}

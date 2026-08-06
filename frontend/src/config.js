@@ -20,3 +20,5 @@ export const STORAGE_KEYS = {
 
 export const LOCALE = "en-PK";
 export const CURRENCY = "PKR";
+export const PAGE_LIMIT = 20;
+export const SEARCH_DEBOUNCE_MS = 500;

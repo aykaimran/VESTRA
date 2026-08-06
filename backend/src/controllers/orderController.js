@@ -11,6 +11,10 @@ import {
   cancelOrder as removeOrder,
 } from "../services/orderService.js";
 import { handleError } from "../services/errorService.js";
+import { buildPage } from "../utils/paginate.js";
+import config from "../config/config.js";
+
+const MAX_LIMIT = config.pagination.maxLimit;
 
 export const getLastOrder = async (req, res) => {
   try {
@@ -36,6 +40,23 @@ export const createOrder = async (req, res) => {
 export const getOrders = async (req, res) => {
   try {
     const role = req.user.role;
+    if (role === "admin") {
+      const pagination = req.body?.pagination || {};
+      const cursor = Number(pagination.cursor ?? req.body?.cursor ?? 0);
+      const limit = Math.min(
+        Math.max(Number(pagination.limit ?? req.body?.limit ?? MAX_LIMIT), 1),
+        MAX_LIMIT,
+      );
+      const status = req.body?.status ?? undefined;
+      const search = req.body?.search ?? "";
+      const { rows, total } = await fetchOrders(role, req.user.id, {
+        cursor,
+        limit,
+        status,
+        search,
+      });
+      return res.json(buildPage(rows, limit, total));
+    }
     const orders = await fetchOrders(role, req.user.id);
     res.json({ orders });
   } catch (error) {

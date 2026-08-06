@@ -10,10 +10,11 @@ import {
 } from "../controllers/productController.js";
 import { validate } from "../middleware/validate.js";
 import { productIdSchema } from "../schema/product.js";
+import { queryRoute } from "../utils/queryMethod.js";
 
 const router = Router();
 
-router.get("/", getProducts);
+queryRoute(router, "/", getProducts);
 
 router.get("/:id", validate(productIdSchema, "params"), getProductById);
 

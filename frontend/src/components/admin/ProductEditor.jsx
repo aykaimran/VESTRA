@@ -710,16 +710,22 @@ export default function ProductEditor({
     setStatus({ saving: true, error: "" });
 
     try {
-      const payload = {
-        code: values.code.trim().toUpperCase(),
-        name: values.name.trim(),
-        categoryId: Number(values.categoryId),
-        price: Number(values.price),
-        description: values.description.trim(),
-        details: tags.length > 0 ? { tags } : null,
-      };
-
       if (isEdit) {
+        const payload = {};
+        const codeTrim = values.code.trim().toUpperCase();
+        const nameTrim = values.name.trim();
+        const catIdNum = Number(values.categoryId);
+        const priceNum = Number(values.price);
+        const descTrim = values.description.trim();
+        const newDetails = tags.length > 0 ? { tags } : null;
+
+        if (codeTrim !== (product.code || "")) payload.code = codeTrim;
+        if (nameTrim !== (product.name || "")) payload.name = nameTrim;
+        if (catIdNum !== product.categoryId) payload.categoryId = catIdNum;
+        if (priceNum !== product.price) payload.price = priceNum;
+        if (descTrim !== (product.description || "")) payload.description = descTrim;
+        if (JSON.stringify(newDetails) !== JSON.stringify(product.details || null)) payload.details = newDetails;
+
         const variantChanges = {
           deletedIds: deletedVariantIds,
           updated: variants.filter((v) => typeof v.id === "number"),
@@ -727,11 +733,19 @@ export default function ProductEditor({
         };
         await onUpdate(product.id, payload, variantChanges);
       } else {
-        payload.variants = variants.map((v) => ({
-          size: v.size.trim(),
-          colour: v.colour.trim(),
-          stock: Number(v.stock) || 0,
-        }));
+        const payload = {
+          code: values.code.trim().toUpperCase(),
+          name: values.name.trim(),
+          categoryId: Number(values.categoryId),
+          price: Number(values.price),
+          description: values.description.trim(),
+          details: tags.length > 0 ? { tags } : null,
+          variants: variants.map((v) => ({
+            size: v.size.trim(),
+            colour: v.colour.trim(),
+            stock: Number(v.stock) || 0,
+          })),
+        };
         await onCreate(
           payload,
           variants.map((v) => v.files),

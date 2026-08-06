@@ -31,40 +31,91 @@ const createReview = async ({
   return review.id;
 };
 
-const getAllReviews = async () => {
-  const list = await Reviews.findAll({
-    where: { isDeleted: false },
-    include: [
-      { model: User, attributes: ["name", "email"] },
-      { model: Products, attributes: ["name", "code"] },
-      { model: Orders, attributes: ["orderNo"] },
-    ],
-    order: [["id", "DESC"]],
-  });
+const getAllReviews = async ({
+  cursor = 0,
+  limit = 20,
+  search = "",
+  rating,
+} = {}) => {
+  const { QueryTypes } = await import("sequelize");
+  const { default: sequelize } = await import("../config/db.js");
 
-  return list.map((review) => {
-    const details = review.details || {};
-    const images = (details.images || []).map((img) => {
-      return toAbsoluteImageUrl(img);
-    });
+  const conditions = ["r.id > :cursor", "r.isDeleted = 0"];
+  const replacements = { cursor, limit: limit + 1 };
 
+  if (search) {
+    conditions.push(`
+    (p.name LIKE :search OR 
+     u.name LIKE :search OR 
+     u.email LIKE :search OR 
+     o.orderNo LIKE :search)
+  `);
+    replacements.search = `%${search}%`;
+  }
+
+  if (rating) {
+    conditions.push("r.rating = :rating");
+    replacements.rating = Number(rating);
+  }
+
+  const whereClause = conditions.join(" AND ");
+  const countReplacements = { ...replacements };
+  delete countReplacements.limit;
+
+  const [[{ total }], rows] = await Promise.all([
+    sequelize.query(
+      `SELECT COUNT(*) AS total FROM Reviews r
+       LEFT JOIN Products p ON p.id = r.productId
+       LEFT JOIN Users u ON u.id = r.userId
+       LEFT JOIN Orders o ON o.id = r.orderId 
+       WHERE ${whereClause}`,
+      { replacements: countReplacements, type: QueryTypes.SELECT },
+    ),
+    sequelize.query(
+      `SELECT r.id, r.productId, r.orderId, r.userId, r.rating, r.details,
+              r.createdAt, p.name AS productName, p.code AS productCode,
+              o.orderNo, u.name AS userName, u.email AS userEmail
+       FROM Reviews r
+       LEFT JOIN Products p ON p.id = r.productId
+       LEFT JOIN Orders o ON o.id = r.orderId
+       LEFT JOIN Users u ON u.id = r.userId
+       WHERE ${whereClause}
+       ORDER BY r.id ASC
+       LIMIT :limit`,
+      { replacements, type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  const shaped = rows.map((review) => {
+    let details = {};
+    try {
+      details =
+        typeof review.details === "string"
+          ? JSON.parse(review.details)
+          : (review.details ?? {});
+    } catch {
+      details = {};
+    }
+    const images = (details.images || []).map((img) => toAbsoluteImageUrl(img));
     return {
       id: review.id,
       productId: review.productId,
-      productName: review.Product?.name || "Product",
-      productCode: review.Product?.code ?? null,
+      productName: review.productName || "Product",
+      productCode: review.productCode ?? null,
       orderId: review.orderId,
-      orderNo: review.Order?.orderNo || "Order",
+      orderNo: review.orderNo || "Order",
       userId: review.userId,
-      userName: review.User?.name || "Anonymous",
-      userEmail: review.User?.email || "",
+      userName: review.userName || "Anonymous",
+      userEmail: review.userEmail || "",
       rating: review.rating,
       title: details.title || "",
       description: details.description || "",
-      images: images,
+      images,
       createdAt: review.createdAt,
     };
   });
+
+  return { rows: shaped, total: Number(total) };
 };
 
 const deleteReview = async (id) => {

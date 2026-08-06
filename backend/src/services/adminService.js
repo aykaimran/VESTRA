@@ -262,30 +262,13 @@ const updateProduct = async (id, body) => {
   }
 
   if (Array.isArray(body.variants)) {
-    const dbVariants = await sequelize.query(
-      `SELECT id, size, colour, stockQuantity FROM ProductVariants WHERE productId = :productId`,
-      { replacements: { productId: id }, type: QueryTypes.SELECT },
-    );
-    const dbVariantIds = dbVariants.map((v) => v.id);
-
-    const explicitDestroyIds = body.variants
+    const destroyIds = body.variants
       .filter((v) => v.id && v._destroy === true)
       .map((v) => v.id);
 
-    const reqVariantIds = new Set(
-      body.variants.filter((v) => v.id && !v._destroy).map((v) => v.id),
-    );
-    const implicitDestroyIds = dbVariantIds.filter(
-      (vid) => !reqVariantIds.has(vid),
-    );
-
-    const allDestroyIds = Array.from(
-      new Set([...explicitDestroyIds, ...implicitDestroyIds]),
-    );
-
-    if (allDestroyIds.length > 0) {
+    if (destroyIds.length > 0) {
       await sequelize.query(`DELETE FROM ProductVariants WHERE id IN (:ids)`, {
-        replacements: { ids: allDestroyIds },
+        replacements: { ids: destroyIds },
         type: QueryTypes.DELETE,
       });
     }

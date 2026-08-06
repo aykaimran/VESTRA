@@ -14,7 +14,13 @@ import { sequelize } from "./models/index.js";
 
 const app = express();
 
-app.use(cors({ origin: config.server.clientOrigin }));
+app.use(
+  cors({
+    origin: config.server.clientOrigin,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "QUERY"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

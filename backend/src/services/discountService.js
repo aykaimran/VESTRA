@@ -70,21 +70,69 @@ const isDiscountEligible = (discount, cartTotal, date = new Date()) => {
   return startValid && endValid && limitValid && minOrderValid;
 };
 
-const getDiscounts = async () => {
-  const [rows, [totals]] = await Promise.all([
-    sequelize.query(LIST_SQL, { type: QueryTypes.SELECT }),
-    sequelize.query(IMPACT_SQL, { type: QueryTypes.SELECT }),
-  ]);
+const getDiscounts = async ({
+  cursor = 0,
+  limit = 20,
+  search = "",
+  type,
+  isActive,
+} = {}) => {
+  const conditions = ["id > :cursor"];
+  const replacements = { cursor, limit: limit + 1 };
 
+  if (search) {
+    conditions.push("(name LIKE :search OR code LIKE :search)");
+    replacements.search = `%${search}%`;
+  }
+  if (type) {
+    conditions.push("type = :type");
+    replacements.type = type;
+  }
+  if (isActive !== undefined && isActive !== null) {
+    conditions.push("isActive = :isActive");
+    replacements.isActive = isActive ? 1 : 0;
+  }
+
+  const whereClause = conditions.join(" AND ");
+  const countReplacements = { ...replacements };
+  delete countReplacements.limit;
+
+  const promises = [
+    sequelize.query(
+      `SELECT COUNT(*) AS total FROM Discounts WHERE ${whereClause}`,
+      {
+        replacements: countReplacements,
+        type: QueryTypes.SELECT,
+      },
+    ),
+    sequelize.query(
+      `SELECT ${DISCOUNT_COLUMNS} FROM Discounts WHERE ${whereClause} ORDER BY id ASC LIMIT :limit`,
+      {
+        replacements,
+        type: QueryTypes.SELECT,
+      },
+    ),
+  ];
+
+  if (cursor === 0) {
+    promises.push(sequelize.query(IMPACT_SQL, { type: QueryTypes.SELECT }));
+  }
+
+  const results = await Promise.all(promises);
+  const [[{ total }], rows] = results;
   const discounts = rows.map(shape);
 
-  return {
-    discounts,
-    summary: {
+  const response = { rows: discounts, total: Number(total) };
+
+  if (cursor === 0) {
+    const [[totals]] = [results[2]];
+    response.summary = {
       redemptions: discounts.reduce((sum, d) => sum + d.usageCount, 0),
       impact: Number(totals.impact),
-    },
-  };
+    };
+  }
+
+  return response;
 };
 
 const readDiscount = async (id) => {

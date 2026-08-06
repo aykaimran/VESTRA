@@ -2,7 +2,7 @@
  * The admin discounts screen, at /admin/discounts: coupon codes and automatic
  * sales. Selecting a row opens it in the same drawer a new one is written in.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import {
   fetchDiscounts,
@@ -31,6 +31,9 @@ import {
   TYPE_TONES,
   discountStatus,
 } from "./discountConstants";
+import useInfiniteList from "../../utils/useInfiniteList";
+import { PAGE_LIMIT } from "../../config";
+import { useDebounce } from "../../utils/useDebounce";
 
 const STAT_ICON = {
   active:
@@ -262,64 +265,75 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
     </li>
   );
 }
+
 export default function AdminDiscounts() {
-  const [discounts, setDiscounts] = useState([]);
   const [summary, setSummary] = useState({ redemptions: 0, impact: 0 });
-  const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search");
+  const debouncedSearch = useDebounce(search);
   const [typeFilter, setTypeFilter] = useQueryState("type", "all");
   const [editing, setEditing] = useState(null); // null | 'new' | discount id
   const [deleting, setDeleting] = useState(null);
   const [deleteState, setDeleteState] = useState({ busy: false, error: "" });
   const [toggling, setToggling] = useState(null); // null | { discount, isActive }
   const [toggleState, setToggleState] = useState({ busy: false, error: "" });
+  const sentinelRef = useRef(null);
+
+  const filters = useMemo(
+    () => ({
+      ...(debouncedSearch ? { search: debouncedSearch.trim() } : {}),
+      ...(typeFilter !== "all" ? { type: typeFilter } : {}),
+    }),
+    [debouncedSearch, typeFilter],
+  );
+
+  const fetchFn = useCallback(async (params) => {
+    const res = await fetchDiscounts(params);
+    if (res.summary) {
+      setSummary(res.summary);
+    }
+    return res;
+  }, []);
+
+  const {
+    items: discounts,
+    total,
+    hasMore,
+    loading,
+    error,
+    loadMore,
+    reset,
+  } = useInfiniteList(fetchFn, { limit: PAGE_LIMIT, filters });
+
+  const firstMount = useRef(true);
+  useEffect(() => {
+    if (firstMount.current) {
+      firstMount.current = false;
+      return;
+    }
+    reset();
+  }, [debouncedSearch, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    let ignore = false;
+    if (!loading && !discounts.length && !error) loadMore();
+  }, [discounts.length, loading, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    fetchDiscounts()
-      .then((data) => {
-        if (ignore) return;
-        setDiscounts(data.discounts);
-        setSummary(data.summary);
-        setStatus({ loading: false, error: "" });
-      })
-      .catch((err) => {
-        if (ignore) return;
-        setStatus({ loading: false, error: err.message });
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
 
   const activeCount = useMemo(
     () => discounts.filter((d) => discountStatus(d) === "active").length,
     [discounts],
   );
-
-  const shown = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    const type = typeFilter;
-
-    return discounts.filter((discount) => {
-      // Filter by type
-      if (type !== "all" && discount.type !== type) {
-        return false;
-      }
-
-      // Filter by search
-      if (needle) {
-        return (
-          discount.name.toLowerCase().includes(needle) ||
-          (discount.code ?? "").toLowerCase().includes(needle)
-        );
-      }
-
-      return true;
-    });
-  }, [discounts, search, typeFilter]);
 
   const editingDiscount =
     editing && editing !== "new"
@@ -337,20 +351,18 @@ export default function AdminDiscounts() {
   const handleSave = async (payload) => {
     if (editingDiscount) {
       const updated = await updateDiscount(editingDiscount.id, payload);
-      setDiscounts((prev) =>
-        prev.map((d) => (d.id === updated.id ? updated : d)),
-      );
+      reset();
       toast.success(`${updated.name} updated.`);
     } else {
       const created = await createDiscount(payload);
-      setDiscounts((prev) => [created, ...prev]);
+      reset();
       toast.success(`${created.name} created.`);
     }
   };
 
   const handleDelete = async () => {
-    const discountStatus = discountStatus(deleting);
-    if (discountStatus === "active") {
+    const status = discountStatus(deleting);
+    if (status === "active") {
       setDeleteState({
         busy: false,
         error: "Cannot delete an active discount. Please deactivate it first.",
@@ -360,7 +372,7 @@ export default function AdminDiscounts() {
     setDeleteState({ busy: true, error: "" });
     try {
       await deleteDiscount(deleting.id);
-      setDiscounts((prev) => prev.filter((d) => d.id !== deleting.id));
+      reset();
       toast.success(`${deleting.name} deleted.`);
       setDeleting(null);
       setDeleteState({ busy: false, error: "" });
@@ -368,27 +380,18 @@ export default function AdminDiscounts() {
       setDeleteState({ busy: false, error: err.message });
     }
   };
+
   const handleToggle = async (discount, isActive) => {
     if (!isActive) {
       setToggling({ discount, isActive });
       setToggleState({ busy: false, error: "" });
       return;
     }
-    setDiscounts((prev) =>
-      prev.map((d) => (d.id === discount.id ? { ...d, isActive } : d)),
-    );
     try {
       const updated = await updateDiscount(discount.id, { isActive });
-      setDiscounts((prev) =>
-        prev.map((d) => (d.id === updated.id ? updated : d)),
-      );
+      reset();
       toast.success(`${updated.name} is now active.`);
     } catch (err) {
-      setDiscounts((prev) =>
-        prev.map((d) =>
-          d.id === discount.id ? { ...d, isActive: discount.isActive } : d,
-        ),
-      );
       toast.error(err.message);
     }
   };
@@ -398,23 +401,13 @@ export default function AdminDiscounts() {
     const { discount, isActive } = toggling;
 
     setToggleState({ busy: true, error: "" });
-    setDiscounts((prev) =>
-      prev.map((d) => (d.id === discount.id ? { ...d, isActive } : d)),
-    );
     try {
       const updated = await updateDiscount(discount.id, { isActive });
-      setDiscounts((prev) =>
-        prev.map((d) => (d.id === updated.id ? updated : d)),
-      );
+      reset();
       toast.success(`${updated.name} is now inactive.`);
       setToggling(null);
       setToggleState({ busy: false, error: "" });
     } catch (err) {
-      setDiscounts((prev) =>
-        prev.map((d) =>
-          d.id === discount.id ? { ...d, isActive: discount.isActive } : d,
-        ),
-      );
       setToggleState({ busy: false, error: err.message });
     }
   };
@@ -433,7 +426,7 @@ export default function AdminDiscounts() {
         </button>
       }
     >
-      {status.loading && (
+      {loading && discounts.length === 0 && (
         <div className="mt-6 space-y-2">
           {[0, 1, 2, 3, 4].map((row) => (
             <div
@@ -444,22 +437,22 @@ export default function AdminDiscounts() {
         </div>
       )}
 
-      {status.error && (
+      {error && (
         <p
           role="alert"
           className="mt-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
         >
-          {status.error}
+          {error}
         </p>
       )}
 
-      {!status.loading && !status.error && (
+      {!error && (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               label="Active discounts"
               value={activeCount}
-              hint={`Of ${discounts.length} total`}
+              hint={`Of ${total} total`}
               accent="#34d399"
               icon={STAT_ICON.active}
             />
@@ -525,7 +518,7 @@ export default function AdminDiscounts() {
               <input
                 id="discount-search"
                 type="search"
-                value={search}
+                value={search || ""}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name or code"
                 className="w-full rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
@@ -548,15 +541,13 @@ export default function AdminDiscounts() {
               <span className="text-center">Actions</span>
             </div>
 
-            {shown.length === 0 ? (
+            {discounts.length === 0 && !loading ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
-                {discounts.length === 0
-                  ? "No discounts yet. Use “New discount” to create the first one."
-                  : "No discounts match the current filters."}
+                No discounts found matching criteria.
               </p>
             ) : (
               <ul>
-                {shown.map((discount) => (
+                {discounts.map((discount) => (
                   <DiscountRow
                     key={discount.id}
                     discount={discount}
@@ -580,6 +571,12 @@ export default function AdminDiscounts() {
                 ))}
               </ul>
             )}
+            {loading && discounts.length > 0 && (
+              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                Loading more discounts...
+              </div>
+            )}
+            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           </div>
         </>
       )}

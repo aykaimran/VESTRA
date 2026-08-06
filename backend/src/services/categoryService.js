@@ -6,6 +6,9 @@
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
 import { throwError } from "./errorService.js";
+import config from "../config/config.js";
+
+const MAX_LIMIT = config.pagination.maxLimit;
 
 const CATEGORY_SELECT = `
   SELECT
@@ -44,9 +47,40 @@ const getCategoryById = async (id) => {
   return row ? shape(row) : null;
 };
 
-const getCategories = async () => {
-  const rows = await sequelize.query(LIST_SQL, { type: QueryTypes.SELECT });
-  return rows.map(shape);
+const getCategories = async ({
+  cursor = 0,
+  limit = MAX_LIMIT,
+  search = "",
+} = {}) => {
+  const conditions = ["c.id > :cursor"]; //where clause made here
+  const replacements = { cursor, limit: limit + 1 }; //parameters for query
+
+  if (search) {
+    //for search
+    conditions.push("(c.name LIKE :search OR c.description LIKE :search)");
+    replacements.search = `%${search}%`;
+  }
+
+  const whereClause = `WHERE ${conditions.join(" AND ")}`;
+  const countReplacements = {
+    cursor,
+    ...(search ? { search: replacements.search } : {}),
+  };
+
+  const [[{ total }], rows] = await Promise.all([
+    sequelize
+      .query(`${CATEGORY_SELECT} ${whereClause} GROUP BY c.id`, {
+        replacements: countReplacements,
+        type: QueryTypes.SELECT,
+      })
+      .then((r) => [{ total: r.length }]),
+    sequelize.query(
+      `${CATEGORY_SELECT} ${whereClause} GROUP BY c.id ORDER BY c.name ASC LIMIT :limit`,
+      { replacements, type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  return { rows: rows.map(shape), total };
 };
 
 const createCategory = async (body) => {

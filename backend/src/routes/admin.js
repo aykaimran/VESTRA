@@ -63,6 +63,7 @@ import {
   receiveBulkFiles,
 } from "../services/uploadService.js";
 import { parseProductCreation } from "../middleware/parseProductCreation.js";
+import { queryRoute } from "../utils/queryMethod.js";
 
 const router = Router();
 
@@ -135,7 +136,7 @@ router.patch(
   updateOrderStatus,
 );
 
-router.get("/discounts", getDiscounts);
+queryRoute(router, "/discounts", getDiscounts);
 
 router.post("/discounts", validate(createDiscountSchema), createDiscount);
 
@@ -152,7 +153,7 @@ router.delete(
   deleteDiscount,
 );
 
-router.get("/categories", getCategories);
+queryRoute(router, "/categories", getCategories);
 
 router.post("/categories", validate(createCategorySchema), createCategory);
 
@@ -169,7 +170,7 @@ router.delete(
   deleteCategory,
 );
 
-router.get("/users", getUsers);
+queryRoute(router, "/users", getUsers);
 
 router.patch(
   "/users/:id",

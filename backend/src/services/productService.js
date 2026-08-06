@@ -88,38 +88,114 @@ const toDetail = (row) => {
   };
 };
 
-const getProducts = async (role = DEFAULT_ROLE) => {
+const parseImages = (imagesJson) => {
+  try {
+    const imgs =
+      typeof imagesJson === "string"
+        ? JSON.parse(imagesJson)
+        : (imagesJson ?? []);
+    return Array.isArray(imgs) ? imgs : [];
+  } catch {
+    return [];
+  }
+};
+
+const getProducts = async (
+  role = DEFAULT_ROLE,
+  {
+    cursor = 0,
+    limit = 20,
+    search = "",
+    category,
+    categoryId,
+    stockLevel,
+  } = {},
+) => {
   if (role === "admin") {
-    const OVERVIEW_SQL = `
-      SELECT p.id AS productId, p.code AS code, p.name AS name, p.price AS price,
-             p.description AS description, p.details AS details,
-             p.categoryId AS categoryId, c.name AS category,
-             v.id AS variantId, v.size AS size, v.colour AS colour,
-             v.stockQuantity AS stock, v.images AS imagesJson
-      FROM Products p
-      LEFT JOIN Categories c ON c.id = p.categoryId
-      LEFT JOIN ProductVariants v ON v.productId = p.id
-      ORDER BY p.id, v.id
-    `;
+    const conditions = ["p.id > :cursor"];
+    const replacements = { cursor: Number(cursor), limit: limit + 1 };
 
-    const rows = await sequelize.query(OVERVIEW_SQL, {
-      type: QueryTypes.SELECT,
-    });
+    if (search) {
+      conditions.push(`
+    (p.name LIKE :search OR 
+     p.code LIKE :search OR 
+     c.name LIKE :search)
+  `);
+      replacements.search = `%${search}%`;
+    }
 
-    const parseImages = (imagesJson) => {
-      try {
-        const imgs =
-          typeof imagesJson === "string"
-            ? JSON.parse(imagesJson)
-            : (imagesJson ?? []);
-        return Array.isArray(imgs) ? imgs : [];
-      } catch {
-        return [];
-      }
-    };
+    if (category) {
+      conditions.push("c.name = :catName");
+      replacements.catName = category;
+    } else if (categoryId) {
+      conditions.push("p.categoryId = :catId");
+      replacements.catId = Number(categoryId);
+    }
+
+    let havingCondition = "";
+    if (stockLevel === "out") {
+      havingCondition = "COALESCE(SUM(v.stockQuantity), 0) = 0";
+    } else if (stockLevel === "low") {
+      havingCondition =
+        "COALESCE(SUM(v.stockQuantity), 0) > 0 AND COALESCE(SUM(v.stockQuantity), 0) <= 5";
+    } else if (stockLevel === "ok") {
+      havingCondition = "COALESCE(SUM(v.stockQuantity), 0) > 5";
+    }
+
+    const whereClause = conditions.join(" AND ");
+    const havingClause = havingCondition ? `HAVING ${havingCondition}` : "";
+    const countReplacements = { ...replacements };
+    delete countReplacements.limit;
+
+    const [[{ total }], idRows] = await Promise.all([
+      sequelize.query(
+        `SELECT COUNT(*) AS total FROM (
+           SELECT p.id
+           FROM Products p
+           LEFT JOIN Categories c ON c.id = p.categoryId
+           LEFT JOIN ProductVariants v ON v.productId = p.id
+           WHERE ${whereClause}
+           GROUP BY p.id
+           ${havingClause}
+         ) sub`,
+        { replacements: countReplacements, type: QueryTypes.SELECT },
+      ),
+      sequelize.query(
+        `SELECT p.id
+         FROM Products p
+         LEFT JOIN Categories c ON c.id = p.categoryId
+         LEFT JOIN ProductVariants v ON v.productId = p.id
+         WHERE ${whereClause}
+         GROUP BY p.id
+         ${havingClause}
+         ORDER BY p.id ASC
+         LIMIT :limit`,
+        { replacements, type: QueryTypes.SELECT },
+      ),
+    ]);
+
+    if (!idRows.length) {
+      return { rows: [], total: Number(total ?? 0) };
+    }
+
+    const productIds = idRows.map((r) => r.id);
+
+    const rows = await sequelize.query(
+      `SELECT p.id AS productId, p.code AS code, p.name AS name, p.price AS price,
+              p.description AS description, p.details AS details,
+              p.categoryId AS categoryId, c.name AS category,
+              v.id AS variantId, v.size AS size, v.colour AS colour,
+              v.stockQuantity AS stock, v.images AS imagesJson
+       FROM Products p
+       LEFT JOIN Categories c ON c.id = p.categoryId
+       LEFT JOIN ProductVariants v ON v.productId = p.id
+       WHERE p.id IN (:productIds)
+       ORDER BY p.id ASC, v.id ASC`,
+      { replacements: { productIds }, type: QueryTypes.SELECT },
+    );
 
     const products = new Map();
-    const variants = new Map();
+    const variantsSeen = new Set();
 
     for (const row of rows) {
       if (!products.has(row.productId)) {
@@ -147,7 +223,8 @@ const getProducts = async (role = DEFAULT_ROLE) => {
       }
       const product = products.get(row.productId);
 
-      if (row.variantId && !variants.has(row.variantId)) {
+      if (row.variantId && !variantsSeen.has(row.variantId)) {
+        variantsSeen.add(row.variantId);
         const imgs = parseImages(row.imagesJson);
         const variant = {
           id: row.variantId,
@@ -158,21 +235,84 @@ const getProducts = async (role = DEFAULT_ROLE) => {
             url: toAbsoluteImageUrl(img?.imageUrl),
           })),
         };
-        variants.set(row.variantId, variant);
         product.variants.push(variant);
         product.stock += variant.stock;
       }
     }
 
-    return [...products.values()];
+    return { rows: [...products.values()], total: Number(total ?? 0) };
   } else {
-    const products = await Products.findAll({
-      attributes: ["id", "name", "description", "categoryId", "price"],
-      include: VARIANT_INCLUDE,
-      order: [["id", "ASC"], ...VARIANT_ORDER],
-    });
+    const conditions = ["p.id > :cursor", "c.isVisible = 1"];
+    const replacements = { cursor: Number(cursor), limit: limit + 1 };
 
-    return products.map(toCard);
+    const [[{ total }], idRows] = await Promise.all([
+      sequelize.query(
+        `SELECT COUNT(*) AS total FROM Products p
+         INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
+         WHERE p.id > :cursor`,
+        { replacements: { cursor: Number(cursor) }, type: QueryTypes.SELECT },
+      ),
+      sequelize.query(
+        `SELECT p.id FROM Products p
+         INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
+         WHERE ${conditions.join(" AND ")}
+         ORDER BY p.id ASC
+         LIMIT :limit`,
+        { replacements, type: QueryTypes.SELECT },
+      ),
+    ]);
+
+    if (!idRows.length) {
+      return { rows: [], total: Number(total) };
+    }
+
+    const productIds = idRows.map((r) => r.id);
+
+    const products = await sequelize.query(
+      `SELECT p.id, p.name, p.description, p.categoryId, p.price,
+              c.name AS categoryName,
+              v.id AS variantId, v.size, v.colour, v.stockQuantity, v.images AS imagesJson
+       FROM Products p
+       INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
+       LEFT JOIN ProductVariants v ON v.productId = p.id
+       WHERE p.id IN (:productIds)
+       ORDER BY p.id ASC, v.id ASC`,
+      { replacements: { productIds }, type: QueryTypes.SELECT },
+    );
+
+    const productMap = new Map();
+    const variantsSeen = new Set();
+
+    for (const row of products) {
+      if (!productMap.has(row.id)) {
+        productMap.set(row.id, {
+          id: row.id,
+          name: row.name,
+          description: row.description,
+          categoryId: row.categoryId,
+          category: row.categoryName ?? null,
+          price: Number(row.price),
+          image: null,
+          colour: null,
+          size: null,
+          stock: 0,
+        });
+      }
+      const product = productMap.get(row.id);
+
+      if (row.variantId && !variantsSeen.has(row.variantId)) {
+        variantsSeen.add(row.variantId);
+        const imgs = parseImages(row.imagesJson);
+        product.stock += row.stockQuantity ?? 0;
+        if (!product.image) {
+          product.image = imgs[0] ? toAbsoluteImageUrl(imgs[0].imageUrl) : null;
+          product.colour = row.colour ?? null;
+          product.size = row.size ?? null;
+        }
+      }
+    }
+
+    return { rows: [...productMap.values()], total: Number(total) };
   }
 };
 
