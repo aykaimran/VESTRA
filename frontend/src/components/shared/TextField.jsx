@@ -30,11 +30,18 @@ export default function TextField({
           type={inputType}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`w-full rounded-lg border bg-ink/60 px-4 py-3 text-sm text-cream placeholder-mist/70 transition-colors duration-200 focus:outline-none ${isPassword ? "pr-11" : ""} ${
-            error
-              ? "border-red-400/70 focus:border-red-400"
-              : "border-white/10 focus:border-sand/60"
-          }`}
+          className={`
+            w-full rounded-lg border bg-ink/60 px-4 py-3 text-sm text-cream placeholder-mist/70 transition-colors duration-200 focus:outline-none 
+            ${isPassword ? "pr-11" : ""} 
+            ${
+              error
+                ? "border-red-400/70 focus:border-red-400"
+                : "border-white/10 focus:border-sand/60"
+            }
+            [-webkit-autofill]:bg-ink/60 
+            [-webkit-autofill]:text-cream 
+            [-webkit-autofill]:shadow-[inset_0_0_0px_1000px_rgba(10,10,11,0.6)]
+          `}
           {...props}
         />
         {isPassword && (

@@ -74,7 +74,11 @@ export default function ResetPassword() {
       title="Reset Password"
       subtitle={`Set a new password for your ${BRAND_NAME} account`}
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4 overflow-hidden">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-4 overflow-hidden"
+      >
         <TextField
           id="newPassword"
           label="New Password"

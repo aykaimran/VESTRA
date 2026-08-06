@@ -4,6 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 import { formatPrice } from "../../utils/format";
 import FilterDropdown from "./shared/FilterDropdown";
 import { generateDescription } from "../../api/admin";
@@ -188,6 +189,10 @@ function SizeSelect({ value, onChange, placeholder, ariaLabel }) {
 function VariantPhotosUnified({ images, files, onChange, label, required }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
+  const [draggedIndex, setDraggedIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
+
   const totalPhotosCount = images.length + files.length;
   const full = totalPhotosCount >= MAX_PHOTOS;
 
@@ -211,6 +216,67 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
       });
     };
   }, [previews]);
+
+  const reorderPhotos = (reorderedPreviews) => {
+    const newImages = [];
+    const newFiles = [];
+
+    reorderedPreviews.forEach((preview) => {
+      if (preview.type === "existing") {
+        newImages.push(preview.data);
+      } else {
+        newFiles.push(preview.data);
+      }
+    });
+
+    onChange({
+      images: newImages,
+      files: newFiles,
+    });
+  };
+
+  const handleDragStart = (e, index) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+    // Add a small delay to allow the drag image to render
+    setTimeout(() => {
+      e.currentTarget.classList.add("opacity-50");
+    }, 0);
+  };
+
+  const handleDragEnd = (e) => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+    e.currentTarget.classList.remove("opacity-50");
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handleDrop = (e, dropIndex) => {
+    e.preventDefault();
+    const dragIndex = draggedIndex;
+
+    if (dragIndex === null || dragIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const newPreviews = [...previews];
+    const [removed] = newPreviews.splice(dragIndex, 1);
+    newPreviews.splice(dropIndex, 0, removed);
+
+    reorderPhotos(newPreviews);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnter = (index) => {
+    setDragOverIndex(index);
+  };
 
   const addFile = (file) => {
     if (!file || full) return;
@@ -241,13 +307,27 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
         {previews.map((preview, index) => (
           <div
             key={`${preview.url}-${index}`}
-            className={`${SLOT} group border border-white/10 bg-ink/60`}
+            draggable={true}
+            onDragStart={(e) => handleDragStart(e, index)}
+            onDragEnd={handleDragEnd}
+            onDragOver={handleDragOver}
+            onDrop={(e) => handleDrop(e, index)}
+            onDragEnter={() => handleDragEnter(index)}
+            className={`${SLOT} group border border-white/10 bg-ink/60 transition-all duration-200 ${
+              dragOverIndex === index &&
+              draggedIndex !== null &&
+              draggedIndex !== index
+                ? "border-sand border-2 scale-105 shadow-lg shadow-sand/20"
+                : ""
+            } ${draggedIndex === index ? "opacity-50" : ""}`}
           >
             <img
               src={preview.url}
               alt=""
               crossOrigin="anonymous"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover cursor-grab active:cursor-grabbing hover:opacity-90"
+              onClick={() => setPreviewImage(preview.url)}
+              draggable={false}
             />
             {index === 0 && (
               <span className="absolute inset-x-0 bottom-0 bg-amber-400/80 py-0.5 text-center text-[0.5rem] font-semibold uppercase tracking-[0.1em] text-ink">
@@ -310,9 +390,25 @@ function VariantPhotosUnified({ images, files, onChange, label, required }) {
       <p className="mt-1.5 text-xs font-light text-mist/50 tabular-nums">
         {totalPhotosCount} of {MAX_PHOTOS} photos
         {required && totalPhotosCount === 0 && (
-          <span className="text-sand"> · at least one is required</span>
+          <p className="mt-1.5 text-xs font-light text-red-400">
+            Please attach at least one photo for the {label}
+          </p>
         )}
       </p>
+
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+        >
+          <img
+            src={previewImage}
+            alt="Preview"
+            crossOrigin="anonymous"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -323,11 +419,14 @@ export default function ProductEditor({
   onCreate,
   onUpdate,
   onDismiss,
+  hasReviews,
 }) {
   const isEdit = Boolean(product);
+  const navigate = useNavigate();
   const firstFieldRef = useRef(null);
 
   const [values, setValues] = useState({
+    code: product?.code ?? "",
     name: product?.name ?? "",
     categoryId: product?.categoryId ? String(product.categoryId) : "",
     price: product?.price ?? "",
@@ -356,6 +455,7 @@ export default function ProductEditor({
   const [hasGenerated, setHasGenerated] = useState(false);
 
   const checkForUnsavedChanges = () => {
+    const codeChanged = values.code.trim() !== (product?.code ?? "");
     const nameChanged = values.name.trim() !== (product?.name ?? "");
     const categoryChanged =
       Number(values.categoryId) !== (product?.categoryId ?? "");
@@ -389,6 +489,7 @@ export default function ProductEditor({
         );
 
       return (
+        codeChanged ||
         nameChanged ||
         categoryChanged ||
         priceChanged ||
@@ -399,6 +500,7 @@ export default function ProductEditor({
     }
 
     return (
+      values.code.trim() !== "" ||
       values.name.trim() !== "" ||
       values.categoryId !== "" ||
       values.price !== "" ||
@@ -574,6 +676,10 @@ export default function ProductEditor({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!isEdit && !values.code.trim()) {
+      setStatus({ saving: false, error: "Please enter a product code." });
+      return;
+    }
     if (!values.categoryId) {
       setStatus({
         saving: false,
@@ -605,6 +711,7 @@ export default function ProductEditor({
 
     try {
       const payload = {
+        code: values.code.trim().toUpperCase(),
         name: values.name.trim(),
         categoryId: Number(values.categoryId),
         price: Number(values.price),
@@ -672,6 +779,12 @@ export default function ProductEditor({
             <div className="mt-1 flex items-center gap-2 text-sm font-light text-mist/60">
               {isEdit ? (
                 <>
+                  {product.code && (
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-sand/70">
+                      {product.code}
+                    </span>
+                  )}
+                  {product.code && <span>·</span>}
                   <span>{product.category} ·</span>
                   <span>{formatPrice(product.price)} ·</span>
                   <span className="inline-flex items-center gap-1">
@@ -693,6 +806,38 @@ export default function ProductEditor({
                 "Details, stock and at least one photo."
               )}
             </div>
+            {isEdit &&
+              (hasReviews ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/admin/reviews?search=${encodeURIComponent(product.name)}&productId=${product.id}`,
+                    )
+                  }
+                  className="mt-2 flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-light text-cream transition-colors hover:border-white/20 hover:bg-white/10"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    className="h-3 w-3 text-sand"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"
+                    />
+                  </svg>
+                  Read Review
+                </button>
+              ) : (
+                <span className="mt-2 inline-flex items-center text-xs font-light text-mist/40 py-1">
+                  No reviews exist
+                </span>
+              ))}
           </div>
 
           <button
@@ -718,14 +863,50 @@ export default function ProductEditor({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-8 py-7">
             <div className="grid gap-4 sm:grid-cols-2">
+              {/* Code */}
+              <div>
+                <label className={LABEL} htmlFor="product-code">
+                  Code <span className="text-sand">*</span>
+                </label>
+                <input
+                  id="product-code"
+                  ref={firstFieldRef}
+                  value={values.code}
+                  onChange={(e) => {
+                    const val = e.target.value
+                      .toUpperCase()
+                      .replace(/[^A-Z0-9]/g, "")
+                      .slice(0, 20);
+                    setValues((prev) => ({ ...prev, code: val }));
+                    setStatus((prev) =>
+                      prev.error ? { ...prev, error: "" } : prev,
+                    );
+                  }}
+                  placeholder="e.g. SLK001"
+                  maxLength={20}
+                  className={`${FIELD} font-mono tracking-widest uppercase`}
+                  required
+                  disabled={isEdit}
+                  title={
+                    isEdit
+                      ? "Product code cannot be changed after creation"
+                      : ""
+                  }
+                />
+                {isEdit && (
+                  <p className="mt-1 text-[0.6rem] text-mist/40">
+                    Code cannot be changed after creation.
+                  </p>
+                )}
+              </div>
+
               {/* Name */}
-              <div className="sm:col-span-2">
+              <div>
                 <label className={LABEL} htmlFor="product-name">
                   Name <span className="text-sand">*</span>
                 </label>
                 <input
                   id="product-name"
-                  ref={firstFieldRef}
                   value={values.name}
                   onChange={set("name")}
                   placeholder="Ivory Chanderi 2-Piece Suit"
@@ -810,7 +991,6 @@ export default function ProductEditor({
                     )}
                   </label>
 
-                  {/* ✅ SINGLE BUTTON - Changes text dynamically */}
                   <button
                     type="button"
                     onClick={handleGenerateDescription}
@@ -949,7 +1129,10 @@ export default function ProductEditor({
                     {/* Photo strip */}
                     <div className="mt-4 border-t border-white/5 pt-3">
                       <p className="mb-2 text-[0.6rem] uppercase tracking-[0.12em] text-mist/50">
-                        Photos
+                        Photos{" "}
+                        <span className="normal-case text-mist/30">
+                          (Drag to reorder)
+                        </span>
                       </p>
                       <VariantPhotosUnified
                         images={variant.images}
@@ -985,7 +1168,7 @@ export default function ProductEditor({
             <button
               type="submit"
               disabled={status.saving || (isEdit && !hasUnsavedChanges)}
-              className="rounded-xl bg-cream px-6 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-xl bg-cream px-6 py-2.5 text-sm font-medium tracking-wide text-ink transition-all hover:bg-sand disabled:hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40"
             >
               {status.saving
                 ? "Saving…"

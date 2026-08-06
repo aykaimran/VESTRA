@@ -115,7 +115,10 @@ export default function Signup() {
   };
 
   const handleGoogleError = (error) => {
-    setStatus({ loading: false, error: "Google sign-up failed. Please try again." });
+    setStatus({
+      loading: false,
+      error: "Google sign-up failed. Please try again.",
+    });
     toast.error("Google sign-up failed");
     console.error("Google signup error:", error);
   };
@@ -189,8 +192,8 @@ export default function Signup() {
         <span className="h-px flex-1 bg-white/10" />
       </div>
 
-     <GoogleButton 
-        label="Sign up with Google" 
+      <GoogleButton
+        label="Sign up with Google"
         onSuccess={handleGoogleSuccess}
         onError={handleGoogleError}
       />

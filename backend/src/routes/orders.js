@@ -23,16 +23,8 @@ router.get("/last", getLastOrder);
 
 router.post("/", validate(checkoutSchema), createOrder);
 
-router.get(
-  "/:id",
-  validate(orderIdSchema, "params"),
-  getOrderById,
-);
+router.get("/:id", validate(orderIdSchema, "params"), getOrderById);
 
-router.patch(
-  "/:id/cancel",
-  validate(orderIdSchema, "params"),
-  cancelOrder,
-);
+router.patch("/:id/cancel", validate(orderIdSchema, "params"), cancelOrder);
 
 export default router;

@@ -10,6 +10,7 @@ const ROUTE_ROLE_MAP = {
   "/admin": ["admin"],
   "/orders": ["customer", "admin"],
   "/auth/me": ["customer", "admin"],
+  "/reviews": ["customer", "admin"],
 };
 
 export const authParser = (req, res, next) => {
@@ -35,7 +36,7 @@ export const authParser = (req, res, next) => {
 const getApiPath = (url) => {
   const path = url.split("?")[0];
   const apiIndex = path.indexOf("/api");
-  return apiIndex !== -1 ? path.slice(apiIndex) : path;
+  return apiIndex !== -1 ? path.slice(apiIndex + 4) : path;
 };
 
 export const authorize = (req, res, next) => {

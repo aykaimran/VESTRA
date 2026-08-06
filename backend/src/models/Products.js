@@ -16,6 +16,11 @@ const Products = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
+    code: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      unique: true,
+    },
     name: {
       type: DataTypes.STRING(255),
       allowNull: false,
@@ -41,6 +46,13 @@ const Products = sequelize.define(
       type: DataTypes.JSON,
       allowNull: true,
     },
+
+    /*
+    details structure:
+    {
+      "tags": ["New Arrival", "Formal Fit"]
+    }
+    */
   },
   {
     tableName: "Products",

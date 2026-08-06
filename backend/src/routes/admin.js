@@ -16,6 +16,7 @@ import {
   updateProductVariant,
   deleteProductVariant,
   generateDescription,
+  bulkImportProducts,
 } from "../controllers/adminController.js";
 
 import {
@@ -59,6 +60,7 @@ import {
   receiveImage,
   discardOnFailure,
   uploadAny,
+  receiveBulkFiles,
 } from "../services/uploadService.js";
 import { parseProductCreation } from "../middleware/parseProductCreation.js";
 
@@ -94,6 +96,8 @@ router.post(
 );
 
 router.post("/products/generate-description", generateDescription);
+
+router.post("/products/bulk-import", receiveBulkFiles, bulkImportProducts);
 
 router.post(
   "/products/:id/variants",

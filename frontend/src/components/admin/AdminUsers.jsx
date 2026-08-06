@@ -3,10 +3,11 @@
  * Selecting a row opens it read-only — blocking is the one change that can be
  * made from here.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { fetchUsers, setUserBlocked } from "../../api/admin";
 import { useQueryState } from "../../utils/useQueryState";
+import { useSearchParams } from "react-router-dom";
 import { formatCount, formatPlainPrice, formatPrice } from "../../utils/format";
 import AdminLayout from "../../layouts/AdminLayout";
 import StatCard from "./shared/StatCard";
@@ -14,6 +15,7 @@ import UserDetails from "./UserDetails";
 import Toggle from "./shared/Toggle";
 import { useAuth } from "../../context/AuthContext";
 import FilterDropdown from "./shared/FilterDropdown";
+import { fetchReviews } from "../../api/reviews";
 const STAT_ICON = {
   users:
     "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z",
@@ -22,6 +24,52 @@ const STAT_ICON = {
   blocked:
     "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636",
 };
+
+function timeAgo(dateString) {
+  if (!dateString) return null;
+
+  const now = new Date();
+  const past = new Date(dateString);
+  const diffMs = now - past;
+  const diffSec = Math.floor(diffMs / 1000);
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHour = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHour / 24);
+  const diffWeek = Math.floor(diffDay / 7);
+  const diffMonth = Math.floor(diffDay / 30);
+  const diffYear = Math.floor(diffDay / 365);
+
+  if (diffSec < 60) {
+    return diffSec <= 1 ? "just now" : `${diffSec} seconds ago`;
+  }
+  if (diffMin < 60) {
+    return diffMin === 1 ? "1 minute ago" : `${diffMin} minutes ago`;
+  }
+  if (diffHour < 24) {
+    return diffHour === 1 ? "1 hour ago" : `${diffHour} hours ago`;
+  }
+  if (diffDay < 7) {
+    return diffDay === 1 ? "yesterday" : `${diffDay} days ago`;
+  }
+  if (diffWeek < 4) {
+    return diffWeek === 1 ? "1 week ago" : `${diffWeek} weeks ago`;
+  }
+  if (diffMonth < 12) {
+    return diffMonth === 1 ? "1 month ago" : `${diffMonth} months ago`;
+  }
+  return diffYear === 1 ? "1 year ago" : `${diffYear} years ago`;
+}
+
+function formatFullDate(dateString) {
+  if (!dateString) return "—";
+  return new Date(dateString).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 function Pill({ tone, children, dot }) {
   return (
@@ -39,26 +87,135 @@ function Pill({ tone, children, dot }) {
   );
 }
 
-function UserRow({ user, onOpen, onToggle, currentUserId }) {
+function RolePill({ role }) {
+  return (
+    <Pill
+      tone={
+        role === "admin"
+          ? "border-violet-400/30 bg-violet-400/10 text-violet-300"
+          : "border-blue-400/30 bg-blue-400/10 text-blue-300"
+      }
+    >
+      {role === "admin" ? "Admin" : "Customer"}
+    </Pill>
+  );
+}
+
+function StatusPill({ isBlocked }) {
+  return (
+    <Pill
+      dot
+      tone={
+        isBlocked
+          ? "border-red-400/40 bg-red-400/10 text-red-300"
+          : "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
+      }
+    >
+      {isBlocked ? "Blocked" : "Active"}
+    </Pill>
+  );
+}
+
+function UserRow({ user, onOpen, onToggle, currentUserId, highlighted }) {
   const isAdmin = user.role === "admin";
   const isSelf = user.id === currentUserId;
+  const lastOrderDisplay =
+    isAdmin || !user.lastOrderDate ? "—" : timeAgo(user.lastOrderDate);
+
+  const lastOrderFull =
+    isAdmin || !user.lastOrderDate ? "—" : formatFullDate(user.lastOrderDate);
+
+  const openProps = {
+    role: "button",
+    tabIndex: 0,
+    onClick: onOpen,
+    onKeyDown: (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        onOpen();
+      }
+    },
+    "aria-label": `View ${user.name}`,
+  };
 
   return (
-    <li className="border-b border-white/5 last:border-b-0">
+    <li
+      id={`user-${user.id}`}
+      className={`scroll-mt-24 border-b border-white/5 last:border-b-0 transition-shadow duration-500 ${
+        highlighted
+          ? "rounded-lg ring-2 ring-inset ring-sky-300/70"
+          : "ring-0 ring-transparent"
+      }`}
+    >
+      {/* Mobile / tablet card (below lg) */}
       <div
-        role="button"
-        tabIndex={0}
-        onClick={onOpen}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onOpen();
-          }
-        }}
-        aria-label={`View ${user.name}`}
-        className="group flex cursor-pointer items-center gap-10 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
+        {...openProps}
+        className="flex cursor-pointer flex-col gap-2.5 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none lg:hidden"
       >
-        <div className="w-56 min-w-0 shrink-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p
+                className="truncate text-sm font-light text-cream"
+                title={user.name}
+              >
+                {user.name}
+              </p>
+              {isSelf && (
+                <span className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.08em] text-emerald-300">
+                  Self
+                </span>
+              )}
+            </div>
+            <p
+              className="mt-0.5 truncate text-xs font-light text-mist/50"
+              title={user.email}
+            >
+              {user.email}
+            </p>
+          </div>
+          <div className="shrink-0">
+            <RolePill role={user.role} />
+          </div>
+        </div>
+
+        {!isAdmin && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-light text-mist/60">
+            <span>
+              <span className="text-mist/40">Orders </span>
+              {formatCount(user.orderCount)}
+            </span>
+            <span>
+              <span className="text-mist/40">Spend </span>
+              {formatPlainPrice(user.totalSpend)}
+            </span>
+            <span>
+              <span className="text-mist/40">Last </span>
+              {lastOrderDisplay}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between pt-0.5">
+          <StatusPill isBlocked={user.isBlocked} />
+          {isAdmin ? (
+            <span className="text-xs font-light text-mist/40">—</span>
+          ) : (
+            <Toggle
+              checked={user.isBlocked}
+              onChange={onToggle}
+              label={`${user.isBlocked ? "Unblock" : "Block"} ${user.name}`}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Desktop table row (lg and up) */}
+      <div
+        {...openProps}
+        className="group hidden cursor-pointer grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_140px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none lg:grid xl:gap-4"
+      >
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <p
               className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
@@ -67,7 +224,7 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
               {user.name}
             </p>
             {isSelf && (
-              <span className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.08em] text-emerald-300">
+              <span className="hidden shrink-0 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.08em] text-emerald-300 xl:inline-block">
                 Self
               </span>
             )}
@@ -79,52 +236,32 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
             {user.email}
           </p>
         </div>
-        <div className="flex w-32 shrink-0 justify-center">
-          <Pill
-            tone={
-              user.role === "admin"
-                ? "border-violet-400/30 bg-violet-400/10 text-violet-300"
-                : "border-blue-400/30 bg-blue-400/10 text-blue-300"
-            }
-          >
-            {user.role === "admin" ? "Admin" : "Customer"}
-          </Pill>
+
+        <div className="flex justify-center">
+          <RolePill role={user.role} />
         </div>
 
-        <p className="w-32 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+        <p className="text-center text-sm font-light tabular-nums text-cream">
           {isAdmin ? "—" : formatCount(user.orderCount)}
         </p>
 
-        <p className="w-45 shrink-0 text-center text-sm font-light tabular-nums text-cream">
+        <p className="text-center text-sm font-light tabular-nums text-cream">
           {isAdmin ? "—" : formatPlainPrice(user.totalSpend)}
         </p>
 
-        <p className="w-45 shrink-0 text-center text-xs font-light tabular-nums text-cream">
-          {isAdmin || !user.lastOrderDate
-            ? "—"
-            : new Date(user.lastOrderDate).toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              })}
-        </p>
+        <span
+          className="text-center text-xs font-light tabular-nums text-cream"
+          title={lastOrderFull}
+        >
+          {lastOrderDisplay}
+        </span>
 
-        <div className="flex w-32 shrink-0 justify-center">
-          <Pill
-            dot
-            tone={
-              user.isBlocked
-                ? "border-red-400/40 bg-red-400/10 text-red-300"
-                : "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
-            }
-          >
-            {user.isBlocked ? "Blocked" : "Active"}
-          </Pill>
+        <div className="flex justify-center">
+          <StatusPill isBlocked={user.isBlocked} />
         </div>
 
-        <div className="flex-1" />
-
-        <div className="flex shrink-0 items-center">
+        {/* Fix: Make this column align consistently */}
+        <div className="flex items-center justify-center">
           {isAdmin ? (
             <span className="text-xs font-light text-mist/40">—</span>
           ) : (
@@ -141,12 +278,17 @@ function UserRow({ user, onOpen, onToggle, currentUserId }) {
 }
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [status, setStatus] = useState({ loading: true, error: "" });
   const [search, setSearch] = useQueryState("search");
   const [roleFilter, setRoleFilter] = useQueryState("role", "all");
   const [viewing, setViewing] = useState(null);
+  const [highlighted, setHighlighted] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focused = useRef(null);
   const { user: currentUser } = useAuth();
   const currentUserId = currentUser?.id;
+  const HIGHLIGHT_MS = 3000;
 
   useEffect(() => {
     let ignore = false;
@@ -162,10 +304,52 @@ export default function AdminUsers() {
         setStatus({ loading: false, error: err.message });
       });
 
+    fetchReviews()
+      .then((data) => {
+        if (ignore) return;
+        setReviews(data);
+      })
+      .catch((err) => console.error("Failed to load reviews:", err));
+
     return () => {
       ignore = true;
     };
   }, []);
+
+  const reviewsByUser = useMemo(() => {
+    const map = new Map();
+    reviews.forEach((r) => {
+      if (r.userId) {
+        const id = Number(r.userId);
+        map.set(id, (map.get(id) || 0) + 1);
+      }
+    });
+    return map;
+  }, [reviews]);
+
+  // Deep-link: ?user=ID — highlight the matching row (from Reviews page)
+  useEffect(() => {
+    const wanted = Number(searchParams.get("user"));
+    if (!wanted || focused.current === wanted) return;
+    if (!users.some((u) => u.id === wanted)) return;
+
+    focused.current = wanted;
+    setHighlighted(wanted);
+    setSearchParams({}, { replace: true });
+
+    const frame = requestAnimationFrame(() =>
+      document
+        .getElementById(`user-${wanted}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [users, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (highlighted === null) return;
+    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [highlighted]);
 
   const totals = useMemo(
     () => ({
@@ -275,7 +459,7 @@ export default function AdminUsers() {
             />
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-4">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             {/* Role Filter Dropdown - Left */}
             <div className="relative">
               <label className="sr-only" htmlFor="user-role-filter">
@@ -295,7 +479,7 @@ export default function AdminUsers() {
               />
             </div>
 
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative sm:max-w-sm sm:flex-1">
               <label className="sr-only" htmlFor="user-search">
                 Search users
               </label>
@@ -325,15 +509,15 @@ export default function AdminUsers() {
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
-            <div className="flex items-center gap-10 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-              <span className="w-56 shrink-0">User</span>
-              <span className="w-32 shrink-0 text-center">Role</span>
-              <span className="w-32 shrink-0 text-center">Orders</span>
-              <span className="w-45 shrink-0 text-center">Spend (rs)</span>
-              <span className="w-45 shrink-0 text-center">Last Order</span>
-              <span className="w-32 shrink-0 text-center">Status</span>
-              <span className="flex-1" />
-              <span className="shrink-0">Block</span>
+            <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_140px] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60 lg:grid xl:gap-4">
+              {" "}
+              <span>User</span>
+              <span className="text-center">Role</span>
+              <span className="text-center">Orders</span>
+              <span className="text-center">Spend (rs)</span>
+              <span className="text-center">Last Order</span>
+              <span className="text-center">Status</span>
+              <span className="text-center">Block</span>
             </div>
 
             {shown.length === 0 ? (
@@ -348,6 +532,7 @@ export default function AdminUsers() {
                   <UserRow
                     key={user.id}
                     user={user}
+                    highlighted={highlighted === user.id}
                     onOpen={() => setViewing(user.id)}
                     onToggle={(next) => handleToggle(user, next)}
                     currentUserId={currentUserId}
@@ -363,6 +548,9 @@ export default function AdminUsers() {
         <UserDetails
           key={viewingUser.id}
           user={viewingUser}
+          hasReviews={
+            viewingUser ? reviewsByUser.get(viewingUser.id) > 0 : false
+          }
           onToggleBlock={(next) => handleToggle(viewingUser, next)}
           onDismiss={() => setViewing(null)}
         />

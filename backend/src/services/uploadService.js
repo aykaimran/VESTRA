@@ -1,10 +1,11 @@
 /**
- * Upload service configuration using multer to handle file upload limits, 
+ * Upload service configuration using multer to handle file upload limits,
  * directory organization, and uniqueness verification for images.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import multer from "multer";
 import config from "../config/config.js";
 
@@ -89,8 +90,32 @@ const discardOnFailure = (req, res, next) => {
   next();
 };
 
+const bulkUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: config.uploads.maxFileSize * 1024 * 1024 }, // 50MB
+}).fields([
+  { name: "csv", maxCount: 1 },
+  { name: "zip", maxCount: 1 },
+]);
+
+const receiveBulkFiles = (req, res, next) =>
+  bulkUpload(req, res, (error) => {
+    if (!error) return next();
+    res.status(400).json({ message: error.message || "File upload error" });
+  });
+
+const saveRowImages = (foundImages) =>
+  foundImages.map(({ originalName, entry }) => {
+    const ext = (path.extname(originalName) || ".jpeg").toLowerCase();
+    const uniqueFilename = `${crypto.randomUUID()}${ext}`;
+    fs.writeFileSync(path.join(uploadDir, uniqueFilename), entry.getData());
+    return { imageUrl: uniqueFilename };
+  });
+
 export {
   discardOnFailure,
   receiveImage,
   uploadAny,
+  receiveBulkFiles,
+  saveRowImages,
 };

@@ -3,7 +3,7 @@
  * background, heading, and content on the right. Users and Support are listed
  * but not built yet, so they render disabled.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useAuth } from "../context/AuthContext";
@@ -19,10 +19,11 @@ const Icon = {
   orders:
     "M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12A1.125 1.125 0 0119.75 21.75H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z",
   discount:
-    "M9 8.25H7.5a2.25 2.25 0 00-2.25 2.25v9a2.25 2.25 0 002.25 2.25h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25H15m0-3v-3m0 3h-3m3 0h3M12 12l-3.5 3.5m0 0L12 19m-3.5-3.5H15",
-
+    "M15 8.25H9m6 3H9m3 6-3-3h1.5a3 3 0 1 0 0-6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
   category:
     "M9.75 3.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM3.75 12.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v7.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-7.5zM15.75 15.75a.75.75 0 01.75-.75h4.5a.75.75 0 01.75.75v4.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-4.5z",
+  reviews:
+    "M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.562.562 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z",
   users:
     "M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z",
   support:
@@ -58,6 +59,7 @@ const NAV = [
     items: [
       { to: "/admin/products", label: "Products", icon: Icon.products },
       { to: "/admin/categories", label: "Categories", icon: Icon.category },
+      { to: "/admin/reviews", label: "Reviews", icon: Icon.reviews },
     ],
   },
   {
@@ -84,7 +86,7 @@ function Label({ text, expanded }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-stone px-2.5 py-1.5 text-xs font-light text-cream opacity-0 shadow-lg shadow-ink/50 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+      className="pointer-events-none absolute left-full top-1/2 z-[60] ml-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-stone px-2.5 py-1.5 text-xs font-light text-cream opacity-0 shadow-lg shadow-ink/50 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {text}
     </span>
@@ -136,6 +138,7 @@ function NavItem({ item, expanded }) {
             : "text-mist hover:bg-white/5 hover:text-sand"
         }`
       }
+      title={!expanded ? item.label : undefined}
     >
       <Glyph path={item.icon} />
       <Label text={item.label} expanded={expanded} />
@@ -175,21 +178,46 @@ function LogoutButton({ expanded, onLogout }) {
   );
 }
 
-export default function AdminLayout({ title, subtitle, action, children, titleSuffix  }) {
+export default function AdminLayout({
+  title,
+  subtitle,
+  action,
+  children,
+  titleSuffix,
+}) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [expanded, setExpanded] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === "expanded",
-  );
+  const [expanded, setExpanded] = useState(() => {
+    const stored = localStorage.getItem(STORAGE_KEY);
+
+    if (stored) {
+      return stored === "expanded";
+    }
+
+    return true;
+  });
+
+  useEffect(() => {
+    const loginSession = sessionStorage.getItem("adminLoginSession");
+    const currentSession = user?.id ? `user_${user.id}` : null;
+
+    if (currentSession && loginSession !== currentSession) {
+      sessionStorage.setItem("adminLoginSession", currentSession);
+      localStorage.setItem(STORAGE_KEY, "expanded");
+      setExpanded(true);
+    }
+  }, [user]);
 
   const toggle = () => {
     setExpanded((open) => {
-      localStorage.setItem(STORAGE_KEY, open ? "collapsed" : "expanded");
-      return !open;
+      const newState = !open;
+      localStorage.setItem(STORAGE_KEY, newState ? "expanded" : "collapsed");
+      return newState;
     });
   };
 
   const handleLogout = () => {
+    sessionStorage.removeItem("adminLoginSession");
     logout();
     navigate("/");
   };
@@ -207,7 +235,7 @@ export default function AdminLayout({ title, subtitle, action, children, titleSu
       </header>
 
       <aside
-        className={`fixed bottom-0 left-0 top-16 z-40 flex flex-col border-r border-white/10 bg-ink/80 px-3 pb-4 pt-3 backdrop-blur-md transition-[width] duration-200 ${
+        className={`fixed bottom-0 left-0 top-16 z-40 flex flex-col border-r border-white/10 bg-ink/80 px-3 pb-4 pt-3 backdrop-blur-md transition-[width] duration-200  overflow-visible ${
           expanded ? "w-56" : "w-16"
         }`}
       >
@@ -223,7 +251,7 @@ export default function AdminLayout({ title, subtitle, action, children, titleSu
           </button>
         </div>
 
-        <nav className="scroll-none flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">
+        <nav className="scroll-none flex min-h-0 flex-1 flex-col gap-0.5  overflow-visible overscroll-contain">
           <SidebarNav expanded={expanded} />
         </nav>
 

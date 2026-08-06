@@ -12,6 +12,7 @@ import productRoutes from "./products.js";
 import orderRoutes from "./orders.js";
 import discountRoutes from "./discounts.js";
 import adminRoutes from "./admin.js";
+import reviewRoutes from "./reviews.js";
 import swaggerSpec from "../config/swagger.js";
 import config from "../config/config.js";
 import { authParser, authorize } from "../middleware/auth.js";
@@ -33,6 +34,7 @@ router.use(`${API_PREFIX}/products`, productRoutes);
 router.use(`${API_PREFIX}/orders`, orderRoutes);
 router.use(`${API_PREFIX}/discounts`, discountRoutes);
 router.use(`${API_PREFIX}/admin`, adminRoutes);
+router.use(`${API_PREFIX}/reviews`, reviewRoutes);
 
 router.use((req, res) => {
   res.status(404).json({ message: "Route not found" });

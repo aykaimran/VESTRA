@@ -3,7 +3,7 @@
  * Variants drive the page: add to cart adds the selected variant, not the product.
  */
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   FiHeart,
@@ -19,10 +19,110 @@ import { useCart } from "../context/CartContext";
 import { toast } from "react-toastify";
 import { formatPrice } from "../utils/format";
 import { useScrollMemory } from "../utils/useScrollMemory";
+import ProductReviews from "./ProductReviews";
 
 const LOW_STOCK_THRESHOLD = 5;
 const defaultVariantId = (variants = []) =>
   (variants.find((variant) => variant.stock > 0) ?? variants[0])?.id ?? null;
+
+const COLOR_PALETTE = [
+  {
+    bg: "bg-blue-500/20",
+    dot: "bg-blue-400",
+    border: "border-blue-500/30",
+    text: "text-blue-300",
+  },
+  {
+    bg: "bg-purple-500/20",
+    dot: "bg-purple-400",
+    border: "border-purple-500/30",
+    text: "text-purple-300",
+  },
+  {
+    bg: "bg-pink-500/20",
+    dot: "bg-pink-400",
+    border: "border-pink-500/30",
+    text: "text-pink-300",
+  },
+  {
+    bg: "bg-green-500/20",
+    dot: "bg-green-400",
+    border: "border-green-500/30",
+    text: "text-green-300",
+  },
+  {
+    bg: "bg-amber-500/20",
+    dot: "bg-amber-400",
+    border: "border-amber-500/30",
+    text: "text-amber-300",
+  },
+  {
+    bg: "bg-yellow-500/20",
+    dot: "bg-yellow-400",
+    border: "border-yellow-500/30",
+    text: "text-yellow-300",
+  },
+  {
+    bg: "bg-red-500/20",
+    dot: "bg-red-400",
+    border: "border-red-500/30",
+    text: "text-red-300",
+  },
+  {
+    bg: "bg-emerald-500/20",
+    dot: "bg-emerald-400",
+    border: "border-emerald-500/30",
+    text: "text-emerald-300",
+  },
+  {
+    bg: "bg-indigo-500/20",
+    dot: "bg-indigo-400",
+    border: "border-indigo-500/30",
+    text: "text-indigo-300",
+  },
+  {
+    bg: "bg-rose-500/20",
+    dot: "bg-rose-400",
+    border: "border-rose-500/30",
+    text: "text-rose-300",
+  },
+  {
+    bg: "bg-orange-500/20",
+    dot: "bg-orange-400",
+    border: "border-orange-500/30",
+    text: "text-orange-300",
+  },
+  {
+    bg: "bg-cyan-500/20",
+    dot: "bg-cyan-400",
+    border: "border-cyan-500/30",
+    text: "text-cyan-300",
+  },
+  {
+    bg: "bg-violet-500/20",
+    dot: "bg-violet-400",
+    border: "border-violet-500/30",
+    text: "text-violet-300",
+  },
+  {
+    bg: "bg-teal-500/20",
+    dot: "bg-teal-400",
+    border: "border-teal-500/30",
+    text: "text-teal-300",
+  },
+  {
+    bg: "bg-lime-500/20",
+    dot: "bg-lime-400",
+    border: "border-lime-500/30",
+    text: "text-lime-300",
+  },
+  {
+    bg: "bg-fuchsia-500/20",
+    dot: "bg-fuchsia-400",
+    border: "border-fuchsia-500/30",
+    text: "text-fuchsia-300",
+  },
+];
 
 const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
@@ -70,6 +170,80 @@ const getTagIcon = (label = "") => {
   }
   return FaTshirt;
 };
+function StarFill({ rating, size = "sm" }) {
+  const cls = size === "sm" ? "h-3.5 w-3.5" : "h-5 w-5";
+  const fullStars = Math.floor(rating);
+  const hasHalfStar = rating % 1 >= 0.5;
+
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => {
+        // Full star
+        if (star <= fullStars) {
+          return (
+            <svg
+              key={star}
+              aria-hidden="true"
+              className={`${cls} shrink-0 text-amber-400`}
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+          );
+        }
+
+        // Half star
+        if (hasHalfStar && star === fullStars + 1) {
+          return (
+            <div key={star} className="relative">
+              <svg
+                aria-hidden="true"
+                className={`${cls} shrink-0 text-white/15`}
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <div
+                className="absolute inset-0 overflow-hidden"
+                style={{ width: "50%" }}
+              >
+                <svg
+                  aria-hidden="true"
+                  className={`${cls} shrink-0 text-amber-400`}
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              </div>
+            </div>
+          );
+        }
+
+        // Empty star
+        return (
+          <svg
+            key={star}
+            aria-hidden="true"
+            className={`${cls} shrink-0 text-white/15`}
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+        );
+      })}
+    </div>
+  );
+}
+
+const calculateAverageRating = (reviews) => {
+  if (!reviews || reviews.length === 0) return 0;
+  const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
+  return sum / reviews.length;
+};
 
 function PageSkeleton() {
   return (
@@ -95,17 +269,6 @@ export default function ProductDetail() {
   const [imageIndex, setImageIndex] = useState(0);
 
   useScrollMemory(!status.loading);
-  useLayoutEffect(() => {
-    const { documentElement: html, body } = document;
-    const prevHtmlOverflow = html.style.overflow;
-    const prevBodyOverflow = body.style.overflow;
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    return () => {
-      html.style.overflow = prevHtmlOverflow;
-      body.style.overflow = prevBodyOverflow;
-    };
-  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -201,8 +364,20 @@ export default function ProductDetail() {
     if (index === imageIndex) return;
     setImageIndex(index);
   };
+
+  const getTagColor = (label = "") => {
+    // Generate a consistent hash from the label
+    let hash = 0;
+    for (let i = 0; i < label.length; i++) {
+      hash = label.charCodeAt(i) + ((hash << 5) - hash);
+      hash = hash & hash;
+    }
+    const index = Math.abs(hash) % COLOR_PALETTE.length;
+    return COLOR_PALETTE[index];
+  };
+
   return (
-    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 lg:pt-16 pb-4 sm:pb-6 overflow-x-hidden">
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 lg:pt-16 pb-12 sm:pb-16">
       <Link
         to="/"
         state={{ restoreScroll: true }}
@@ -304,20 +479,23 @@ export default function ProductDetail() {
 
           {/* Product Details */}
           <div className="flex flex-col space-y-4">
-            <div>
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/30 px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em] text-sand">
                 <FiScissors className="h-3 w-3" />
                 {product.category || "Uncategorized"}
               </span>
-              <h1 className="mt-1.5 font-sans text-xl sm:text-2xl font-extralight leading-tight tracking-tight text-cream">
-                {product.name}
-              </h1>
-              <p className="mt-1 text-base sm:text-lg font-light tracking-wide text-sand">
-                {formatPrice(product.price ?? 0)}{" "}
-                <span className="text-xs font-light text-mist/70">
-                  incl. all taxes
-                </span>
-              </p>
+              {product.reviews && product.reviews.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <StarFill
+                    rating={calculateAverageRating(product.reviews)}
+                    size="sm"
+                  />
+                  <span className="text-xs font-light text-mist/60">
+                    {product.reviews.length}{" "}
+                    {product.reviews.length === 1 ? "review" : "reviews"}
+                  </span>
+                </div>
+              )}
             </div>
 
             {product.description && (
@@ -330,14 +508,16 @@ export default function ProductDetail() {
               Array.isArray(product.details.tags) &&
               product.details.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {product.details.tags.map((label) => {
-                    const Icon = getTagIcon(label);
+                  {Array.from(new Set(product.details.tags)).map((label) => {
+                    const colors = getTagColor(label);
                     return (
                       <span
                         key={label}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 text-xs font-light text-mist"
+                        className={`inline-flex items-center gap-1.5 rounded-full border ${colors.border} ${colors.bg} px-2.5 py-1 text-xs font-light ${colors.text}`}
                       >
-                        <Icon className="h-3.5 w-3.5 text-sand" />
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${colors.dot} animate-pulse`}
+                        />
                         {label}
                       </span>
                     );
@@ -345,41 +525,41 @@ export default function ProductDetail() {
                 </div>
               )}
 
-         {colours.length > 0 && (
-  <fieldset className="pt-4 border-t border-white/10">
-    <div className="flex items-baseline justify-between">
-      <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
-        Colour
-      </legend>
-      {selected?.colour ? (
-        <span className="text-[0.6rem] uppercase tracking-[0.2em] text-cream">
-          {selected.colour}
-        </span>
-      ) : null}
-    </div>
-    <div className="mt-1.5 flex flex-wrap gap-1.5">
-      {colours.map((colour) => (
-        <button
-          key={colour}
-          type="button"
-          onClick={() => selectColour(colour)}
-          aria-pressed={selected?.colour === colour}
-          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-light transition-colors ${
-            selected?.colour === colour
-              ? "border-cream text-cream"
-              : "border-white/15 text-sand hover:border-cream/60"
-          }`}
-        >
-          <span
-            className="h-3 w-3 rounded-full border border-white/20"
-            style={{ backgroundColor: swatchColour(colour) }}
-          />
-          {colour}
-        </button>
-      ))}
-    </div>
-  </fieldset>
-)}
+            {colours.length > 0 && (
+              <fieldset className="pt-4 border-t border-white/10">
+                <div className="flex items-baseline justify-between">
+                  <legend className="text-[0.6rem] uppercase tracking-[0.2em] text-mist">
+                    Colour
+                  </legend>
+                  {selected?.colour ? (
+                    <span className="text-[0.6rem] uppercase tracking-[0.2em] text-cream">
+                      {selected.colour}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {colours.map((colour) => (
+                    <button
+                      key={colour}
+                      type="button"
+                      onClick={() => selectColour(colour)}
+                      aria-pressed={selected?.colour === colour}
+                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-light transition-colors ${
+                        selected?.colour === colour
+                          ? "border-cream text-cream"
+                          : "border-white/15 text-sand hover:border-cream/60"
+                      }`}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full border border-white/20"
+                        style={{ backgroundColor: swatchColour(colour) }}
+                      />
+                      {colour}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
 
             {sizes.length > 0 && (
               <fieldset>
@@ -501,6 +681,10 @@ export default function ProductDetail() {
             )}
           </div>
         </div>
+      )}
+
+      {!status.loading && !status.error && product && (
+        <ProductReviews productId={id} reviews={product.reviews} />
       )}
     </main>
   );

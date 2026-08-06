@@ -68,7 +68,8 @@ export default function ForgotPassword() {
           </div>
 
           <p className="text-sm font-light text-mist/70">
-            The link will expire in <span className="text-cream font-medium">30 minutes</span>.
+            The link will expire in{" "}
+            <span className="text-cream font-medium">30 minutes</span>.
           </p>
 
           <p className="text-sm font-light text-mist/50">
@@ -104,7 +105,11 @@ export default function ForgotPassword() {
       title="Forgot Password"
       subtitle="Enter your email and we'll send you a reset link."
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4 overflow-hidden">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-4 overflow-hidden"
+      >
         <TextField
           id="forgot-email"
           label="Email"

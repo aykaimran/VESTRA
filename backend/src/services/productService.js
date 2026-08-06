@@ -5,9 +5,16 @@
 
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
-import { Products, ProductVariants, Categories } from "../models/index.js";
+import {
+  Products,
+  ProductVariants,
+  Categories,
+  Reviews,
+  User,
+} from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import config from "../config/config.js";
+import { throwError } from "./errorService.js";
 
 const DEFAULT_ROLE = config.roles.default;
 const CATEGORY_INCLUDE = {
@@ -64,6 +71,7 @@ const toDetail = (row) => {
 
   return {
     id: product.id,
+    code: product.code,
     name: product.name,
     description: product.description,
     categoryId: product.categoryId,
@@ -83,7 +91,7 @@ const toDetail = (row) => {
 const getProducts = async (role = DEFAULT_ROLE) => {
   if (role === "admin") {
     const OVERVIEW_SQL = `
-      SELECT p.id AS productId, p.name AS name, p.price AS price,
+      SELECT p.id AS productId, p.code AS code, p.name AS name, p.price AS price,
              p.description AS description, p.details AS details,
              p.categoryId AS categoryId, c.name AS category,
              v.id AS variantId, v.size AS size, v.colour AS colour,
@@ -126,6 +134,7 @@ const getProducts = async (role = DEFAULT_ROLE) => {
         }
         products.set(row.productId, {
           id: row.productId,
+          code: row.code,
           name: row.name,
           categoryId: row.categoryId,
           category: row.category,
@@ -169,7 +178,15 @@ const getProducts = async (role = DEFAULT_ROLE) => {
 
 const getProductById = async (id) => {
   const product = await Products.findByPk(id, {
-    attributes: ["id", "name", "description", "categoryId", "price", "details"],
+    attributes: [
+      "id",
+      "code",
+      "name",
+      "description",
+      "categoryId",
+      "price",
+      "details",
+    ],
     include: VARIANT_INCLUDE,
     order: VARIANT_ORDER,
   });
@@ -178,10 +195,171 @@ const getProductById = async (id) => {
     return null;
   }
 
-  return toDetail(product);
+  const detail = toDetail(product);
+
+  try {
+    const reviews = await Reviews.findAll({
+      where: { productId: id, isDeleted: false },
+      include: [
+        {
+          model: User,
+          attributes: ["name"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+
+    detail.reviews = reviews.map((r) => {
+      const details = r.details || {};
+      const imgs = (details.images || []).map((img) => toAbsoluteImageUrl(img));
+      return {
+        id: r.id,
+        userName: r.User?.name || "Anonymous",
+        rating: r.rating,
+        title: details.title || "",
+        description: details.description || "",
+        images: imgs,
+        createdAt: r.createdAt,
+      };
+    });
+  } catch (error) {
+    console.error("Error fetching reviews for product details:", error);
+    detail.reviews = [];
+  }
+
+  return detail;
 };
 
-export {
-  getProducts,
-  getProductById,
+export const getExistingProductsByCodes = async (codes) => {
+  if (!codes || codes.length === 0) return [];
+
+  const products = await sequelize.query(
+    `SELECT id, code, categoryId, details FROM Products WHERE code IN (:codes)`,
+    { replacements: { codes }, type: QueryTypes.SELECT },
+  );
+  return products;
 };
+
+export const getExistingVariantsByProductIds = async (productIds) => {
+  if (!productIds || productIds.length === 0) return [];
+
+  const variants = await sequelize.query(
+    `SELECT id, productId, UPPER(TRIM(COALESCE(size, ''))) AS sizeNorm, 
+            LOWER(TRIM(COALESCE(colour, ''))) AS colourNorm 
+     FROM ProductVariants WHERE productId IN (:ids)`,
+    { replacements: { ids: productIds }, type: QueryTypes.SELECT },
+  );
+  return variants;
+};
+
+export const createProducts = async (productsData) => {
+  //made this function to support bulk insert
+  if (!productsData || productsData.length === 0) return [];
+
+  const BATCH_SIZE = 50;
+  const insertedIds = [];
+
+  for (let i = 0; i < productsData.length; i += BATCH_SIZE) {
+    const batch = productsData.slice(i, i + BATCH_SIZE);
+
+    //for single product, use simpler query
+    if (batch.length === 1) {
+      const product = batch[0];
+      const [result] = await sequelize.query(
+        `INSERT INTO Products (code, name, description, categoryId, price, details) 
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        {
+          replacements: [
+            product.code,
+            product.name,
+            product.description || null,
+            product.categoryId,
+            product.price,
+            JSON.stringify(product.details || {}),
+          ],
+          type: QueryTypes.INSERT,
+        },
+      );
+      insertedIds.push(result);
+    } else {
+      // Bulk insert
+      const placeholders = batch.map(() => "(?, ?, ?, ?, ?, ?)").join(", ");
+      const values = batch.flatMap((p) => [
+        p.code,
+        p.name,
+        p.description || null,
+        p.categoryId,
+        p.price,
+        JSON.stringify(p.details || {}),
+      ]);
+
+      const [result] = await sequelize.query(
+        `INSERT INTO Products (code, name, description, categoryId, price, details) 
+         VALUES ${placeholders}`,
+        {
+          replacements: values,
+          type: QueryTypes.INSERT,
+        },
+      );
+
+      //get the first inserted ID
+      const firstId = result;
+      for (let j = 0; j < batch.length; j++) {
+        insertedIds.push(Number(firstId) + j);
+      }
+    }
+  }
+
+  return insertedIds;
+};
+
+export const createVariants = async (variantsData) => {
+  if (!variantsData || variantsData.length === 0) return [];
+
+  const BATCH_SIZE = 50;
+  const insertedCount = 0;
+
+  for (let i = 0; i < variantsData.length; i += BATCH_SIZE) {
+    const batch = variantsData.slice(i, i + BATCH_SIZE);
+
+    if (batch.length === 1) {
+      const variant = batch[0];
+      await sequelize.query(
+        `INSERT INTO ProductVariants (productId, size, colour, stockQuantity, images) 
+         VALUES (?, ?, ?, ?, ?)`,
+        {
+          replacements: [
+            variant.productId,
+            variant.size || null,
+            variant.colour || null,
+            variant.stockQuantity || 0,
+            JSON.stringify(variant.images || []),
+          ],
+          type: QueryTypes.INSERT,
+        },
+      );
+    } else {
+      const placeholders = batch.map(() => "(?, ?, ?, ?, ?)").join(", ");
+      const values = batch.flatMap((v) => [
+        v.productId,
+        v.size || null,
+        v.colour || null,
+        v.stockQuantity || 0,
+        JSON.stringify(v.images || []),
+      ]);
+
+      await sequelize.query(
+        `INSERT INTO ProductVariants (productId, size, colour, stockQuantity, images) 
+         VALUES ${placeholders}`,
+        {
+          replacements: values,
+          type: QueryTypes.INSERT,
+        },
+      );
+    }
+  }
+
+  return insertedCount;
+};
+
+export { getProducts, getProductById };

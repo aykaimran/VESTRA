@@ -235,7 +235,7 @@ export default function OrderDetail() {
                 d="M10 19l-7-7m0 0l7-7m-7 7h18"
               />
             </svg>
-            Back to your orders
+            Back to orders
           </Link>
         </div>
 
@@ -312,16 +312,18 @@ export default function OrderDetail() {
                 </dl>
 
                 <div className="flex items-center justify-between border-t border-white/10 px-5 py-4">
-  <div>
-    <span className="block text-sm font-light text-mist/70">Total</span>
-    <span className="block text-xs font-light text-mist/40">
-      Incl. estimated tax
-    </span>
-  </div>
-  <span className="text-xl font-light tabular-nums text-cream">
-    {formatPrice(order.total)}
-  </span>
-</div>
+                  <div>
+                    <span className="block text-sm font-light text-mist/70">
+                      Total
+                    </span>
+                    <span className="block text-xs font-light text-mist/40">
+                      Incl. estimated tax
+                    </span>
+                  </div>
+                  <span className="text-xl font-light tabular-nums text-cream">
+                    {formatPrice(order.total)}
+                  </span>
+                </div>
               </div>
             </div>
 

@@ -52,7 +52,8 @@ const addVariantImage = async (variantId, file) => {
 };
 
 const createProduct = async (body, files = []) => {
-  const { name, categoryId, price, description, variants, details } = body;
+  const { name, code, categoryId, price, description, variants, details } =
+    body;
 
   const [category] = await sequelize.query(
     `SELECT name FROM Categories WHERE id = :categoryId`,
@@ -60,11 +61,19 @@ const createProduct = async (body, files = []) => {
   );
   if (!category) throwError(400, "That category does not exist");
 
+  //check for duplicate code
+  const [existingCode] = await sequelize.query(
+    `SELECT id FROM Products WHERE code = :code`,
+    { replacements: { code }, type: QueryTypes.SELECT },
+  );
+  if (existingCode) throwError(409, `Product code "${code}" is already in use`);
+
   const [productId] = await sequelize.query(
-    `INSERT INTO Products (name, description, categoryId, price, details)
-     VALUES (:name, :description, :categoryId, :price, :details)`,
+    `INSERT INTO Products (code, name, description, categoryId, price, details)
+     VALUES (:code, :name, :description, :categoryId, :price, :details)`,
     {
       replacements: {
+        code,
         name,
         description: description || null,
         categoryId,
@@ -121,7 +130,10 @@ const createProduct = async (body, files = []) => {
   const parsedVariants = rows.map((row) => {
     let imgs = [];
     try {
-      imgs = typeof row.images === "string" ? JSON.parse(row.images) : (row.images ?? []);
+      imgs =
+        typeof row.images === "string"
+          ? JSON.parse(row.images)
+          : (row.images ?? []);
       imgs = Array.isArray(imgs) ? imgs : [];
     } catch {
       imgs = [];
@@ -139,6 +151,7 @@ const createProduct = async (body, files = []) => {
 
   return {
     id: productId,
+    code,
     name,
     categoryId,
     category: category.name,
@@ -196,6 +209,7 @@ const addProductVariant = async (productId, body) => {
 };
 
 const PRODUCT_COLUMNS = {
+  code: "code",
   name: "name",
   categoryId: "categoryId",
   price: "price",
@@ -296,8 +310,18 @@ const updateProduct = async (id, body) => {
         replacements.stock = v.stock;
       }
       if (v.images !== undefined) {
+        // Normalise each entry to a bare filename ("uuid.jpg") so the stored
+        // array is clean regardless of what the client sends.  The order of
+        // the array determines which image is the cover photo (index 0).
+        const cleanImages = (v.images || []).map((img) => {
+          let raw = img?.imageUrl || img?.url || "";
+          if (/^https?:\/\//i.test(raw)) {
+            try { raw = new URL(raw).pathname; } catch { /* keep raw */ }
+          }
+          return { imageUrl: raw.replace(/^\/?clothes\//i, "").replace(/^\//, "").trim() };
+        });
         updates.push("images = :images");
-        replacements.images = JSON.stringify(v.images || []);
+        replacements.images = JSON.stringify(cleanImages);
       }
 
       if (updates.length > 0) {
@@ -369,7 +393,7 @@ const updateProduct = async (id, body) => {
   }
 
   const [product] = await sequelize.query(
-    `SELECT p.id AS id, p.name AS name, p.categoryId AS categoryId,
+    `SELECT p.id AS id, p.code AS code, p.name AS name, p.categoryId AS categoryId,
             c.name AS category, p.price AS price, p.description AS description,
             p.details AS details
      FROM Products p
@@ -401,9 +425,7 @@ const updateProduct = async (id, body) => {
       size: v.size,
       colour: v.colour,
       stock: Number(v.stock),
-      images: imgs.map((img) => ({
-        url: toAbsoluteImageUrl(img.imageUrl),
-      })),
+      images: imgs.map((img) => ({ url: toAbsoluteImageUrl(img.imageUrl) })),
     };
   });
 
@@ -498,14 +520,14 @@ const RECENT_SQL = `
 `;
 
 const BEST_SELLERS_SQL = `
-  SELECT p.id AS id, p.name AS name, p.price AS price,
+  SELECT p.id AS id, p.code AS code, p.name AS name, p.price AS price,
          COALESCE(SUM(oi.quantity), 0) AS unitsSold,
          COALESCE(SUM(oi.quantity * oi.price), 0) AS revenue
   FROM OrderItems oi
   JOIN Orders o ON o.id = oi.orderId
   JOIN Products p ON p.id = oi.productId
   WHERE o.createdAt >= :start AND o.status NOT IN (:voided)
-  GROUP BY p.id, p.name, p.price
+  GROUP BY p.id, p.code, p.name, p.price
   ORDER BY unitsSold DESC, revenue DESC
   LIMIT 5
 `;
@@ -640,6 +662,7 @@ const getStats = async (range) => {
     })),
     bestSellers: bestSellers.map((product) => ({
       id: product.id,
+      code: product.code,
       name: product.name,
       price: Number(product.price),
       unitsSold: Number(product.unitsSold),
@@ -758,10 +781,7 @@ const updateProductVariant = async (id, body) => {
 
   return {
     ...updated,
-    images: parseImages(updated.images).map((img) => ({
-      id: null,
-      url: toAbsoluteImageUrl(img?.imageUrl),
-    })),
+    images: parseImages(updated.images).map((img) => ({ url: toAbsoluteImageUrl(img?.imageUrl) })),
   };
 };
 

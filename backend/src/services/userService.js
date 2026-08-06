@@ -68,8 +68,4 @@ const updateUser = async (id, isBlocked, currentUserId) => {
   return await getUserById(id);
 };
 
-export {
-  getUserById,
-  getUsers,
-  updateUser,
-};
+export { getUserById, getUsers, updateUser };

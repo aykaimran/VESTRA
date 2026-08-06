@@ -16,6 +16,7 @@ export default function VariantPhotos({ variant, label, onImageAdded }) {
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
+  const [previewImage, setPreviewImage] = useState(null);
   const full = variant.images.length >= POSITIONS.length;
 
   const upload = async (file) => {
@@ -52,7 +53,8 @@ export default function VariantPhotos({ variant, label, onImageAdded }) {
               src={image.url}
               alt=""
               crossOrigin="anonymous"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover cursor-zoom-in hover:opacity-90"
+              onClick={() => setPreviewImage(image.url)}
             />
             {index === 0 && (
               <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-0.5 text-center text-[0.55rem] uppercase tracking-[0.1em] text-cream">
@@ -128,6 +130,20 @@ export default function VariantPhotos({ variant, label, onImageAdded }) {
         <p role="alert" className="mt-1.5 text-xs font-light text-red-400">
           {error}
         </p>
+      )}
+
+      {previewImage && (
+        <div
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out animate-fade-in"
+        >
+          <img
+            src={previewImage}
+            alt="Preview"
+            crossOrigin="anonymous"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
+          />
+        </div>
       )}
     </div>
   );

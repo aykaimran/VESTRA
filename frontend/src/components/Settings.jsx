@@ -77,8 +77,6 @@ export default function Settings() {
     else if (values.name.trim().length < 2)
       next.name = "Full name must be at least 2 characters.";
 
-
-
     if (values.newPassword) {
       const pwdError = validatePasswordStrength(values.newPassword);
       if (pwdError) {
@@ -132,12 +130,12 @@ export default function Settings() {
       setBusy(false);
     }
   };
- const unsavedIndicator = hasUnsavedChanges ? (
-  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 border border-amber-300/20 animate-in fade-in slide-in-from-top-2 duration-200 ml-3">
-    <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-    Unsaved changes
-  </span>
-) : null;
+  const unsavedIndicator = hasUnsavedChanges ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 border border-amber-300/20 animate-in fade-in slide-in-from-top-2 duration-200 ml-3">
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+      Unsaved changes
+    </span>
+  ) : null;
 
   const formContent = (
     <form
@@ -166,7 +164,6 @@ export default function Settings() {
           error={errors.email}
           disabled={true}
         />
-        
       </div>
 
       <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60 border-b border-white/10 pb-3 mt-8 mb-4">
@@ -259,16 +256,13 @@ export default function Settings() {
     return (
       <AdminLayout
         title="Settings"
-         titleSuffix={unsavedIndicator} 
+        titleSuffix={unsavedIndicator}
         subtitle="Manage your personal profile and account details"
-
       >
         <div className="mt-6 max-w-3xl">{formContent}</div>
       </AdminLayout>
     );
   }
-
-
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90 pt-20 sm:pt-24 pb-12">

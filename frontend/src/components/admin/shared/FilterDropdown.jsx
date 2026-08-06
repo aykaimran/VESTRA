@@ -15,7 +15,10 @@ export default function FilterDropdown({
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target)
+      ) {
         setIsOpen(false);
       }
     }
@@ -79,7 +82,7 @@ export default function FilterDropdown({
       {isOpen && (
         <ul
           role="listbox"
-          className="absolute right-0 z-50 mt-1.5 max-h-60 w-full min-w-[160px] overflow-y-auto rounded-xl border border-white/10 bg-stone py-1 shadow-2xl focus:outline-none scroll-none"
+          className="absolute left-0 z-[100] mt-1.5 max-h-60 w-full min-w-[180px] overflow-y-auto rounded-xl border border-white/10 bg-stone py-1 shadow-2xl focus:outline-none scroll-none"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -90,7 +93,9 @@ export default function FilterDropdown({
                 aria-selected={isSelected}
                 onClick={() => handleSelect(opt.value)}
                 className={`flex cursor-pointer items-center justify-between px-4 py-2 text-sm transition-colors hover:bg-white/5 hover:text-cream ${
-                  isSelected ? "bg-white/[0.04] text-cream font-medium" : "text-mist"
+                  isSelected
+                    ? "bg-white/[0.04] text-cream font-medium"
+                    : "text-mist"
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
@@ -102,7 +107,11 @@ export default function FilterDropdown({
                     stroke="currentColor"
                     strokeWidth={2}
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M5 13l4 4L19 7"
+                    />
                   </svg>
                 )}
               </li>

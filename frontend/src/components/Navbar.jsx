@@ -129,10 +129,8 @@ export default function Navbar({ bannerHeight = 0 }) {
     <>
       <header
         className={`fixed inset-x-0 z-50 transition-colors duration-300 ${
-          scrolled
-            ? "border-b border-white/10 bg-ink/80 backdrop-blur-md"
-            : "border-b border-transparent bg-transparent"
-        }`}
+          bannerHeight > 0 ? "" : "border-b border-white/10"
+        } bg-ink/80 backdrop-blur-md`}
         style={{
           top: `${bannerHeight}px`,
           transition: "top 0.3s ease",

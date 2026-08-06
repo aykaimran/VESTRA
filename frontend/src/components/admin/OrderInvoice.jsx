@@ -113,7 +113,7 @@ export default function OrderInvoice({ order, onClose }) {
                 className="p-1"
               />
             </div>
-            <span className="rounded-full border border-sand/40 px-2.5 py-0.5 text-[0.6rem] uppercase tracking-[0.15em] text-sand">
+            <span className="rounded-full border border-sand/40 px-2.5 py-0.5 text-[0.6rem] uppercase tracking-[0.15em] text-sand text-center">
               <span
                 aria-hidden="true"
                 className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle"
@@ -244,8 +244,10 @@ export default function OrderInvoice({ order, onClose }) {
             href={pdf.url ?? undefined}
             download={`${no}.pdf`}
             aria-disabled={!pdf.url}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl bg-sand px-5 py-2 text-sm font-light text-ink transition-colors hover:bg-cream ${
-              pdf.url ? "" : "pointer-events-none opacity-40"
+            className={`font-bold flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm transition-colors ${
+              pdf.url
+                ? "bg-cream text-stone hover:bg-sand cursor-pointer"
+                : "bg-white/10 text-mist/40 pointer-events-none cursor-not-allowed"
             }`}
           >
             <svg
@@ -253,7 +255,7 @@ export default function OrderInvoice({ order, onClose }) {
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth={1.5}
+              strokeWidth={3}
               className="h-4 w-4"
             >
               <path

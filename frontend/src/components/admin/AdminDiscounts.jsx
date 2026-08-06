@@ -49,19 +49,22 @@ const valueLabel = (discount) =>
     ? `${discount.value}% off`
     : `${formatPlainPrice(discount.value)} off`;
 
+const ROW_GRID =
+  "grid grid-cols-[minmax(120px,1.6fr)_minmax(64px,0.8fr)_minmax(64px,0.8fr)_minmax(64px,0.8fr)_minmax(64px,0.8fr)_minmax(56px,0.7fr)_minmax(76px,0.9fr)_minmax(92px,1fr)_minmax(56px,0.7fr)]";
+
 function Schedule({ discount }) {
   if (!discount.startAt)
-    return <p className="text-xs font-light text-mist/40">Not scheduled</p>;
+    return (
+      <p className="text-[0.65rem] font-light text-mist/40">Not scheduled</p>
+    );
 
   return (
-    <p className="whitespace-nowrap text-xs font-light tabular-nums text-mist/60">
-      <span className="text-cream/80">
-        {formatDate(discount.startAt)}
-      </span>
+    <p className="whitespace-nowrap text-[0.65rem] font-light tabular-nums text-mist/60">
+      <span className="text-cream/80">{formatDate(discount.startAt)}</span>
       {discount.endAt ? (
-        <span> → {formatDate(discount.endAt)}</span>
+        <span>→{formatDate(discount.endAt)}</span>
       ) : (
-        <span> → no end date</span>
+        <span>→no end</span>
       )}
     </p>
   );
@@ -70,7 +73,7 @@ function Schedule({ discount }) {
 function Pill({ tone, children, dot }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.65rem] font-light ${tone}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-[0.6rem] lg:text-[0.65rem] font-light ${tone}`}
     >
       {dot && (
         <span
@@ -105,7 +108,7 @@ function UsageDisplay({ discount }) {
 
   return (
     <div className="flex flex-col items-center">
-      <span className={`text-sm font-light tabular-nums ${color}`}>
+      <span className={`text-xs lg:text-sm font-light tabular-nums ${color}`}>
         {getUsageText()}
       </span>
     </div>
@@ -130,49 +133,46 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           }
         }}
         aria-label={`Edit ${discount.name}`}
-        className="group flex min-w-[960px] cursor-pointer items-center gap-8 px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none"
+        className={`group ${ROW_GRID} cursor-pointer items-center gap-2 lg:gap-4 px-3 lg:px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
       >
-        {/* Discount Name - More space */}
-        <div className="w-48 min-w-0 shrink-0">
+        {/* Discount Name */}
+        <div className="min-w-0">
           <p
-            className="truncate text-sm font-light text-cream transition-colors group-hover:text-sand"
+            className="truncate text-xs lg:text-sm font-light text-cream transition-colors group-hover:text-sand"
             title={discount.name}
           >
             {discount.name}
           </p>
           <p
-            className="mt-0.5 truncate text-xs font-light text-mist/50"
+            className="mt-0.5 hidden truncate text-xs font-light text-mist/50 lg:block"
             title={discount.description || undefined}
           >
             {discount.description || "No description"}
           </p>
         </div>
 
-        {/* Type - Wider */}
-        <div className="flex w-28 shrink-0 justify-center">
+        {/* Type */}
+        <div className="flex min-w-0 justify-center">
           <Pill tone={TYPE_TONES[discount.type]}>
             {typeLabel(discount.type)}
           </Pill>
         </div>
 
-        {/* Code - Wider */}
-        <div className="flex w-28 shrink-0 justify-center">
+        {/* Code */}
+        <div className="flex min-w-0 justify-center">
           {discount.code ? (
-            <div className="group/code relative flex items-center gap-1">
+            <div className="group/code relative flex min-w-0 items-center gap-1">
               <span
-                className="max-w-full truncate rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.6rem] tracking-[0.15em] text-sand"
+                className="max-w-full truncate rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.55rem] lg:text-[0.6rem] tracking-[0.1em] text-sand"
                 title={discount.code}
               >
                 {discount.code}
               </span>
-              <CopyButton
-                text={discount.code}
-                ariaLabel="Copy discount code"
-              />
+              <CopyButton text={discount.code} ariaLabel="Copy discount code" />
             </div>
           ) : (
             <span
-              className="text-sm font-light text-mist/40"
+              className="text-xs lg:text-sm font-light text-mist/40"
               title="Automatic sale: no code to enter"
             >
               —
@@ -180,17 +180,17 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           )}
         </div>
 
-        {/* Value - Wider */}
+        {/* Value */}
         <p
-          className="w-28 shrink-0 truncate text-center text-sm font-light text-cream"
+          className="min-w-0 truncate text-center text-xs lg:text-sm font-light text-cream"
           title={valueLabel(discount)}
         >
           {valueLabel(discount)}
         </p>
 
-        {/* Min Order - Wider */}
+        {/* Min Order */}
         <p
-          className="w-28 shrink-0 truncate text-center text-sm font-light text-cream"
+          className="min-w-0 truncate text-center text-xs lg:text-sm font-light text-cream"
           title={
             discount.minOrderAmount
               ? `Min order amount: ${formatPrice(discount.minOrderAmount)}`
@@ -200,25 +200,25 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
           {discount.minOrderAmount ? formatPrice(discount.minOrderAmount) : "—"}
         </p>
 
-        {/* Usage - Wider */}
-        <div className="flex w-28 shrink-0 justify-center">
+        {/* Usage */}
+        <div className="flex min-w-0 justify-center">
           <UsageDisplay discount={discount} />
         </div>
 
-        {/* Status - Wider */}
-        <div className="flex w-28 shrink-0 justify-center">
+        {/* Status */}
+        <div className="flex min-w-0 justify-center">
           <Pill tone={STATUS_TONES[status]} dot>
             {STATUS_LABELS[status]}
           </Pill>
         </div>
 
-        {/* Dates - Wider */}
-        <div className="flex w-36 shrink-0 justify-center">
+        {/* Dates */}
+        <div className="flex min-w-0 justify-center">
           <Schedule discount={discount} />
         </div>
 
-        {/* Actions - Pushed to the right with ml-auto */}
-        <div className="flex shrink-0 items-center gap-3 ml-auto pl-2">
+        {/* Actions */}
+        <div className="flex min-w-0 items-center justify-center gap-2 lg:gap-3">
           <button
             type="button"
             onClick={(event) => {
@@ -481,7 +481,7 @@ export default function AdminDiscounts() {
             />
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-4">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
             {/* Type Filter Dropdown - Left */}
             <div className="relative">
               <label className="sr-only" htmlFor="discount-type-filter">
@@ -493,7 +493,10 @@ export default function AdminDiscounts() {
                 onChange={setTypeFilter}
                 options={[
                   { value: "all", label: "All types" },
-                  ...DISCOUNT_TYPES.map((type) => ({ value: type.key, label: type.label })),
+                  ...DISCOUNT_TYPES.map((type) => ({
+                    value: type.key,
+                    label: type.label,
+                  })),
                 ]}
                 placeholder="All types"
                 variant="filter"
@@ -501,7 +504,7 @@ export default function AdminDiscounts() {
             </div>
 
             {/* Search - Right */}
-            <div className="relative flex-1 max-w-xs">
+            <div className="relative max-w-xs flex-1">
               <label className="sr-only" htmlFor="discount-search">
                 Search discounts
               </label>
@@ -530,18 +533,20 @@ export default function AdminDiscounts() {
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.02]">
-<div className="flex min-w-[960px] items-center gap-8 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60">
-  <span className="w-48 shrink-0">Discount</span>
-  <span className="w-28 shrink-0 text-center">Type</span>
-  <span className="w-28 shrink-0 text-center">Code</span>
-  <span className="w-28 shrink-0 text-center">Value (Rs)</span>
-  <span className="w-28 shrink-0 text-center">Min Order</span>
-  <span className="w-28 shrink-0 text-center">Usage</span>
-  <span className="w-28 shrink-0 text-center">Status</span>
-  <span className="w-36 shrink-0 text-center">Dates</span>
-  <span className="ml-auto pl-2">Actions</span>
-</div>
+          <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02]">
+            <div
+              className={`${ROW_GRID} items-center gap-2 lg:gap-4 border-b border-white/10 bg-white/[0.03] px-3 lg:px-4 py-2.5 text-[0.55rem] lg:text-[0.6rem] uppercase tracking-[0.08em] lg:tracking-[0.15em] text-mist/60`}
+            >
+              <span>Discount</span>
+              <span className="text-center">Type</span>
+              <span className="text-center">Code</span>
+              <span className="text-center">Value</span>
+              <span className="text-center">Min Order</span>
+              <span className="text-center">Usage</span>
+              <span className="text-center">Status</span>
+              <span className="text-center">Dates</span>
+              <span className="text-center">Actions</span>
+            </div>
 
             {shown.length === 0 ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">

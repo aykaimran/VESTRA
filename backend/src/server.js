@@ -16,6 +16,7 @@ const app = express();
 
 app.use(cors({ origin: config.server.clientOrigin }));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.use(
   config.uploads.route,

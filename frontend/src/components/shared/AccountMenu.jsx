@@ -20,6 +20,7 @@ function readUser(user) {
 
 export default function AccountMenu({ user, onLogout }) {
   const [open, setOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
   const containerRef = useRef(null);
   const { name, email, initial, profileImage } = readUser(user);
 
@@ -27,11 +28,9 @@ export default function AccountMenu({ user, onLogout }) {
     if (!open) return;
 
     const onPointerDown = (event) => {
-      //close it when clicked outside
       if (!containerRef.current?.contains(event.target)) setOpen(false);
     };
     const onKey = (event) => {
-      //close it when escape is pressed
       if (event.key === "Escape") setOpen(false);
     };
 
@@ -43,11 +42,26 @@ export default function AccountMenu({ user, onLogout }) {
     };
   }, [open]);
 
+  const handleAvatarClick = () => {
+    setOpen((v) => !v);
+  };
+
+  const handleMenuImageClick = (e) => {
+    e.stopPropagation();
+    if (profileImage) {
+      setPreviewImage(profileImage);
+    }
+  };
+
+  const closePreview = () => {
+    setPreviewImage(null);
+  };
+
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={handleAvatarClick}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account menu for ${name}`}
@@ -64,11 +78,10 @@ export default function AccountMenu({ user, onLogout }) {
           initial
         )}
       </button>
-
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-56 animate-in fade-in zoom-in-95 duration-150 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-ink/50"
+          className="absolute right-0 top-full z-50 mt-2 w-72 animate-in fade-in zoom-in-95 duration-150 overflow-hidden rounded-xl border border-white/10 bg-stone shadow-xl shadow-ink/50"
         >
           <div className="border-b border-white/10 px-4 py-3 flex items-center gap-3">
             {profileImage ? (
@@ -76,7 +89,8 @@ export default function AccountMenu({ user, onLogout }) {
                 src={profileImage}
                 alt={name}
                 crossOrigin="anonymous"
-                className="h-8 w-8 rounded-full object-cover flex-shrink-0 border border-white/10"
+                className="h-8 w-8 rounded-full object-cover flex-shrink-0 border border-white/10 cursor-zoom-in hover:opacity-80 transition-opacity"
+                onClick={handleMenuImageClick}
               />
             ) : (
               <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-medium text-cream border border-white/10">
@@ -111,6 +125,20 @@ export default function AccountMenu({ user, onLogout }) {
           >
             Logout
           </button>
+        </div>
+      )}
+
+      {previewImage && (
+        <div
+          onClick={closePreview}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm cursor-zoom-out"
+        >
+          <img
+            src={previewImage}
+            alt="Profile Preview"
+            crossOrigin="anonymous"
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
+          />
         </div>
       )}
     </div>
