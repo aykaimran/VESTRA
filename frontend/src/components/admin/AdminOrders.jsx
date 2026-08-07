@@ -13,10 +13,10 @@ import AdminLayout from "../../layouts/AdminLayout";
 import OrderInvoice from "./OrderInvoice";
 import StatCard from "./shared/StatCard";
 import CopyButton from "./shared/CopyButton";
-import { useQueryState } from "../../utils/useQueryState";
-import useInfiniteList from "../../utils/useInfiniteList";
+import { useQueryState } from "../../hooks/useQueryState";
+import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
-import { useDebounce } from "../../utils/useDebounce";
+import { useDebounce } from "../../hooks/useDebounce";
 
 const TABS = [
   { key: "all", label: "All", dot: "#e9e4da" },
@@ -95,19 +95,16 @@ function OrderRow({
         className={`${GRID} group cursor-pointer px-4 py-3 transition-colors hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none`}
       >
         <span
-          aria-hidden="true"
-          className={`text-mist/40 transition-transform group-hover:text-cream ${
-            expanded ? "rotate-90 text-cream" : ""
+          className={`flex h-7 w-7 items-center justify-center rounded text-lg text-mist transition-all select-none ${
+            expanded ? "rotate-90 text-sand" : ""
           }`}
+          style={{ lineHeight: 1 }}
         >
-          ▶
+          ›
         </span>
 
         <div>
-          <div
-            className="flex items-center gap-1"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="flex items-center gap-1">
             <p
               className="font-mono text-xs text-sand font-medium transition-colors group-hover:text-sand"
               title={order.orderNo}
@@ -579,10 +576,7 @@ export default function AdminOrders() {
       )}
 
       {invoiceOrder && (
-        <OrderInvoice
-          order={invoiceOrder}
-          onDismiss={() => setInvoiceId(null)}
-        />
+        <OrderInvoice order={invoiceOrder} onClose={() => setInvoiceId(null)} />
       )}
 
       {previewImage && (

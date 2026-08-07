@@ -5,11 +5,17 @@
  */
 
 import Joi from "joi";
-
 import { idParam } from "./shared/fields.js";
+import { paginationSchema } from "./shared/pagination.js";
 
 export const orderIdSchema = Joi.object({
   id: idParam("Order"),
+});
+
+export const getOrdersQuerySchema = Joi.object({
+  pagination: paginationSchema,
+  status: Joi.string().trim().allow("").default(""),
+  search: Joi.string().trim().allow("").default(""),
 });
 
 export const checkoutSchema = Joi.object({

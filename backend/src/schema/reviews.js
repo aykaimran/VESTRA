@@ -1,8 +1,15 @@
 import Joi from "joi";
 import { idParam } from "./shared/fields.js";
+import { paginationSchema } from "./shared/pagination.js";
 
 export const reviewIdSchema = Joi.object({
   id: idParam("Review"),
+});
+
+export const getReviewsQuerySchema = Joi.object({
+  pagination: paginationSchema,
+  search: Joi.string().trim().allow("").default(""),
+  rating: Joi.number().integer().min(1).max(5).optional(),
 });
 
 export const createReviewSchema = Joi.object({

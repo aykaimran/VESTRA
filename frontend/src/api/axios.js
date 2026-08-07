@@ -15,12 +15,12 @@ const GENERIC_ERROR = "Something went wrong. Please try again.";
 
 export const PUBLIC = { requireAuth: false };
 
-const api = axios.create({
+const apiClient = axios.create({
   baseURL: API_URL,
   headers: { "Content-Type": "application/json" },
 });
 
-api.interceptors.request.use((config) => {
+apiClient.interceptors.request.use((config) => {
   const token = getToken();
   if (config.requireAuth !== false && !token) {
     throw new Error("You are not signed in.");
@@ -31,7 +31,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-api.interceptors.response.use(
+apiClient.interceptors.response.use(
   (response) => response.data, //unwraps the data from the axios response and returns it directly to the caller
 
   (error) => {
@@ -42,4 +42,4 @@ api.interceptors.response.use(
     throw err;
   },
 );
-export default api;
+export default apiClient;

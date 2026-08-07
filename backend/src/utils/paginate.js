@@ -14,9 +14,6 @@ const buildPage = (rows, limit, total) => {
       total,
       limit,
     },
-    nextCursor,
-    total,
-    limit,
   };
 };
 

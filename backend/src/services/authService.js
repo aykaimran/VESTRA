@@ -44,7 +44,7 @@ const signup = async ({
     city: city || null,
     state: state || null,
     postalCode: postalCode || null,
-    role: "customer",
+    role: config.roles.customer,
   });
 
   const json = user.toJSON();

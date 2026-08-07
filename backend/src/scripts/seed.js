@@ -385,7 +385,7 @@ async function seedProductsAndVariants(connection) {
             images: JSON.stringify(
               (v.images || []).map((img) => {
                 const cleanKey = (img.key || "")
-                  .replace(/^\/?clothes\//i, "")
+                  .replace(/^\/?(api\/)?clothes\//i, "")
                   .replace(/^\//, "")
                   .trim();
                 return { imageUrl: cleanKey };

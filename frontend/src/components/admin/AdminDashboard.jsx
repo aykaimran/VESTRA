@@ -8,7 +8,7 @@ import { Link } from "react-router-dom";
 
 import AdminLayout from "../../layouts/AdminLayout";
 import { fetchStats } from "../../api/admin";
-import { useQueryState } from "../../utils/useQueryState";
+import { useQueryState } from "../../hooks/useQueryState";
 import {
   formatCompactPrice,
   formatCount,

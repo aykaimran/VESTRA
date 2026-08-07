@@ -21,9 +21,10 @@ import {
   isDiscountEligible,
   validateDiscount,
 } from "./discountService.js";
+import config from "../config/config.js";
 
-const CANCELLABLE = new Set(["pending", "confirmed", "processing", "shipped"]);
-
+const CANCELLABLE = new Set(config.orders.cancellableStatuses);
+const MAX_LIMIT = config.pagination.maxLimit;
 const HISTORY_INCLUDE = [
   {
     model: OrderItems,
@@ -228,138 +229,180 @@ const createOrder = async (
 const getOrders = async (
   role,
   userId,
-  { cursor = 0, limit = 20, status, search = "" } = {},
+  cursor = 0,
+  limit = MAX_LIMIT,
+  status,
+  search = "",
 ) => {
-  if (role === "admin") {
-    const conditions = ["o.id > :cursor"];
-    const replacements = { cursor, limit: limit + 1 };
+  const conditions = ["o.id > :cursor"];
+  const replacements = {
+    cursor: Number(cursor),
+    limit: Number(limit) + 1,
+    userId: Number(userId),
+  };
 
-    if (status && status !== "all") {
-      if (status === "active") {
-        conditions.push(
-          "o.status IN ('pending','confirmed','processing','shipped')",
-        );
-      } else if (status === "closed") {
-        conditions.push("o.status IN ('cancelled','refunded')");
-      } else {
-        conditions.push("o.status = :status");
-        replacements.status = status;
-      }
+  if (role !== config.roles.admin) {
+    conditions.push("o.userId = :userId");
+  }
+  if (status && status !== "all") {
+    if (status === "active") {
+      const activeList = config.orders.activeStatuses
+        .map((s) => `'${s}'`)
+        .join(",");
+      conditions.push(`o.status IN (${activeList})`);
+    } else if (status === "closed") {
+      const closedList = config.orders.closedStatuses
+        .map((s) => `'${s}'`)
+        .join(",");
+      conditions.push(`o.status IN (${closedList})`);
+    } else {
+      conditions.push("o.status = :status");
+      replacements.status = status;
     }
-    if (search) {
-      conditions.push(
-        "(o.orderNo LIKE :search OR u.name LIKE :search OR u.email LIKE :search)",
-      );
-      replacements.search = `%${search}%`;
+  }
+
+  if (search) {
+    conditions.push(
+      "(o.orderNo LIKE :search OR u.name LIKE :search OR u.email LIKE :search)",
+    );
+    replacements.search = `%${search}%`;
+  }
+
+  const whereClause = conditions.join(" AND ");
+  const countReplacements = { ...replacements };
+  delete countReplacements.limit;
+
+  const [countResult, rows] = await Promise.all([
+    sequelize.query(
+      //for pagination
+      `SELECT COUNT(*) AS total FROM Orders o 
+       LEFT JOIN Users u ON u.id = o.userId 
+       WHERE ${whereClause}`,
+      { replacements: countReplacements, type: QueryTypes.SELECT },
+    ),
+    sequelize.query(
+      `SELECT o.id, o.orderNo, o.totalAmount, o.status, o.createdAt,
+              o.address, o.city, o.state, o.postalCode, o.phone,
+              o.discountAmount,
+              u.name AS customerName, u.email AS customerEmail
+       FROM Orders o
+       LEFT JOIN Users u ON u.id = o.userId
+       WHERE ${whereClause}
+       ORDER BY o.id ASC
+       LIMIT :limit`,
+      { replacements, type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  const total = Number(countResult[0]?.total ?? 0);
+
+  if (rows.length === 0) {
+    return { rows: [], total, limit };
+  }
+  const orderIds = rows.map((r) => r.id);
+  const itemRows = await sequelize.query(
+    `SELECT oi.orderId, oi.id, oi.productId, oi.quantity, oi.price,
+            p.name AS productName, p.code AS productCode,
+            pv.size, pv.colour, pv.images AS imagesJson
+     FROM OrderItems oi
+     LEFT JOIN Products p ON p.id = oi.productId
+     LEFT JOIN ProductVariants pv ON pv.id = oi.productVariantId
+     WHERE oi.orderId IN (:ids)`,
+    { replacements: { ids: orderIds }, type: QueryTypes.SELECT },
+  );
+
+  const itemsMap = new Map();
+  for (const item of itemRows) {
+    if (!itemsMap.has(item.orderId)) itemsMap.set(item.orderId, []);
+    let imgs = [];
+    try {
+      imgs =
+        typeof item.imagesJson === "string"
+          ? JSON.parse(item.imagesJson)
+          : (item.imagesJson ?? []);
+      imgs = Array.isArray(imgs) ? imgs : [];
+    } catch {
+      imgs = [];
     }
-
-    const whereClause = conditions.join(" AND ");
-    const countReplacements = { ...replacements };
-    delete countReplacements.limit;
-
-    const [[{ total }], rows] = await Promise.all([
-      sequelize.query(
-        `SELECT COUNT(*) AS total FROM Orders o LEFT JOIN Users u ON u.id = o.userId WHERE ${whereClause}`,
-        { replacements: countReplacements, type: QueryTypes.SELECT },
-      ),
-      sequelize.query(
-        `SELECT o.id, o.orderNo, o.totalAmount, o.status, o.createdAt,
-                o.address, o.city, o.state, o.postalCode, o.phone,
-                o.discountAmount,
-                u.name AS customerName, u.email AS customerEmail
-         FROM Orders o
-         LEFT JOIN Users u ON u.id = o.userId
-         WHERE ${whereClause}
-         ORDER BY o.id ASC
-         LIMIT :limit`,
-        { replacements, type: QueryTypes.SELECT },
-      ),
-    ]);
-
-    const orderIds = rows.map((r) => r.id);
-    let itemsMap = new Map();
-
-    if (orderIds.length > 0) {
-      const itemRows = await sequelize.query(
-        `SELECT oi.orderId, oi.id, oi.productId, oi.quantity, oi.price,
-                p.name AS productName, p.code AS productCode,
-                pv.size, pv.colour, pv.images AS imagesJson
-         FROM OrderItems oi
-         LEFT JOIN Products p ON p.id = oi.productId
-         LEFT JOIN ProductVariants pv ON pv.id = oi.productVariantId
-         WHERE oi.orderId IN (:ids)`,
-        { replacements: { ids: orderIds }, type: QueryTypes.SELECT },
-      );
-
-      for (const item of itemRows) {
-        if (!itemsMap.has(item.orderId)) itemsMap.set(item.orderId, []);
-        let imgs = [];
-        try {
-          imgs =
-            typeof item.imagesJson === "string"
-              ? JSON.parse(item.imagesJson)
-              : (item.imagesJson ?? []);
-          imgs = Array.isArray(imgs) ? imgs : [];
-        } catch {
-          imgs = [];
-        }
-        itemsMap.get(item.orderId).push({
-          id: item.id,
-          productId: item.productId,
-          productCode: item.productCode ?? null,
-          name: item.productName ?? "(product removed)",
-          size: item.size ?? null,
-          colour: item.colour ?? null,
-          quantity: item.quantity,
-          price: Number(item.price),
-          image: imgs[0] ? toAbsoluteImageUrl(imgs[0].imageUrl) : null,
-        });
-      }
-    }
-
-    const shaped = rows.map((o) => {
-      const items = itemsMap.get(o.id) ?? [];
-      return {
-        id: o.id,
-        orderNo: o.orderNo,
-        total: Number(o.totalAmount),
-        status: o.status,
-        placedAt: o.createdAt,
-        customerName: o.customerName || "—",
-        customerEmail: o.customerEmail ?? "(account deleted)",
-        phone: o.phone || "",
-        city: o.city,
-        address: [o.address, o.city, o.state, o.postalCode]
-          .filter(Boolean)
-          .join(", "),
-        lineCount: items.length,
-        unitCount: items.reduce((s, i) => s + i.quantity, 0),
-        items,
-      };
+    itemsMap.get(item.orderId).push({
+      id: item.id,
+      productId: item.productId,
+      productCode: item.productCode ?? null,
+      name: item.productName ?? "(product removed)",
+      size: item.size ?? null,
+      colour: item.colour ?? null,
+      quantity: item.quantity,
+      price: Number(item.price),
+      image: imgs[0] ? toAbsoluteImageUrl(imgs[0].imageUrl) : null,
     });
+  }
+  let reviewedSet = new Set();
+  let discountMap = new Map();
 
-    return { rows: shaped, total: Number(total) };
-  } else {
-    const where = { userId };
-
-    const orders = await Orders.findAll({
-      where,
-      include: [
-        ...HISTORY_INCLUDE,
-        { model: User, attributes: ["name", "email"] },
-      ],
-      order: [["id", "DESC"]],
-    });
-
+  if (role !== config.roles.admin) {
     const userReviews = await Reviews.findAll({
       where: { userId },
-      attributes: ["productId", "orderId"],
+      attributes: ["orderId", "productId"],
+      raw: true,
     });
-    const reviewedSet = new Set(
+    reviewedSet = new Set(
       userReviews.map((r) => `${r.orderId}_${r.productId}`),
     );
-    return orders.map((o) => toHistoryOrder(o, reviewedSet));
+
+    const ordersWithDiscounts = rows.filter((o) => o.discountAmount > 0);
+    if (ordersWithDiscounts.length > 0) {
+      const discountIds = ordersWithDiscounts.map((o) => o.id);
+      const discounts = await sequelize.query(
+        `SELECT od.id AS orderId, d.code 
+         FROM Orders od
+         JOIN Discounts d ON d.id = od.discountId
+         WHERE od.id IN (:ids)`,
+        { replacements: { ids: discountIds }, type: QueryTypes.SELECT },
+      );
+      discountMap = new Map(discounts.map((d) => [d.orderId, d.code]));
+    }
   }
+  const shaped = rows.map((o) => {
+    const items = itemsMap.get(o.id) ?? [];
+    const baseOrder = {
+      id: o.id,
+      orderNo: o.orderNo,
+      total: Number(o.totalAmount),
+      status: o.status,
+      placedAt: o.createdAt,
+      address: [o.address, o.city, o.state, o.postalCode]
+        .filter(Boolean)
+        .join(", "),
+      phone: o.phone || "",
+      city: o.city,
+      discountAmount: Number(o.discountAmount || 0),
+    };
+
+    //for admin=>include customer info and summary stats
+    if (role === config.roles.admin) {
+      return {
+        ...baseOrder,
+        customerName: o.customerName || "—",
+        customerEmail: o.customerEmail ?? "(account deleted)",
+        lineCount: items.length,
+        unitCount: items.reduce((s, i) => s + i.quantity, 0),
+        items, // Admin gets full item details
+      };
+    }
+
+    //for customer=> include review status and discount code
+    return {
+      ...baseOrder,
+      canCancel: CANCELLABLE.has(o.status),
+      discountCode: discountMap.get(o.id) || null,
+      items: items.map((item) => ({
+        ...item,
+        isReviewed: reviewedSet.has(`${o.id}_${item.productId}`),
+      })),
+    };
+  });
+
+  return { rows: shaped, total, limit };
 };
 
 const getOrderById = async (orderId, userId) => {

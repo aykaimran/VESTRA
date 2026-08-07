@@ -54,9 +54,9 @@ const User = sequelize.define(
       unique: true,
     },
     role: {
-      type: DataTypes.ENUM("customer", "admin"),
+      type: DataTypes.ENUM(config.roles.customer, config.roles.admin),
       allowNull: false,
-      defaultValue: "customer",
+      defaultValue: config.roles.customer,
     },
     isBlocked: {
       type: DataTypes.BOOLEAN,
@@ -120,7 +120,8 @@ User.prototype.toJSON = function (requirePassword = false) {
 
   if (values.details && values.details.profileImage) {
     if (!/^https?:\/\//i.test(values.details.profileImage)) {
-      values.details.profileImage = `${config.server.publicUrl}/profile/${values.details.profileImage}`;
+      const cleanImg = values.details.profileImage.replace(/^\/?(api\/)?profile\//i, "").replace(/^\//, "");
+      values.details.profileImage = `${config.server.publicUrl}${config.uploads.profileRoute}/${cleanImg}`;
     }
   }
 

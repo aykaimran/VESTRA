@@ -3,158 +3,183 @@
  * Every call here needs a token carrying the admin role — the interceptor
  * attaches the token, the backend decides whether it is allowed.
  */
-import api from "./axios";
+import apiClient from "./axios";
 import { PAGE_LIMIT } from "../config";
+import ENDPOINTS, { buildUrl } from "./endpoints";
 
-export const fetchStockOverview = ({ cursor = 0, limit = PAGE_LIMIT, search = "", category, categoryId, stockLevel, pagination } = {}) => {
-  const c = pagination?.cursor ?? cursor;
-  const l = pagination?.limit ?? limit;
+export const fetchStockOverview = ({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  search = "",
+  category,
+  categoryId,
+  stockLevel,
+} = {}) => {
   const cat = category || categoryId;
-  return api({
-    method: "QUERY",
-    url: "/api/products",
-    data: {
-      pagination: { cursor: c, limit: l },
-      search,
-      ...(cat ? { category: cat } : {}),
-      ...(stockLevel ? { stockLevel } : {}),
+  return apiClient.query(ENDPOINTS.products.list.path, {
+    pagination: {
+      cursor: pagination.cursor ?? 0,
+      limit: pagination.limit ?? PAGE_LIMIT,
     },
+    search,
+    ...(cat ? { category: cat } : {}),
+    ...(stockLevel ? { stockLevel } : {}),
   });
 };
 
 export const createProduct = (product) =>
-  api
-    .post("/api/admin/products", product, {
+  apiClient
+    .post(ENDPOINTS.products.create.path, product, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
     })
     .then((data) => data.product);
 
-export const updateProduct = (id, changes) =>
-  api.patch(`/api/admin/products/${id}`, changes).then((data) => data.product);
+export const updateProduct = (id, changes) => {
+  const url = buildUrl("products", "update", { id });
+  return apiClient.patch(url, changes).then((data) => data.product);
+};
 
-export const deleteProduct = (id) => api.delete(`/api/admin/products/${id}`);
+export const deleteProduct = (id) => {
+  const url = buildUrl("products", "delete", { id });
+  return apiClient.delete(url);
+};
 
-export const createVariant = (productId, variant) =>
-  api
-    .post(`/api/admin/products/${productId}/variants`, variant)
-    .then((data) => data.variant);
+export const createVariant = (productId, variant) => {
+  const url = buildUrl("products", "variantCreate", { productId });
+  return apiClient.post(url, variant).then((data) => data.variant);
+};
 
-export const fetchOrders = ({ cursor = 0, limit = PAGE_LIMIT, status, search = "", pagination } = {}) => {
-  const c = pagination?.cursor ?? cursor;
-  const l = pagination?.limit ?? limit;
-  return api({
-    method: "QUERY",
-    url: "/api/orders",
-    data: {
-      pagination: { cursor: c, limit: l },
-      search,
-      ...(status ? { status } : {}),
+export const fetchOrders = ({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  status,
+  search = "",
+} = {}) => {
+  return apiClient.query(ENDPOINTS.orders.list.path, {
+    pagination: {
+      cursor: pagination.cursor ?? 0,
+      limit: pagination.limit ?? PAGE_LIMIT,
     },
+    search,
+    ...(status ? { status } : {}),
   });
 };
 
 export const fetchStats = (range) =>
-  api.get("/api/admin/stats", { params: { range } });
+  apiClient.get(ENDPOINTS.stats.get.path, { params: { range } });
 
-export const updateOrderStatus = (id, status) =>
-  api
-    .patch(`/api/admin/orders/${id}/status`, { status })
-    .then((data) => data.order);
+export const updateOrderStatus = (id, status) => {
+  const url = buildUrl("orders", "updateStatus", { id });
+  return apiClient.patch(url, { status }).then((data) => data.order);
+};
 
-export const updateProductVariant = (id, changes) =>
-  api.patch(`/api/admin/variants/${id}`, changes).then((data) => data.variant);
+export const updateProductVariant = (id, changes) => {
+  const url = buildUrl("products", "updateVariant", { id });
+  return apiClient.patch(url, changes).then((data) => data.variant);
+};
 
-export const deleteProductVariant = (id) =>
-  api.delete(`/api/admin/variants/${id}`);
+export const deleteProductVariant = (id) => {
+  const url = buildUrl("products", "deleteVariant", { id });
+  return apiClient.delete(url);
+};
 
-export const fetchDiscounts = ({ cursor = 0, limit = PAGE_LIMIT, search = "", type, isActive, pagination } = {}) => {
-  const c = pagination?.cursor ?? cursor;
-  const l = pagination?.limit ?? limit;
-  return api({
-    method: "QUERY",
-    url: "/api/admin/discounts",
-    data: {
-      pagination: { cursor: c, limit: l },
-      search,
-      ...(type ? { type } : {}),
-      ...(isActive !== undefined ? { isActive } : {}),
+export const fetchDiscounts = ({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  search = "",
+  type,
+} = {}) => {
+  return apiClient.query(ENDPOINTS.discounts.list.path, {
+    pagination: {
+      cursor: pagination.cursor ?? 0,
+      limit: pagination.limit ?? PAGE_LIMIT,
     },
+    search,
+    ...(type ? { type } : {}),
   });
 };
 
 export const createDiscount = (discount) =>
-  api.post("/api/admin/discounts", discount).then((data) => data.discount);
-
-export const updateDiscount = (id, changes) =>
-  api
-    .patch(`/api/admin/discounts/${id}`, changes)
+  apiClient
+    .post(ENDPOINTS.discounts.create.path, discount)
     .then((data) => data.discount);
 
-export const deleteDiscount = (id) => api.delete(`/api/admin/discounts/${id}`);
+export const updateDiscount = (id, changes) => {
+  const url = buildUrl("discounts", "update", { id });
+  return apiClient.patch(url, changes).then((data) => data.discount);
+};
 
-export const fetchCategories = ({ cursor = 0, limit = PAGE_LIMIT, search = "", pagination } = {}) => {
-  const c = pagination?.cursor ?? cursor;
-  const l = pagination?.limit ?? limit;
-  return api({
-    method: "QUERY",
-    url: "/api/admin/categories",
-    data: {
-      pagination: { cursor: c, limit: l },
-      search,
+export const deleteDiscount = (id) => {
+  const url = buildUrl("discounts", "delete", { id });
+  return apiClient.delete(url);
+};
+
+export const fetchCategories = ({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  search = "",
+} = {}) => {
+  return apiClient.query(ENDPOINTS.categories.list.path, {
+    pagination: {
+      cursor: pagination.cursor ?? 0,
+      limit: pagination.limit ?? PAGE_LIMIT,
     },
+    search,
   });
 };
 
 export const createCategory = (category) =>
-  api.post("/api/admin/categories", category).then((data) => data.category);
-
-export const updateCategory = (id, changes) =>
-  api
-    .patch(`/api/admin/categories/${id}`, changes)
+  apiClient
+    .post(ENDPOINTS.categories.create.path, category)
     .then((data) => data.category);
 
-export const deleteCategory = (id) => api.delete(`/api/admin/categories/${id}`);
+export const updateCategory = (id, changes) => {
+  const url = buildUrl("categories", "update", { id });
+  return apiClient.patch(url, changes).then((data) => data.category);
+};
 
-export const fetchUsers = ({ cursor = 0, limit = PAGE_LIMIT, search = "", isBlocked, role, pagination } = {}) => {
-  const c = pagination?.cursor ?? cursor;
-  const l = pagination?.limit ?? limit;
-  return api({
-    method: "QUERY",
-    url: "/api/admin/users",
-    data: {
-      pagination: { cursor: c, limit: l },
-      search,
-      ...(isBlocked !== undefined ? { isBlocked } : {}),
-      ...(role ? { role } : {}),
+export const deleteCategory = (id) => {
+  const url = buildUrl("categories", "delete", { id });
+  return apiClient.delete(url);
+};
+
+export const fetchUsers = ({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  search = "",
+  role,
+} = {}) => {
+  return apiClient.query(ENDPOINTS.users.list.path, {
+    pagination: {
+      cursor: pagination.cursor ?? 0,
+      limit: pagination.limit ?? PAGE_LIMIT,
     },
+    search,
+    ...(role ? { role } : {}),
   });
 };
 
-export const setUserBlocked = (id, isBlocked) =>
-  api.patch(`/api/admin/users/${id}`, { isBlocked }).then((data) => data.user);
+export const setUserBlocked = (id, isBlocked) => {
+  const url = buildUrl("users", "block", { id });
+  return apiClient.patch(url, { isBlocked }).then((data) => data.user);
+};
 
 export const uploadVariantImage = ({ variantId, file }) => {
   const formData = new FormData();
   formData.append("image", file);
   formData.append("variantId", variantId);
-  return api
-    .post("/api/admin/images", formData, {
-      headers: { "Content-Type": "multipart/form-data" }, //Divides the payload into multiple "parts" separated by boundary markers
+  return apiClient
+    .post(ENDPOINTS.images.upload.path, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
     })
     .then((data) => data.image);
 };
 
 export const generateDescription = (data) =>
-  api
-    .post("/api/admin/products/generate-description", data)
+  apiClient
+    .post(ENDPOINTS.products.generateDescription.path, data)
     .then((res) => res.description);
 
-
 export const importProducts = (formData) =>
-  api
-    .post("/api/admin/products/bulk-import", formData, {
+  apiClient
+    .post(ENDPOINTS.products.bulkImport.path, formData, {
       headers: {
         "Content-Type": "multipart/form-data",
       },

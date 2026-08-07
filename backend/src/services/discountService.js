@@ -70,15 +70,14 @@ const isDiscountEligible = (discount, cartTotal, date = new Date()) => {
   return startValid && endValid && limitValid && minOrderValid;
 };
 
-const getDiscounts = async ({
+const getDiscounts = async (
   cursor = 0,
   limit = 20,
   search = "",
   type,
-  isActive,
-} = {}) => {
+) => {
   const conditions = ["id > :cursor"];
-  const replacements = { cursor, limit: limit + 1 };
+  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
 
   if (search) {
     conditions.push("(name LIKE :search OR code LIKE :search)");
@@ -87,10 +86,6 @@ const getDiscounts = async ({
   if (type) {
     conditions.push("type = :type");
     replacements.type = type;
-  }
-  if (isActive !== undefined && isActive !== null) {
-    conditions.push("isActive = :isActive");
-    replacements.isActive = isActive ? 1 : 0;
   }
 
   const whereClause = conditions.join(" AND ");
@@ -119,16 +114,17 @@ const getDiscounts = async ({
   }
 
   const results = await Promise.all(promises);
-  const [[{ total }], rows] = results;
+  const [countResult, rows, impactResult] = results;
+  const total = Number(countResult[0]?.total ?? 0);
   const discounts = rows.map(shape);
 
-  const response = { rows: discounts, total: Number(total) };
+  const response = { rows: discounts, total };
 
-  if (cursor === 0) {
-    const [[totals]] = [results[2]];
+  if (cursor === 0 && impactResult) {
+    const totals = impactResult[0] || {};
     response.summary = {
       redemptions: discounts.reduce((sum, d) => sum + d.usageCount, 0),
-      impact: Number(totals.impact),
+      impact: Number(totals.impact || 0),
     };
   }
 

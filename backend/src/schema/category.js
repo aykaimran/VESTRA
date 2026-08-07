@@ -5,8 +5,8 @@
  */
 
 import Joi from "joi";
-
 import { idParam } from "./shared/fields.js";
+import { paginationSchema } from "./shared/pagination.js";
 
 export const categoryIdSchema = Joi.object({
   id: idParam("Category"),
@@ -33,3 +33,8 @@ export const updateCategorySchema = Joi.object({
 })
   .min(1)
   .messages({ "object.min": "Send at least one field to change" });
+
+export const getCategoriesQuerySchema = Joi.object({
+  pagination: paginationSchema,
+  search: Joi.string().trim().allow("").default(""),
+});

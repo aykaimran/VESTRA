@@ -4,11 +4,11 @@
  * happens on the backend.
  */
 
-import api from "./axios";
+import apiClient from "./axios";
 
 export async function validateDiscount({ couponCode = null, items }) {
   try {
-    const data = await api.post("/api/discounts/validate", {
+    const data = await apiClient.post("/api/discounts/validate", {
       couponCode: couponCode || null,
       items,
     });
@@ -21,7 +21,7 @@ export async function validateDiscount({ couponCode = null, items }) {
 
 export async function getAutomaticDiscount(cartTotal = 0) {
   try {
-    const response = await api.get("/api/discounts/automatic", {
+    const response = await apiClient.get("/api/discounts/automatic", {
       params: { cartTotal },
       requireAuth: false,
     });

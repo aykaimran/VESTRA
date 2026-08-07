@@ -4,6 +4,7 @@
 
 import { DataTypes } from "sequelize";
 import sequelize from "../config/db.js";
+import config from "../config/config.js";
 
 const Orders = sequelize.define(
   "Orders",
@@ -35,15 +36,7 @@ const Orders = sequelize.define(
       defaultValue: 0,
     },
     status: {
-      type: DataTypes.ENUM(
-        "pending",
-        "confirmed",
-        "processing",
-        "shipped",
-        "delivered",
-        "cancelled",
-        "refunded",
-      ),
+      type: DataTypes.ENUM(...config.orders.statuses),
       allowNull: false,
     },
     address: {

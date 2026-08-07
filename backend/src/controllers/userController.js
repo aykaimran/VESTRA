@@ -8,28 +8,17 @@ import {
 } from "../services/userService.js";
 import { handleError } from "../services/errorService.js";
 import { buildPage } from "../utils/paginate.js";
-import config from "../config/config.js";
-
-const MAX_LIMIT = config.pagination.maxLimit;
 
 export const getUsers = async (req, res) => {
   try {
-    const pagination = req.body?.pagination || {};
-    const cursor = Number(pagination.cursor ?? req.body?.cursor ?? 0);
-    const limit = Math.min(
-      Math.max(Number(pagination.limit ?? req.body?.limit ?? MAX_LIMIT), 1),
-      MAX_LIMIT,
-    );
-    const search = req.body?.search ?? "";
-    const isBlocked = req.body?.isBlocked ?? undefined;
-    const role = req.body?.role ?? undefined;
-    const { rows, total } = await fetchUsers({
+    const { cursor, limit } = req.body.pagination;
+    const { search = "", isBlocked, role } = req.body;
+    const { rows, total } = await fetchUsers(
       cursor,
       limit,
       search,
-      isBlocked,
-      role,
-    });
+      role === "all" ? undefined : role,
+    );
     res.json(buildPage(rows, limit, total));
   } catch (error) {
     return handleError(res, error, "Fetch users");

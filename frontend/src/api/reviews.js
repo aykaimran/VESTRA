@@ -1,25 +1,26 @@
 /**
  * API client endpoints for reviews.
  */
-import api from "./axios";
+import apiClient from "./axios";
 import { PAGE_LIMIT } from "../config";
 
-export async function fetchReviews({ cursor = 0, limit = PAGE_LIMIT, search = "", rating, pagination } = {}) {
-  const c = pagination?.cursor ?? cursor;
-  const l = pagination?.limit ?? limit;
-  return await api({
-    method: "QUERY",
-    url: "/api/reviews",
-    data: {
-      pagination: { cursor: c, limit: l },
-      search,
-      ...(rating ? { rating } : {}),
+export async function fetchReviews({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  search = "",
+  rating,
+} = {}) {
+  return await apiClient.query("/api/reviews", {
+    pagination: {
+      cursor: pagination.cursor ?? 0,
+      limit: pagination.limit ?? PAGE_LIMIT,
     },
+    search,
+    ...(rating ? { rating } : {}),
   });
 }
 
 export async function createReview(formData) {
-  const data = await api.post("/api/reviews", formData, {
+  const data = await apiClient.post("/api/reviews", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
@@ -28,5 +29,5 @@ export async function createReview(formData) {
 }
 
 export async function deleteReview(id) {
-  return await api.delete(`/api/reviews/${id}`);
+  return await apiClient.delete(`/api/reviews/${id}`);
 }

@@ -49,13 +49,19 @@ import {
   discountIdSchema,
   createDiscountSchema,
   updateDiscountSchema,
+  getDiscountsQuerySchema,
 } from "../schema/discount.js";
 import {
   categoryIdSchema,
   createCategorySchema,
   updateCategorySchema,
+  getCategoriesQuerySchema,
 } from "../schema/category.js";
-import { userIdSchema, updateUserSchema } from "../schema/user.js";
+import {
+  userIdSchema,
+  updateUserSchema,
+  getUsersQuerySchema,
+} from "../schema/user.js";
 import {
   receiveImage,
   discardOnFailure,
@@ -63,7 +69,6 @@ import {
   receiveBulkFiles,
 } from "../services/uploadService.js";
 import { parseProductCreation } from "../middleware/parseProductCreation.js";
-import { queryRoute } from "../utils/queryMethod.js";
 
 const router = Router();
 
@@ -136,8 +141,7 @@ router.patch(
   updateOrderStatus,
 );
 
-queryRoute(router, "/discounts", getDiscounts);
-
+router.query("/discounts", validate(getDiscountsQuerySchema), getDiscounts);
 router.post("/discounts", validate(createDiscountSchema), createDiscount);
 
 router.patch(
@@ -153,7 +157,7 @@ router.delete(
   deleteDiscount,
 );
 
-queryRoute(router, "/categories", getCategories);
+router.query("/categories", validate(getCategoriesQuerySchema), getCategories);
 
 router.post("/categories", validate(createCategorySchema), createCategory);
 
@@ -170,7 +174,7 @@ router.delete(
   deleteCategory,
 );
 
-queryRoute(router, "/users", getUsers);
+router.query("/users", validate(getUsersQuerySchema), getUsers);
 
 router.patch(
   "/users/:id",

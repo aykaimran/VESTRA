@@ -13,28 +13,17 @@ import {
 } from "../services/discountService.js";
 import { handleError } from "../services/errorService.js";
 import { buildPage } from "../utils/paginate.js";
-import config from "../config/config.js";
-
-const MAX_LIMIT = config.pagination.maxLimit;
 
 export const getDiscounts = async (req, res) => {
   try {
-    const pagination = req.body?.pagination || {};
-    const cursor = Number(pagination.cursor ?? 0);
-    const limit = Math.min(
-      Math.max(Number(pagination.limit ?? req.body?.limit ?? MAX_LIMIT), 1),
-      MAX_LIMIT,
-    );
-    const search = req.body?.search ?? "";
-    const type = req.body?.type ?? undefined;
-    const isActive = req.body?.isActive ?? undefined;
-    const result = await fetchDiscounts({
+    const { cursor, limit } = req.body.pagination;
+    const { search = "", type } = req.body;
+    const result = await fetchDiscounts(
       cursor,
       limit,
       search,
-      type,
-      isActive,
-    });
+      type === "all" ? undefined : type,
+    );
     const page = buildPage(result.rows, limit, result.total);
     if (result.summary) page.summary = result.summary;
     res.json(page);

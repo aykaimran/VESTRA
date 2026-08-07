@@ -5,14 +5,21 @@
  */
 
 import Joi from "joi";
-
+import config from "../config/config.js";
 import { idParam } from "./shared/fields.js";
+import { paginationSchema } from "./shared/pagination.js";
 
-export const DISCOUNT_TYPES = ["coupon", "automatic"];
-export const VALUE_TYPES = ["percentage", "fixed"];
+export const DISCOUNT_TYPES = config.discounts.types;
+export const VALUE_TYPES = config.discounts.valueTypes;
 
 export const discountIdSchema = Joi.object({
   id: idParam("Discount"),
+});
+
+export const getDiscountsQuerySchema = Joi.object({
+  pagination: paginationSchema,
+  search: Joi.string().trim().allow("").default(""),
+  type: Joi.string().valid("all", "coupon", "automatic").default("all"),
 });
 
 const name = Joi.string().trim().min(2).max(255).messages({

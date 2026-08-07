@@ -13,12 +13,11 @@ import {
   cancelOrder,
 } from "../controllers/orderController.js";
 import { validate } from "../middleware/validate.js";
-import { checkoutSchema, orderIdSchema } from "../schema/order.js";
-import { queryRoute } from "../utils/queryMethod.js";
+import { checkoutSchema, orderIdSchema, getOrdersQuerySchema } from "../schema/order.js";
 
 const router = Router();
 
-queryRoute(router, "/", getOrders);
+router.query("/", validate(getOrdersQuerySchema), getOrders);
 
 router.get("/last", getLastOrder);
 

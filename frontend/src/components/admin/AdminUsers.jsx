@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { fetchUsers, setUserBlocked } from "../../api/admin";
-import { useQueryState } from "../../utils/useQueryState";
+import { useQueryState } from "../../hooks/useQueryState";
 import { useSearchParams } from "react-router-dom";
 import { formatCount, formatPlainPrice } from "../../utils/format";
 import AdminLayout from "../../layouts/AdminLayout";
@@ -16,9 +16,9 @@ import Toggle from "./shared/Toggle";
 import { useAuth } from "../../context/AuthContext";
 import FilterDropdown from "./shared/FilterDropdown";
 import { fetchReviews } from "../../api/reviews";
-import useInfiniteList from "../../utils/useInfiniteList";
+import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
-import { useDebounce } from "../../utils/useDebounce";
+import { useDebounce } from "../../hooks/useDebounce";
 
 const STAT_ICON = {
   users:

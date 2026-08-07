@@ -18,7 +18,7 @@ import { getProduct } from "../api/products";
 import { useCart } from "../context/CartContext";
 import { toast } from "react-toastify";
 import { formatPrice } from "../utils/format";
-import { useScrollMemory } from "../utils/useScrollMemory";
+import { useScrollMemory } from "../hooks/useScrollMemory";
 import ProductReviews from "./ProductReviews";
 
 const LOW_STOCK_THRESHOLD = 5;

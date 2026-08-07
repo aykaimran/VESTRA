@@ -1,15 +1,18 @@
 /**
  * Order history, at /orders — everything you have bought, newest first.
- * The whole history arrives in one request and the tabs filter it client-side.
+ * Now with pagination and infinite scroll.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { fetchOrders } from "../api/orders";
 import { formatPrice, formatDate } from "../utils/format";
 import StatusBadge, { IN_PROGRESS } from "./OrderStatus";
 import ReviewForm from "./ReviewForm";
+import { PAGE_LIMIT } from "../config";
+import { useDebounce } from "../hooks/useDebounce";
+import { useQueryState } from "../hooks/useQueryState";
 
 const TABS = [
   { key: "all", label: "All", matches: () => true },
@@ -46,6 +49,7 @@ function ListSkeleton() {
     </div>
   );
 }
+
 function OrderRow({ order, onGiveReview }) {
   const items = countItems(order);
   const allReviewed =
@@ -69,9 +73,7 @@ function OrderRow({ order, onGiveReview }) {
         </div>
       </Link>
 
-      {/* Right side: Review button + Price + View details */}
       <div className="flex items-center gap-4 ml-auto">
-        {/* Review button or "All reviewed" badge */}
         {allReviewed ? (
           <div className="flex items-center gap-1.5 rounded-full border border-green-400/30 bg-green-400/5 px-3 py-1.5">
             <svg
@@ -119,14 +121,12 @@ function OrderRow({ order, onGiveReview }) {
           </button>
         )}
 
-        {/* Price */}
         <Link to={`/orders/${order.id}`} className="text-right cursor-pointer">
           <p className="text-sm font-medium tabular-nums text-cream">
             {formatPrice(order.total)}
           </p>
         </Link>
 
-        {/* View details link */}
         <Link
           to={`/orders/${order.id}`}
           className="flex items-center gap-1 text-xs font-medium text-mist/60 transition-all hover:text-cream whitespace-nowrap"
@@ -150,6 +150,7 @@ function OrderRow({ order, onGiveReview }) {
     </li>
   );
 }
+
 function NoOrders() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -186,9 +187,17 @@ function NoOrders() {
 export default function Orders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
-  const [status, setStatus] = useState({ loading: true, error: "" });
-  const [tab, setTab] = useState("all");
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [hasMore, setHasMore] = useState(true);
+  const [tab, setTab] = useQueryState("tab", "all");
+  const [search, setSearch] = useQueryState("search", "");
+  const debouncedSearch = useDebounce(search);
   const [reviewingOrder, setReviewingOrder] = useState(null);
+  const sentinelRef = useRef(null);
+  const cursorRef = useRef(0);
+  const isLoadingMore = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.add("scroll-none");
@@ -199,25 +208,81 @@ export default function Orders() {
     };
   }, []);
 
-  useEffect(() => {
-    let ignore = false;
-    setStatus({ loading: true, error: "" });
-
-    fetchOrders()
-      .then((data) => {
-        if (ignore) return;
-        setOrders(data);
-        setStatus({ loading: false, error: "" });
-      })
-      .catch((err) => {
-        if (ignore) return;
-        setStatus({ loading: false, error: err.message });
-      });
-
-    return () => {
-      ignore = true;
-    };
+  const resetList = useCallback(() => {
+    setOrders([]);
+    setTotal(0);
+    cursorRef.current = 0;
+    setHasMore(true);
+    isLoadingMore.current = false;
   }, []);
+
+  const loadMore = useCallback(async () => {
+    if (isLoadingMore.current || !hasMore) return;
+
+    isLoadingMore.current = true;
+    setLoading(true);
+
+    try {
+      const status = tab === "all" ? undefined : tab;
+      const params = {
+        pagination: { cursor: cursorRef.current, limit: PAGE_LIMIT },
+        ...(status ? { status } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch.trim() } : {}),
+      };
+
+      const result = await fetchOrders(params);
+
+      const newOrders = result.data || result.rows || [];
+      const totalCount = result.pagination?.total ?? result.total ?? 0;
+      const nextCursor = result.pagination?.nextCursor ?? null;
+
+      if (cursorRef.current === 0) {
+        setOrders(newOrders);
+      } else {
+        setOrders((prev) => [...prev, ...newOrders]);
+      }
+
+      setTotal(totalCount);
+
+      if (nextCursor === null || nextCursor === undefined || newOrders.length === 0) {
+        setHasMore(false);
+      } else {
+        cursorRef.current = nextCursor;
+      }
+
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+      isLoadingMore.current = false;
+    }
+  }, [tab, debouncedSearch, hasMore]);
+
+  // Reset when filters change
+  useEffect(() => {
+    resetList();
+    // Load first page with new filters
+    loadMore();
+  }, [tab, debouncedSearch, resetList]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Infinite scroll observer
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMore && !loading) {
+          loadMore();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadMore]);
 
   if (!user) return <Navigate to="/login" replace />;
 
@@ -234,7 +299,9 @@ export default function Orders() {
               Your orders
             </h1>
             <p className="mt-0.5 text-sm font-light text-mist/70">
-              Everything you&rsquo;ve ordered, newest first.
+              {total > 0
+                ? `${total} order${total > 1 ? "s" : ""}`
+                : "Everything you&rsquo;ve ordered, newest first."}
             </p>
           </div>
           <Link
@@ -258,22 +325,20 @@ export default function Orders() {
           </Link>
         </div>
 
-        {status.loading && <ListSkeleton />}
+        {loading && orders.length === 0 && <ListSkeleton />}
 
-        {status.error && (
+        {error && (
           <p
             role="alert"
             className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-light text-red-400"
           >
-            {status.error}
+            {error}
           </p>
         )}
 
-        {!status.loading && !status.error && orders.length === 0 && (
-          <NoOrders />
-        )}
+        {!loading && !error && orders.length === 0 && <NoOrders />}
 
-        {!status.loading && !status.error && orders.length > 0 && (
+        {!loading && !error && orders.length > 0 && (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
             {/* Tabs */}
             <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-5 py-2.5">
@@ -321,6 +386,16 @@ export default function Orders() {
                 ))}
               </ul>
             )}
+
+            {/* Loading indicator for more items */}
+            {loading && orders.length > 0 && (
+              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                Loading more orders...
+              </div>
+            )}
+
+            {/* Sentinel for infinite scroll */}
+            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
           </div>
         )}
       </div>

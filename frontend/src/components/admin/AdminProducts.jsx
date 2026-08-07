@@ -21,14 +21,14 @@ import ProductEditor from "./ProductEditor";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import StatCard from "./shared/StatCard";
 import CopyButton from "./shared/CopyButton";
-import { useQueryState } from "../../utils/useQueryState";
+import { useQueryState } from "../../hooks/useQueryState";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import FilterDropdown from "./shared/FilterDropdown";
 import { fetchReviews } from "../../api/reviews";
 import AdminImportProducts from "./AdminImportProducts";
-import useInfiniteList from "../../utils/useInfiniteList";
+import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
-import { useDebounce } from "../../utils/useDebounce";
+import { useDebounce } from "../../hooks/useDebounce";
 
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
@@ -157,6 +157,7 @@ function ProductRow({
               }
               alt=""
               crossOrigin="anonymous"
+              loading="lazy"
               className="h-full w-full object-cover cursor-zoom-in hover:opacity-80"
               onClick={(e) => {
                 e.stopPropagation();
@@ -390,19 +391,38 @@ export default function AdminProducts() {
         const relativeImages = (v.images || []).map((img) => {
           let raw = img.url ?? "";
           if (raw.startsWith("http")) {
-            try { raw = new URL(raw).pathname; } catch {}
+            try {
+              raw = new URL(raw).pathname;
+            } catch {}
           }
-          const filename = raw.replace(/^\/?(clothes\/)?/i, "").replace(/^\//, "");
+          const filename = raw
+            .replace(/^\/?(clothes\/)?/i, "")
+            .replace(/^\//, "");
           return { imageUrl: filename };
         });
 
         const varPatch = { id: v.id };
         let changed = false;
 
-        if (!orig || v.size.trim() !== (orig.size || "")) { varPatch.size = v.size.trim(); changed = true; }
-        if (!orig || v.colour.trim() !== (orig.colour || "")) { varPatch.colour = v.colour.trim(); changed = true; }
-        if (!orig || Number(v.stock) !== (orig.stock || 0)) { varPatch.stock = Number(v.stock) || 0; changed = true; }
-        if (!orig || JSON.stringify(relativeImages) !== JSON.stringify(orig.images || [])) { varPatch.images = relativeImages; changed = true; }
+        if (!orig || v.size.trim() !== (orig.size || "")) {
+          varPatch.size = v.size.trim();
+          changed = true;
+        }
+        if (!orig || v.colour.trim() !== (orig.colour || "")) {
+          varPatch.colour = v.colour.trim();
+          changed = true;
+        }
+        if (!orig || Number(v.stock) !== (orig.stock || 0)) {
+          varPatch.stock = Number(v.stock) || 0;
+          changed = true;
+        }
+        if (
+          !orig ||
+          JSON.stringify(relativeImages) !== JSON.stringify(orig.images || [])
+        ) {
+          varPatch.images = relativeImages;
+          changed = true;
+        }
 
         return changed ? varPatch : null;
       })
@@ -415,7 +435,11 @@ export default function AdminProducts() {
       images: [],
     }));
 
-    const allVariantChanges = [...deletedVariants, ...updatedVariants, ...addedVariants];
+    const allVariantChanges = [
+      ...deletedVariants,
+      ...updatedVariants,
+      ...addedVariants,
+    ];
 
     const changes = {
       ...payload,
@@ -431,7 +455,10 @@ export default function AdminProducts() {
       return;
     }
 
-    const updated = Object.keys(changes).length > 0 ? await updateProduct(id, changes) : editingProduct;
+    const updated =
+      Object.keys(changes).length > 0
+        ? await updateProduct(id, changes)
+        : editingProduct;
 
     if (variantChanges.updated?.length) {
       await Promise.all(
@@ -776,6 +803,7 @@ export default function AdminProducts() {
           <img
             src={previewImage}
             alt="Preview"
+            loading="lazy"
             crossOrigin="anonymous"
             className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl transition-transform duration-200 transform scale-100 hover:scale-105"
           />

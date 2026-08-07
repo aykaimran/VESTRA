@@ -44,27 +44,18 @@ const getUserById = async (id) => {
   return row ? shape(row) : null;
 };
 
-const getUsers = async ({
-  cursor = 0,
-  limit = 20,
-  search = "",
-  isBlocked,
-  role: roleFilter,
-} = {}) => {
+const getUsers = async (cursor = 0, limit = 20, search = "", role) => {
   const conditions = ["u.id > :cursor"];
-  const replacements = { cursor, limit: limit + 1 };
+  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
 
   if (search) {
     conditions.push("(u.name LIKE :search OR u.email LIKE :search)");
     replacements.search = `%${search}%`;
   }
-  if (isBlocked !== undefined && isBlocked !== null) {
-    conditions.push("u.isBlocked = :isBlocked");
-    replacements.isBlocked = isBlocked ? 1 : 0;
-  }
-  if (roleFilter) {
+
+  if (role) {
     conditions.push("u.role = :role");
-    replacements.role = roleFilter;
+    replacements.role = role;
   }
 
   const whereClause = `WHERE ${conditions.join(" AND ")}`;
@@ -72,19 +63,20 @@ const getUsers = async ({
   delete countReplacements.limit;
 
   const [[{ total }], rows] = await Promise.all([
-    sequelize
-      .query(`${USER_SELECT} ${whereClause} GROUP BY u.id`, {
+    sequelize.query(
+      `SELECT COUNT(DISTINCT u.id) AS total FROM Users u ${whereClause}`,
+      {
         replacements: countReplacements,
         type: QueryTypes.SELECT,
-      })
-      .then((r) => [{ total: r.length }]),
+      },
+    ),
     sequelize.query(
       `${USER_SELECT} ${whereClause} GROUP BY u.id ORDER BY u.id ASC LIMIT :limit`,
       { replacements, type: QueryTypes.SELECT },
     ),
   ]);
 
-  return { rows: rows.map(shape), total };
+  return { rows: rows.map(shape), total: Number(total ?? 0) };
 };
 
 const updateUser = async (id, isBlocked, currentUserId) => {

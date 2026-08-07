@@ -4,7 +4,8 @@
  * so each call simply sends the JWT the instance attaches.
  */
 
-import api from "./axios";
+import apiClient from "./axios";
+import { PAGE_LIMIT } from "../config";
 
 export async function placeOrder({
   name,
@@ -16,7 +17,7 @@ export async function placeOrder({
   items,
   couponCode,
 }) {
-  const data = await api.post("/api/orders", {
+  const data = await apiClient.post("/api/orders", {
     name,
     phone,
     address,
@@ -29,24 +30,39 @@ export async function placeOrder({
   return data.order;
 }
 
-export async function fetchOrders() {
-  const data = await api({ method: "QUERY", url: "/api/orders", data: {} });
-  return data.orders ?? data.data ?? [];
+// export async function fetchOrders() {
+//   const data = await apiClient.query("/api/orders", {});
+//   return data.orders ?? data.data ?? [];
+// }
+export async function fetchOrders({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  status,
+  search = "",
+} = {}) {
+  const data = await apiClient.query("/api/orders", {
+    pagination: {
+      cursor: pagination.cursor ?? 0,
+      limit: pagination.limit ?? PAGE_LIMIT,
+    },
+    search,
+    ...(status ? { status } : {}),
+  });
+  return data;
 }
 
 export async function fetchOrder(id) {
-  const data = await api.get(`/api/orders/${id}`);
+  const data = await apiClient.get(`/api/orders/${id}`);
   return data.order;
 }
 
 export async function cancelOrder(id) {
-  const data = await api.patch(`/api/orders/${id}/cancel`);
+  const data = await apiClient.patch(`/api/orders/${id}/cancel`);
   return data.order;
 }
 
 export async function fetchLastOrder() {
   try {
-    const data = await api.get("/api/orders/last");
+    const data = await apiClient.get("/api/orders/last");
     return data.order ?? null;
   } catch {
     return null;

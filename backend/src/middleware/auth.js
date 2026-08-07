@@ -5,12 +5,13 @@
  */
 
 import { verifyToken } from "../config/jwt.js";
+import config from "../config/config.js";
 
 const ROUTE_ROLE_MAP = {
-  "/admin": ["admin"],
-  "/orders": ["customer", "admin"],
-  "/auth/me": ["customer", "admin"],
-  "/reviews": ["customer", "admin"],
+  "/admin": [config.roles.admin],
+  "/orders": [config.roles.customer, config.roles.admin],
+  "/auth/me": [config.roles.customer, config.roles.admin],
+  "/reviews": [config.roles.customer, config.roles.admin],
 };
 
 export const authParser = (req, res, next) => {
@@ -47,6 +48,9 @@ export const authorize = (req, res, next) => {
     );
 
     if (matchedPrefix) {
+      if (!req.user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
       const allowedRoles = ROUTE_ROLE_MAP[matchedPrefix];
       if (!allowedRoles.includes(req.user.role)) {
         return res.status(403).json({ message: "Access denied" });

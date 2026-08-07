@@ -4,35 +4,35 @@
  * still have one auth module to import from.
  */
 
-import api, { PUBLIC } from "./axios";
+import apiClient, { PUBLIC } from "./axios";
 
 export { getToken, setToken } from "./token"; //export used to prevent circular dependency between auth.js and token.js
 
 export function signup({ name, email, password }) {
-  return api.post("/api/auth/signup", { name, email, password }, PUBLIC);
+  return apiClient.post("/api/auth/signup", { name, email, password }, PUBLIC);
 }
 
 export function login({ email, password }) {
-  return api.post("/api/auth/login", { email, password }, PUBLIC);
+  return apiClient.post("/api/auth/login", { email, password }, PUBLIC);
 }
 
 export function me() {
-  return api.get("/api/auth/me");
+  return apiClient.get("/api/auth/me");
 }
 
 export function updateProfile(data) {
-  return api.put("/api/auth/me", data);
+  return apiClient.put("/api/auth/me", data);
 }
 
 export const googleAuth = (payload) =>
-  api.post("/api/auth/google", payload, PUBLIC).then((data) => data);
+  apiClient.post("/api/auth/google", payload, PUBLIC).then((data) => data);
 
 export function forgotPassword({ email }) {
-  return api.post("/api/auth/forgot-password", { email }, PUBLIC);
+  return apiClient.post("/api/auth/forgot-password", { email }, PUBLIC);
 }
 
 export function resetPassword({ email, secret, newPassword }) {
-  return api.post(
+  return apiClient.post(
     "/api/auth/reset-password",
     { email, secret, newPassword },
     PUBLIC,

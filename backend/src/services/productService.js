@@ -102,18 +102,15 @@ const parseImages = (imagesJson) => {
 
 const getProducts = async (
   role = DEFAULT_ROLE,
-  {
-    cursor = 0,
-    limit = 20,
-    search = "",
-    category,
-    categoryId,
-    stockLevel,
-  } = {},
+  cursor = 0,
+  limit = config.pagination.maxLimit,
+  search = "",
+  category = "",
+  stockLevel = "all",
 ) => {
-  if (role === "admin") {
+  if (role === config.roles.admin) {
     const conditions = ["p.id > :cursor"];
-    const replacements = { cursor: Number(cursor), limit: limit + 1 };
+    const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
 
     if (search) {
       conditions.push(`
@@ -127,19 +124,15 @@ const getProducts = async (
     if (category) {
       conditions.push("c.name = :catName");
       replacements.catName = category;
-    } else if (categoryId) {
-      conditions.push("p.categoryId = :catId");
-      replacements.catId = Number(categoryId);
     }
 
     let havingCondition = "";
-    if (stockLevel === "out") {
+    if (stockLevel === config.stockLevels.out) {
       havingCondition = "COALESCE(SUM(v.stockQuantity), 0) = 0";
-    } else if (stockLevel === "low") {
-      havingCondition =
-        "COALESCE(SUM(v.stockQuantity), 0) > 0 AND COALESCE(SUM(v.stockQuantity), 0) <= 5";
-    } else if (stockLevel === "ok") {
-      havingCondition = "COALESCE(SUM(v.stockQuantity), 0) > 5";
+    } else if (stockLevel === config.stockLevels.low) {
+      havingCondition = `COALESCE(SUM(v.stockQuantity), 0) > 0 AND COALESCE(SUM(v.stockQuantity), 0) <= ${config.stockLevels.lowThreshold}`;
+    } else if (stockLevel === config.stockLevels.ok) {
+      havingCondition = `COALESCE(SUM(v.stockQuantity), 0) > ${config.stockLevels.lowThreshold}`;
     }
 
     const whereClause = conditions.join(" AND ");
@@ -147,7 +140,7 @@ const getProducts = async (
     const countReplacements = { ...replacements };
     delete countReplacements.limit;
 
-    const [[{ total }], idRows] = await Promise.all([
+    const [countResult, idRows] = await Promise.all([
       sequelize.query(
         `SELECT COUNT(*) AS total FROM (
            SELECT p.id
@@ -173,6 +166,8 @@ const getProducts = async (
         { replacements, type: QueryTypes.SELECT },
       ),
     ]);
+
+    const total = Number(countResult[0]?.total ?? 0);
 
     if (!idRows.length) {
       return { rows: [], total: Number(total ?? 0) };
@@ -243,9 +238,9 @@ const getProducts = async (
     return { rows: [...products.values()], total: Number(total ?? 0) };
   } else {
     const conditions = ["p.id > :cursor", "c.isVisible = 1"];
-    const replacements = { cursor: Number(cursor), limit: limit + 1 };
+    const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
 
-    const [[{ total }], idRows] = await Promise.all([
+    const [countResult, idRows] = await Promise.all([
       sequelize.query(
         `SELECT COUNT(*) AS total FROM Products p
          INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
@@ -262,8 +257,10 @@ const getProducts = async (
       ),
     ]);
 
+    const total = Number(countResult[0]?.total ?? 0);
+
     if (!idRows.length) {
-      return { rows: [], total: Number(total) };
+      return { rows: [], total };
     }
 
     const productIds = idRows.map((r) => r.id);

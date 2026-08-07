@@ -25,8 +25,6 @@ const useInfiniteList = (fetchFn, { limit, filters = {} } = {}) => {
     try {
       const res = await fetchFn({
         pagination: { cursor, limit },
-        cursor,
-        limit,
         ...filters,
       });
       if (!activeRef.current) return;
@@ -36,10 +34,10 @@ const useInfiniteList = (fetchFn, { limit, filters = {} } = {}) => {
         const uniqueNew = newRows.filter((i) => !existingIds.has(i.id));
         return [...prev, ...uniqueNew];
       });
-      const nextCursor = res.pagination?.nextCursor ?? res.nextCursor;
-      const resTotal = res.pagination?.total ?? res.total ?? 0;
+      const nextCursor = res.pagination?.nextCursor;
+      const resTotal = res.pagination?.total ?? 0;
       setTotal(resTotal);
-      if (nextCursor === null || newRows.length === 0) {
+      if (nextCursor === null || nextCursor === undefined || newRows.length === 0) {
         setDone(true);
         doneRef.current = true;
       } else {

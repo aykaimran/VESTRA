@@ -5,7 +5,7 @@ import { User, Products, Orders, Reviews } from "../models/index.js";
 import { throwError } from "./errorService.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 
-const createReview = async ({
+const createReview = async (
   userId,
   productId,
   orderId,
@@ -13,7 +13,7 @@ const createReview = async ({
   title,
   description,
   images,
-}) => {
+) => {
   const details = {
     title: title || "",
     description: description || "",
@@ -31,17 +31,41 @@ const createReview = async ({
   return review.id;
 };
 
-const getAllReviews = async ({
-  cursor = 0,
-  limit = 20,
-  search = "",
-  rating,
-} = {}) => {
+const shapeReview = (review) => {
+  let details = {};
+  try {
+    details =
+      typeof review.details === "string"
+        ? JSON.parse(review.details)
+        : (review.details ?? {});
+  } catch {
+    details = {};
+  }
+  const images = (details.images || []).map((img) => toAbsoluteImageUrl(img));
+  return {
+    id: review.id,
+    productId: review.productId,
+    productName: review.productName || "Product",
+    productCode: review.productCode ?? null,
+    orderId: review.orderId,
+    orderNo: review.orderNo || "Order",
+    userId: review.userId,
+    userName: review.userName || "Anonymous",
+    userEmail: review.userEmail || "",
+    rating: review.rating,
+    title: details.title || "",
+    description: details.description || "",
+    images,
+    createdAt: review.createdAt,
+  };
+};
+
+const getAllReviews = async (cursor = 0, limit = 20, search = "", rating) => {
   const { QueryTypes } = await import("sequelize");
   const { default: sequelize } = await import("../config/db.js");
 
   const conditions = ["r.id > :cursor", "r.isDeleted = 0"];
-  const replacements = { cursor, limit: limit + 1 };
+  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
 
   if (search) {
     conditions.push(`
@@ -62,7 +86,7 @@ const getAllReviews = async ({
   const countReplacements = { ...replacements };
   delete countReplacements.limit;
 
-  const [[{ total }], rows] = await Promise.all([
+  const [countResult, rows] = await Promise.all([
     sequelize.query(
       `SELECT COUNT(*) AS total FROM Reviews r
        LEFT JOIN Products p ON p.id = r.productId
@@ -86,36 +110,8 @@ const getAllReviews = async ({
     ),
   ]);
 
-  const shaped = rows.map((review) => {
-    let details = {};
-    try {
-      details =
-        typeof review.details === "string"
-          ? JSON.parse(review.details)
-          : (review.details ?? {});
-    } catch {
-      details = {};
-    }
-    const images = (details.images || []).map((img) => toAbsoluteImageUrl(img));
-    return {
-      id: review.id,
-      productId: review.productId,
-      productName: review.productName || "Product",
-      productCode: review.productCode ?? null,
-      orderId: review.orderId,
-      orderNo: review.orderNo || "Order",
-      userId: review.userId,
-      userName: review.userName || "Anonymous",
-      userEmail: review.userEmail || "",
-      rating: review.rating,
-      title: details.title || "",
-      description: details.description || "",
-      images,
-      createdAt: review.createdAt,
-    };
-  });
-
-  return { rows: shaped, total: Number(total) };
+  const total = Number(countResult[0]?.total ?? 0);
+  return { rows: rows.map(shapeReview), total };
 };
 
 const deleteReview = async (id) => {

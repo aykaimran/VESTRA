@@ -39,26 +39,19 @@ export const createOrder = async (req, res) => {
 
 export const getOrders = async (req, res) => {
   try {
-    const role = req.user.role;
-    if (role === "admin") {
-      const pagination = req.body?.pagination || {};
-      const cursor = Number(pagination.cursor ?? req.body?.cursor ?? 0);
-      const limit = Math.min(
-        Math.max(Number(pagination.limit ?? req.body?.limit ?? MAX_LIMIT), 1),
-        MAX_LIMIT,
-      );
-      const status = req.body?.status ?? undefined;
-      const search = req.body?.search ?? "";
-      const { rows, total } = await fetchOrders(role, req.user.id, {
-        cursor,
-        limit,
-        status,
-        search,
-      });
-      return res.json(buildPage(rows, limit, total));
-    }
-    const orders = await fetchOrders(role, req.user.id);
-    res.json({ orders });
+    const { role, id: userId } = req.user;
+    const { cursor, limit } = req.body.pagination;
+    const { status, search = "" } = req.body;
+
+    const result = await fetchOrders(
+      role,
+      userId,
+      cursor,
+      limit,
+      status === "all" ? undefined : status,
+      search,
+    );
+    return res.json(buildPage(result.rows, limit, result.total));
   } catch (error) {
     return handleError(res, error, "Fetch orders");
   }

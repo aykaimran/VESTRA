@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import ProductCard from "./ProductCard";
 import { getProducts } from "../api/products";
-import { useScrollMemory } from "../utils/useScrollMemory";
-import useInfiniteList from "../utils/useInfiniteList";
+import { useScrollMemory } from "../hooks/useScrollMemory";
+import useInfiniteList from "../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../config";
 
 const SKELETON_COUNT = 8;

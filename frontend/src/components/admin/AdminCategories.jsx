@@ -12,15 +12,15 @@ import {
   deleteCategory,
 } from "../../api/admin";
 import { formatCount } from "../../utils/format";
-import { useQueryState } from "../../utils/useQueryState";
+import { useQueryState } from "../../hooks/useQueryState";
 import AdminLayout from "../../layouts/AdminLayout";
 import StatCard from "./shared/StatCard";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import CategoryEditor from "./CategoryEditor";
 import Toggle from "./shared/Toggle";
-import useInfiniteList from "../../utils/useInfiniteList";
+import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
-import { useDebounce } from "../../utils/useDebounce";
+import { useDebounce } from "../../hooks/useDebounce";
 
 const STAT_ICON = {
   categories:

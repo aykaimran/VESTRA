@@ -25,7 +25,6 @@ const CATEGORY_SELECT = `
   LEFT JOIN Reviews r ON r.productId = p.id AND r.isDeleted = 0
 `;
 
-const LIST_SQL = `${CATEGORY_SELECT} GROUP BY c.id ORDER BY c.name ASC`;
 const ONE_SQL = `${CATEGORY_SELECT} WHERE c.id = :id GROUP BY c.id`;
 
 const shape = (row) => ({
@@ -47,39 +46,31 @@ const getCategoryById = async (id) => {
   return row ? shape(row) : null;
 };
 
-const getCategories = async ({
-  cursor = 0,
-  limit = MAX_LIMIT,
-  search = "",
-} = {}) => {
-  const conditions = ["c.id > :cursor"]; //where clause made here
-  const replacements = { cursor, limit: limit + 1 }; //parameters for query
+const getCategories = async (cursor = 0, limit = MAX_LIMIT, search = "") => {
+  const conditions = ["c.id > :cursor"];
+  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
 
   if (search) {
-    //for search
     conditions.push("(c.name LIKE :search OR c.description LIKE :search)");
     replacements.search = `%${search}%`;
   }
 
   const whereClause = `WHERE ${conditions.join(" AND ")}`;
-  const countReplacements = {
-    cursor,
-    ...(search ? { search: replacements.search } : {}),
-  };
+  const countReplacements = { ...replacements };
+  delete countReplacements.limit;
 
-  const [[{ total }], rows] = await Promise.all([
-    sequelize
-      .query(`${CATEGORY_SELECT} ${whereClause} GROUP BY c.id`, {
-        replacements: countReplacements,
-        type: QueryTypes.SELECT,
-      })
-      .then((r) => [{ total: r.length }]),
+  const [countResult, rows] = await Promise.all([
+    sequelize.query(
+      `SELECT COUNT(DISTINCT c.id) AS total FROM Categories c ${whereClause}`,
+      { replacements: countReplacements, type: QueryTypes.SELECT },
+    ),
     sequelize.query(
       `${CATEGORY_SELECT} ${whereClause} GROUP BY c.id ORDER BY c.name ASC LIMIT :limit`,
       { replacements, type: QueryTypes.SELECT },
     ),
   ]);
 
+  const total = Number(countResult[0]?.total ?? 0);
   return { rows: rows.map(shape), total };
 };
 
@@ -160,7 +151,7 @@ const deleteCategory = async (id) => {
 };
 
 const getCategoryMap = async () => {
-  const categories = await getCategories();
+  const { rows: categories } = await getCategories();
   const categoryMap = new Map();
   categories.forEach((c) => {
     categoryMap.set(c.name.toLowerCase(), c.id);

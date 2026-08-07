@@ -4,24 +4,26 @@
  * the axios instance applies by default.
  */
 
-import api, { PUBLIC } from "./axios";
+import apiClient, { PUBLIC } from "./axios";
 import { PAGE_LIMIT } from "../config";
 
-export async function getProducts({ cursor = 0, limit = PAGE_LIMIT, pagination } = {}) {
-  const c = pagination?.cursor ?? cursor;
-  const l = pagination?.limit ?? limit;
-  const data = await api({
-    method: "QUERY",
-    url: "/api/products",
-    data: {
-      pagination: { cursor: c, limit: l },
+export async function getProducts({
+  pagination = { cursor: 0, limit: PAGE_LIMIT },
+} = {}) {
+  const data = await apiClient.query(
+    "/api/products",
+    {
+      pagination: {
+        cursor: pagination.cursor ?? 0,
+        limit: pagination.limit ?? PAGE_LIMIT,
+      },
     },
-    ...PUBLIC,
-  });
+    PUBLIC,
+  );
   return data;
 }
 
 export async function getProduct(id) {
-  const data = await api.get(`/api/products/${id}`, PUBLIC);
+  const data = await apiClient.get(`/api/products/${id}`, PUBLIC);
   return data.product;
 }

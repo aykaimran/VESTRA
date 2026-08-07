@@ -80,7 +80,10 @@ export default function OrderInvoice({ order, onClose }) {
           <button
             ref={closeRef}
             type="button"
-            onClick={onClose}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
             aria-label="Close invoice"
             className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-mist transition-colors hover:border-white/25 hover:bg-white/5 hover:text-cream"
           >

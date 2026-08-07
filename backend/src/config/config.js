@@ -28,8 +28,8 @@ const config = {
     dir: process.env.UPLOADS_DIR
       ? path.resolve(backendRoot, process.env.UPLOADS_DIR)
       : path.join(backendRoot, "uploads"),
-    route: "/clothes",
-    profileRoute: "/profile",
+    route: `${process.env.API_PREFIX || "/api"}/clothes`,
+    profileRoute: `${process.env.API_PREFIX || "/api"}/profile`,
 
     maxFileSize: Number(process.env.UPLOAD_MAX_MB) || 50,
     allowedTypes: {
@@ -61,8 +61,9 @@ const config = {
   },
 
   seed: {
-    imageBaseUrl: (process.env.IMAGE_BASE_URL || "/clothes").replace(/\/$/, ""),
+    imageBaseUrl: `${process.env.API_PREFIX || "/api"}/clothes`,
   },
+
   api: {
     title: "VESTRA API",
     version: "1.0.0",
@@ -72,13 +73,39 @@ const config = {
 
   pagination: {
     maxLimit: 20,
-    searchDebounceMs: 500,
   },
 
   roles: {
     default: process.env.DEFAULT_ROLE || "customer",
     admin: "admin",
     customer: "customer",
+  },
+
+  orders: {
+    statuses: [
+      "pending",
+      "confirmed",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+      "refunded",
+    ],
+    cancellableStatuses: ["pending", "confirmed", "processing"],
+    activeStatuses: ["pending", "confirmed", "processing", "shipped"],
+    closedStatuses: ["cancelled", "refunded"],
+  },
+
+  stockLevels: {
+    out: "out",
+    low: "low",
+    ok: "ok",
+    lowThreshold: 5,
+  },
+
+  discounts: {
+    types: ["coupon", "automatic"],
+    valueTypes: ["fixed", "percentage"],
   },
 
   auth: {
@@ -88,6 +115,7 @@ const config = {
       routePath: "/reset-password",
     },
   },
+
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
