@@ -15,9 +15,9 @@ export const getUsers = async (req, res) => {
     const { search = "", role } = req.body;
     const rows = await fetchUsers(
       cursor,
+      role === "all" ? undefined : role,
       limit,
       search,
-      role === "all" ? undefined : role,
     );
     res.json(buildPage(rows, limit));
   } catch (error) {

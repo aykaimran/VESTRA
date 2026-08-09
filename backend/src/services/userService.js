@@ -46,9 +46,12 @@ const getUserById = async (id) => {
   return row ? shape(row) : null;
 };
 
-const getUsers = async (cursor, limit = 20, search = "", role) => {
+const getUsers = async (cursor, role, limit = 20, search = "") => {
   const conditions = ["u.id > :cursor"];
-  const replacements = { cursor: Number(cursor || 0), limit: Number(limit) + 1 };
+  const replacements = {
+    cursor: cursor,
+    limit: limit + 1,
+  };
 
   if (search) {
     conditions.push("(u.name LIKE :search OR u.email LIKE :search)");
@@ -88,11 +91,6 @@ const updateUser = async (id, isBlocked, currentUserId) => {
 
   return await getUserById(id);
 };
-
-
-/**
- * Returns overview statistics for the Users page summary cards.
- */
 const getUserSummary = async () => {
   const [[row]] = await Promise.all([
     sequelize.query(
@@ -116,4 +114,3 @@ const getUserSummary = async () => {
 };
 
 export { getUserById, getUsers, updateUser, getUserSummary };
-
