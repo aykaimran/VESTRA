@@ -8,6 +8,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import multer from "multer";
 import config from "../config/config.js";
+import { UPLOAD_ALLOWED_TYPES } from "../constants/index.js";
 
 const getUniqueFilename = (dir, originalName) => {
   const ext = path.extname(originalName);
@@ -37,7 +38,7 @@ const upload = multer({
   limits: { fileSize: config.uploads.maxFileSize * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) =>
     cb(
-      config.uploads.allowedTypes[file.mimetype]
+      UPLOAD_ALLOWED_TYPES[file.mimetype]
         ? null
         : Object.assign(
             new Error("Only JPEG, PNG and SVG images are allowed"),
@@ -58,7 +59,7 @@ const uploadAny = multer({
   limits: { fileSize: config.uploads.maxFileSize * 1024 * 1024 },
   fileFilter: (req, file, cb) =>
     cb(
-      config.uploads.allowedTypes[file.mimetype]
+      UPLOAD_ALLOWED_TYPES[file.mimetype]
         ? null
         : Object.assign(
             new Error("Only JPEG, PNG and SVG images are allowed"),

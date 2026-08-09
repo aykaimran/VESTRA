@@ -5,10 +5,11 @@
  */
 
 import apiClient from "./axios";
+import ENDPOINTS from "./endpoints";
 
 export async function validateDiscount({ couponCode = null, items }) {
   try {
-    const data = await apiClient.post("/api/discounts/validate", {
+    const data = await apiClient.post(ENDPOINTS.discounts.validate.path, {
       couponCode: couponCode || null,
       items,
     });
@@ -21,7 +22,7 @@ export async function validateDiscount({ couponCode = null, items }) {
 
 export async function getAutomaticDiscount(cartTotal = 0) {
   try {
-    const response = await apiClient.get("/api/discounts/automatic", {
+    const response = await apiClient.get(ENDPOINTS.discounts.automatic.path, {
       params: { cartTotal },
       requireAuth: false,
     });

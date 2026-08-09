@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import {
   fetchDiscounts,
+  fetchDiscountSummary,
   createDiscount,
   updateDiscount,
   deleteDiscount,
@@ -267,7 +268,6 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
 }
 
 export default function AdminDiscounts() {
-  const [summary, setSummary] = useState({ redemptions: 0, impact: 0 });
   const [search, setSearch] = useQueryState("search");
   const debouncedSearch = useDebounce(search);
   const [typeFilter, setTypeFilter] = useQueryState("type", "all");
@@ -287,16 +287,11 @@ export default function AdminDiscounts() {
   );
 
   const fetchFn = useCallback(async (params) => {
-    const res = await fetchDiscounts(params);
-    if (res.summary) {
-      setSummary(res.summary);
-    }
-    return res;
+    return await fetchDiscounts(params);
   }, []);
 
   const {
     items: discounts,
-    total,
     hasMore,
     loading,
     error,
@@ -404,18 +399,28 @@ export default function AdminDiscounts() {
     try {
       const updated = await updateDiscount(discount.id, { isActive });
       reset();
-      toast.success(`${updated.name} is now inactive.`);
-      setToggling(null);
-      setToggleState({ busy: false, error: "" });
     } catch (err) {
       setToggleState({ busy: false, error: err.message });
     }
   };
 
+  const [discSummary, setDiscSummary] = useState(null);
+
+  useEffect(() => {
+    fetchDiscountSummary()
+      .then(setDiscSummary)
+      .catch((err) => console.error("Error loading discount summary:", err));
+  }, []);
+
+  const activeDiscCount = discSummary?.activeDiscounts ?? activeCount;
+  const totalDiscCount = discSummary?.totalDiscounts ?? discounts.length;
+  const usageCountVal = discSummary?.usageCount ?? 0;
+  const impactVal = discSummary?.revenueImpact ?? 0;
+
   return (
     <AdminLayout
       title="Discounts"
-      subtitle="Create coupon codes and automatic sales."
+      subtitle="Coupons and automatic checkout promotions."
       action={
         <button
           type="button"
@@ -451,22 +456,22 @@ export default function AdminDiscounts() {
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               label="Active discounts"
-              value={activeCount}
-              hint={`Of ${total} total`}
+              value={activeDiscCount}
+              hint={`Of ${totalDiscCount} total`}
               accent="#34d399"
               icon={STAT_ICON.active}
             />
             <StatCard
               label="Usage"
-              value={formatCount(summary.redemptions)}
+              value={formatCount(usageCountVal)}
               hint="Total times used"
               accent="#3987e5"
               icon={STAT_ICON.redemptions}
             />
             <StatCard
               label="Revenue impact"
-              value={formatPrice(summary.impact)}
-              title={formatPrice(summary.impact)}
+              value={formatPrice(impactVal)}
+              title={formatPrice(impactVal)}
               hint="Discount given all-time"
               accent="#c98500"
               icon={STAT_ICON.impact}

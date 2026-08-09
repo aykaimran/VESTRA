@@ -3,7 +3,8 @@
  * Anything only one component cares about stays in that component.
  */
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+export const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 export const BRAND_NAME = import.meta.env.VITE_BRAND_NAME || "VESTRA";
 const STORAGE_PREFIX = "vestra_";
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";

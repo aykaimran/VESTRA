@@ -6,17 +6,19 @@
 
 import apiClient, { PUBLIC } from "./axios";
 import { PAGE_LIMIT } from "../config";
+import ENDPOINTS, { buildUrl } from "./endpoints";
 
 export async function getProducts({
-  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  pagination = {},
 } = {}) {
+  const paginationObj = { limit: pagination.limit ?? PAGE_LIMIT };
+  if (pagination.cursor !== undefined && pagination.cursor !== null) {
+    paginationObj.cursor = pagination.cursor;
+  }
   const data = await apiClient.query(
-    "/api/products",
+    ENDPOINTS.products.list.path,
     {
-      pagination: {
-        cursor: pagination.cursor ?? 0,
-        limit: pagination.limit ?? PAGE_LIMIT,
-      },
+      pagination: paginationObj,
     },
     PUBLIC,
   );
@@ -24,6 +26,7 @@ export async function getProducts({
 }
 
 export async function getProduct(id) {
-  const data = await apiClient.get(`/api/products/${id}`, PUBLIC);
+  const url = buildUrl("products", "detail", { id });
+  const data = await apiClient.get(url, PUBLIC);
   return data.product;
 }

@@ -5,12 +5,12 @@
  */
 
 import Joi from "joi";
-import config from "../config/config.js";
+import { DISCOUNT_TYPES as DT, DISCOUNT_VALUE_TYPES as DVT } from "../constants/index.js";
 import { idParam } from "./shared/fields.js";
 import { paginationSchema } from "./shared/pagination.js";
 
-export const DISCOUNT_TYPES = config.discounts.types;
-export const VALUE_TYPES = config.discounts.valueTypes;
+export const DISCOUNT_TYPES = Object.values(DT);
+export const VALUE_TYPES = Object.values(DVT);
 
 export const discountIdSchema = Joi.object({
   id: idParam("Discount"),

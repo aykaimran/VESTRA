@@ -4,6 +4,7 @@
 import { User, Products, Orders, Reviews } from "../models/index.js";
 import { throwError } from "./errorService.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
+import { MAX_PAGINATION_LIMIT } from "../constants/index.js";
 
 const createReview = async (
   userId,
@@ -60,12 +61,20 @@ const shapeReview = (review) => {
   };
 };
 
-const getAllReviews = async (cursor = 0, limit = 20, search = "", rating) => {
+const getAllReviews = async (
+  cursor,
+  rating,
+  limit = MAX_PAGINATION_LIMIT,
+  search = "",
+) => {
   const { QueryTypes } = await import("sequelize");
   const { default: sequelize } = await import("../config/db.js");
 
   const conditions = ["r.id > :cursor", "r.isDeleted = 0"];
-  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
+  const replacements = {
+    cursor: cursor,
+    limit: limit + 1,
+  };
 
   if (search) {
     conditions.push(`
@@ -83,35 +92,22 @@ const getAllReviews = async (cursor = 0, limit = 20, search = "", rating) => {
   }
 
   const whereClause = conditions.join(" AND ");
-  const countReplacements = { ...replacements };
-  delete countReplacements.limit;
 
-  const [countResult, rows] = await Promise.all([
-    sequelize.query(
-      `SELECT COUNT(*) AS total FROM Reviews r
-       LEFT JOIN Products p ON p.id = r.productId
-       LEFT JOIN Users u ON u.id = r.userId
-       LEFT JOIN Orders o ON o.id = r.orderId 
-       WHERE ${whereClause}`,
-      { replacements: countReplacements, type: QueryTypes.SELECT },
-    ),
-    sequelize.query(
-      `SELECT r.id, r.productId, r.orderId, r.userId, r.rating, r.details,
-              r.createdAt, p.name AS productName, p.code AS productCode,
-              o.orderNo, u.name AS userName, u.email AS userEmail
-       FROM Reviews r
-       LEFT JOIN Products p ON p.id = r.productId
-       LEFT JOIN Orders o ON o.id = r.orderId
-       LEFT JOIN Users u ON u.id = r.userId
-       WHERE ${whereClause}
-       ORDER BY r.id ASC
-       LIMIT :limit`,
-      { replacements, type: QueryTypes.SELECT },
-    ),
-  ]);
+  const rows = await sequelize.query(
+    `SELECT r.id, r.productId, r.orderId, r.userId, r.rating, r.details,
+            r.createdAt, p.name AS productName, p.code AS productCode,
+            o.orderNo, u.name AS userName, u.email AS userEmail
+     FROM Reviews r
+     LEFT JOIN Products p ON p.id = r.productId
+     LEFT JOIN Orders o ON o.id = r.orderId
+     LEFT JOIN Users u ON u.id = r.userId
+     WHERE ${whereClause}
+     ORDER BY r.id ASC
+     LIMIT :limit`,
+    { replacements, type: QueryTypes.SELECT },
+  );
 
-  const total = Number(countResult[0]?.total ?? 0);
-  return { rows: rows.map(shapeReview), total };
+  return rows.map(shapeReview);
 };
 
 const deleteReview = async (id) => {
@@ -124,4 +120,27 @@ const deleteReview = async (id) => {
   return true;
 };
 
-export { createReview, getAllReviews, deleteReview };
+const getReviewSummary = async () => {
+  const { QueryTypes } = await import("sequelize");
+  const { default: sequelize } = await import("../config/db.js");
+
+  const [[row]] = await Promise.all([
+    sequelize.query(
+      `SELECT
+         COUNT(*) AS totalReviews,
+         ROUND(COALESCE(AVG(rating), 0), 1) AS averageRating,
+         COUNT(DISTINCT productId) AS productsReviewed
+       FROM Reviews
+       WHERE isDeleted = 0`,
+      { type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  return {
+    totalReviews: Number(row.totalReviews),
+    averageRating: Number(row.averageRating),
+    productsReviewed: Number(row.productsReviewed),
+  };
+};
+
+export { createReview, getAllReviews, deleteReview, getReviewSummary };

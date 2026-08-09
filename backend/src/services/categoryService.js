@@ -6,9 +6,9 @@
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
 import { throwError } from "./errorService.js";
-import config from "../config/config.js";
+import { MAX_PAGINATION_LIMIT } from "../constants/index.js";
 
-const MAX_LIMIT = config.pagination.maxLimit;
+const MAX_LIMIT = MAX_PAGINATION_LIMIT;
 
 const CATEGORY_SELECT = `
   SELECT
@@ -46,9 +46,9 @@ const getCategoryById = async (id) => {
   return row ? shape(row) : null;
 };
 
-const getCategories = async (cursor = 0, limit = MAX_LIMIT, search = "") => {
+const getCategories = async (cursor, limit = MAX_LIMIT, search = "") => {
   const conditions = ["c.id > :cursor"];
-  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
+  const replacements = { cursor: cursor, limit: limit + 1 };
 
   if (search) {
     conditions.push("(c.name LIKE :search OR c.description LIKE :search)");
@@ -56,22 +56,13 @@ const getCategories = async (cursor = 0, limit = MAX_LIMIT, search = "") => {
   }
 
   const whereClause = `WHERE ${conditions.join(" AND ")}`;
-  const countReplacements = { ...replacements };
-  delete countReplacements.limit;
 
-  const [countResult, rows] = await Promise.all([
-    sequelize.query(
-      `SELECT COUNT(DISTINCT c.id) AS total FROM Categories c ${whereClause}`,
-      { replacements: countReplacements, type: QueryTypes.SELECT },
-    ),
-    sequelize.query(
-      `${CATEGORY_SELECT} ${whereClause} GROUP BY c.id ORDER BY c.name ASC LIMIT :limit`,
-      { replacements, type: QueryTypes.SELECT },
-    ),
-  ]);
+  const rows = await sequelize.query(
+    `${CATEGORY_SELECT} ${whereClause} GROUP BY c.id ORDER BY c.name ASC LIMIT :limit`,
+    { replacements, type: QueryTypes.SELECT },
+  );
 
-  const total = Number(countResult[0]?.total ?? 0);
-  return { rows: rows.map(shape), total };
+  return rows.map(shape);
 };
 
 const createCategory = async (body) => {
@@ -151,12 +142,48 @@ const deleteCategory = async (id) => {
 };
 
 const getCategoryMap = async () => {
-  const { rows: categories } = await getCategories();
+  const categories = await getCategories();
   const categoryMap = new Map();
   categories.forEach((c) => {
     categoryMap.set(c.name.toLowerCase(), c.id);
   });
   return categoryMap;
+};
+
+const getCategorySummary = async () => {
+  const [[counts], highestRatedRow] = await Promise.all([
+    sequelize.query(
+      `SELECT
+         COUNT(*) AS totalCategories,
+         SUM(CASE WHEN isVisible = 1 THEN 1 ELSE 0 END) AS activeCategories,
+         SUM(CASE WHEN isVisible = 0 THEN 1 ELSE 0 END) AS hiddenCategories,
+         SUM(CASE WHEN (SELECT COUNT(*) FROM Products p WHERE p.categoryId = c.id) = 0 THEN 1 ELSE 0 END) AS emptyCategories
+       FROM Categories c`,
+      { type: QueryTypes.SELECT },
+    ),
+    sequelize.query(
+      `SELECT c.name, COALESCE(AVG(r.rating), 0) AS rating
+       FROM Categories c
+       LEFT JOIN Products p ON p.categoryId = c.id
+       LEFT JOIN Reviews r ON r.productId = p.id AND r.isDeleted = 0
+       GROUP BY c.id, c.name
+       ORDER BY rating DESC
+       LIMIT 1`,
+      { type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  const top = highestRatedRow[0];
+
+  return {
+    totalCategories: Number(counts.totalCategories),
+    activeCategories: Number(counts.activeCategories),
+    hiddenCategories: Number(counts.hiddenCategories),
+    highestRatedCategory: top
+      ? { name: top.name, rating: +Number(top.rating).toFixed(1) }
+      : null,
+    emptyCategories: Number(counts.emptyCategories),
+  };
 };
 
 export {
@@ -166,4 +193,5 @@ export {
   updateCategory,
   deleteCategory,
   getCategoryMap,
+  getCategorySummary,
 };

@@ -238,16 +238,16 @@ input[type="number"] {
     background: white !important;
     color: black !important;
   }
-  
+
   body * {
     visibility: hidden;
   }
-  
+
   #invoice-print,
   #invoice-print * {
     visibility: visible;
   }
-  
+
   #invoice-print {
     position: absolute;
     left: 0;
@@ -267,7 +267,7 @@ input[type="number"] {
     display: none !important;
     visibility: hidden !important;
   }
-  
+
   #invoice-print p,
   #invoice-print span,
   #invoice-print dt,
@@ -278,7 +278,6 @@ input[type="number"] {
     border-color: #e2e0da !important;
   }
 }
-
 
 /* Fix select option colors - remove blue */
 select option {
@@ -301,7 +300,6 @@ select option:checked {
 select option:hover {
   color: #f5f0e8 !important;
 }
-
 
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
@@ -343,4 +341,8 @@ input::-internal-autofill-selected,
 input:-internal-autofill-selected {
   background-color: rgba(10, 10, 11, 0.9) !important;
   color: #f5f0e8 !important;
+}
+
+html {
+  scrollbar-gutter: stable;
 }

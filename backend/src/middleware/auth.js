@@ -5,32 +5,41 @@
  */
 
 import { verifyToken } from "../config/jwt.js";
-import config from "../config/config.js";
+import { USER_ROLES } from "../constants/index.js";
 
 const ROUTE_ROLE_MAP = {
-  "/admin": [config.roles.admin],
-  "/orders": [config.roles.customer, config.roles.admin],
-  "/auth/me": [config.roles.customer, config.roles.admin],
-  "/reviews": [config.roles.customer, config.roles.admin],
+  "/admin": [USER_ROLES.ADMIN],
+  "/orders": [USER_ROLES.CUSTOMER, USER_ROLES.ADMIN],
+  "/auth/me": [USER_ROLES.CUSTOMER, USER_ROLES.ADMIN],
+  "/reviews": [USER_ROLES.CUSTOMER, USER_ROLES.ADMIN],
 };
 
 export const authParser = (req, res, next) => {
   try {
     const [scheme, token] = (req.headers.authorization || "").split(" ");
 
-    if (scheme === "Bearer" && token) {
-      const payload = verifyToken(token);
-      if (payload.role) {
-        req.user = {
-          id: Number(payload.sub),
-          email: payload.email,
-          role: payload.role,
-        };
+    if (
+      scheme === "Bearer" &&
+      token &&
+      token !== "null" &&
+      token !== "undefined"
+    ) {
+      try {
+        const payload = verifyToken(token);
+        if (payload?.role) {
+          req.user = {
+            id: Number(payload.sub),
+            email: payload.email,
+            role: payload.role,
+          };
+        }
+      } catch (error) {
+        return res.status(401).json({ message: "Invalid or expired token" });
       }
     }
     next();
   } catch (error) {
-    throw error;
+    next(error);
   }
 };
 
@@ -57,7 +66,6 @@ export const authorize = (req, res, next) => {
       }
     }
     next();
-
   } catch (error) {
     throw error;
   }

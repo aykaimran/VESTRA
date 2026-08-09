@@ -7,6 +7,7 @@ import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import { throwError } from "./errorService.js";
+import { VOIDED_STATUSES, TIME_FILTERS } from "../constants/index.js";
 
 const parseImages = (imagesJson) => {
   try {
@@ -293,15 +294,21 @@ const updateProduct = async (id, body) => {
         replacements.stock = v.stock;
       }
       if (v.images !== undefined) {
-        // Normalise each entry to a bare filename ("uuid.jpg") so the stored
-        // array is clean regardless of what the client sends.  The order of
-        // the array determines which image is the cover photo (index 0).
         const cleanImages = (v.images || []).map((img) => {
           let raw = img?.imageUrl || img?.url || "";
           if (/^https?:\/\//i.test(raw)) {
-            try { raw = new URL(raw).pathname; } catch { /* keep raw */ }
+            try {
+              raw = new URL(raw).pathname;
+            } catch {
+              /* keep raw */
+            }
           }
-          return { imageUrl: raw.replace(/^\/?clothes\//i, "").replace(/^\//, "").trim() };
+          return {
+            imageUrl: raw
+              .replace(/^\/?clothes\//i, "")
+              .replace(/^\//, "")
+              .trim(),
+          };
         });
         updates.push("images = :images");
         replacements.images = JSON.stringify(cleanImages);
@@ -452,7 +459,7 @@ const deleteProduct = async (id) => {
   return Number(id);
 };
 
-const VOIDED = ["cancelled", "refunded"];
+const VOIDED = VOIDED_STATUSES;
 const RANGES = {
   today: { unit: "hour" },
   "7d": { unit: "day", days: 7 },
@@ -470,6 +477,7 @@ const TOTALS_SQL = `
   WHERE o.createdAt >= :start AND o.status NOT IN (:voided)
 `;
 
+//number of units or items sold in a given time period
 const UNITS_SQL = `
   SELECT COALESCE(SUM(oi.quantity), 0) AS units
   FROM OrderItems oi
@@ -488,7 +496,7 @@ const TREND_SQL = `
 `;
 
 const CUSTOMERS_SQL = `
-  SELECT COUNT(*) AS customers FROM Users WHERE role = 'customer'
+  SELECT COUNT(*) AS customers FROM Users WHERE role = 'customer' AND createdAt >= :start
 `;
 
 const RECENT_SQL = `
@@ -497,7 +505,6 @@ const RECENT_SQL = `
          u.name AS customerName, u.email AS customerEmail
   FROM Orders o
   LEFT JOIN Users u ON u.id = o.userId
-  WHERE o.createdAt >= :start
   ORDER BY o.createdAt DESC, o.id DESC
   LIMIT 5
 `;
@@ -603,11 +610,11 @@ const getStats = async (range) => {
       replacements: { start, voided: VOIDED, format: BUCKET_FORMAT[unit] },
       type: QueryTypes.SELECT,
     }),
-    sequelize.query(CUSTOMERS_SQL, { type: QueryTypes.SELECT }),
-    sequelize.query(RECENT_SQL, {
+    sequelize.query(CUSTOMERS_SQL, {
       replacements: { start },
       type: QueryTypes.SELECT,
     }),
+    sequelize.query(RECENT_SQL, { type: QueryTypes.SELECT }),
     sequelize.query(BEST_SELLERS_SQL, {
       replacements: { start, voided: VOIDED },
       type: QueryTypes.SELECT,
@@ -650,6 +657,97 @@ const getStats = async (range) => {
       price: Number(product.price),
       unitsSold: Number(product.unitsSold),
       revenue: Number(product.revenue),
+    })),
+  };
+};
+
+//dashboard kpis services:
+const TIME_RANGE = {
+  today: { unit: "hour" },
+  "7d": { unit: "day", days: 7 },
+  "30d": { unit: "day", days: 30 },
+};
+
+const WEEK_DAYS = 7;
+
+const getDashboardKpis = async (timeFilter) => {
+  const { unit } = TIME_RANGE[timeFilter];
+  const now = new Date();
+  const start = startOf(timeFilter, now);
+
+  const [totals, [{ customers }], trendRows] = await Promise.all([
+    windowTotals(start),
+    sequelize.query(CUSTOMERS_SQL, {
+      replacements: { start },
+      type: QueryTypes.SELECT,
+    }),
+    sequelize.query(TREND_SQL, {
+      replacements: { start, voided: VOIDED, format: BUCKET_FORMAT[unit] },
+      type: QueryTypes.SELECT,
+    }),
+  ]);
+
+  return {
+    summary: {
+      totalRevenue: totals.revenue,
+      totalOrders: totals.orders,
+      averageOrderValue: totals.orders
+        ? +(totals.revenue / totals.orders).toFixed(1)
+        : 0,
+      customers: Number(customers),
+    },
+    revenueChart: {
+      bucket: unit,
+      data: fillBuckets(trendRows, start, now, unit),
+    },
+  };
+};
+
+const getDashboardWeeklyStats = async () => {
+  const now = new Date();
+  const weekStart = startOf("7d", now);
+
+  const [week, [mostSoldCategory]] = await Promise.all([
+    windowTotals(weekStart),
+    sequelize.query(MOST_SOLD_CATEGORY_SQL, {
+      replacements: { start: weekStart, voided: VOIDED },
+      type: QueryTypes.SELECT,
+    }),
+  ]);
+
+  return {
+    ordersPerDay: week.orders ? +(week.orders / WEEK_DAYS).toFixed(1) : 0,
+    itemsSold: week.units,
+    mostSoldCategory: mostSoldCategory?.categoryName ?? "—",
+  };
+};
+
+const getDashboardRecentStats = async () => {
+  const now = new Date();
+  const thirtyDayStart = startOf("30d", now);
+
+  const [recent, bestSellers] = await Promise.all([
+    sequelize.query(RECENT_SQL, { type: QueryTypes.SELECT }),
+    sequelize.query(BEST_SELLERS_SQL, {
+      replacements: { start: thirtyDayStart, voided: VOIDED },
+      type: QueryTypes.SELECT,
+    }),
+  ]);
+
+  return {
+    recentOrders: recent.map((o) => ({
+      id: o.id,
+      orderNo: o.orderNo,
+      customerName: o.customerName || "—",
+      status: o.status,
+      total: Number(o.total),
+    })),
+    bestSellingProducts: bestSellers.map((p, i) => ({
+      rank: i + 1,
+      id: p.id,
+      name: p.name,
+      price: Number(p.price),
+      unitsSold: Number(p.unitsSold),
     })),
   };
 };
@@ -764,7 +862,9 @@ const updateProductVariant = async (id, body) => {
 
   return {
     ...updated,
-    images: parseImages(updated.images).map((img) => ({ url: toAbsoluteImageUrl(img?.imageUrl) })),
+    images: parseImages(updated.images).map((img) => ({
+      url: toAbsoluteImageUrl(img?.imageUrl),
+    })),
   };
 };
 
@@ -793,4 +893,7 @@ export {
   updateOrderStatus,
   updateProductVariant,
   deleteProductVariant,
+  getDashboardKpis,
+  getDashboardWeeklyStats,
+  getDashboardRecentStats,
 };

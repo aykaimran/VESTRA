@@ -7,7 +7,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import AdminLayout from "../../layouts/AdminLayout";
-import { fetchStats } from "../../api/admin";
+import {
+  fetchDashboardKpis,
+  fetchDashboardWeeklyStats,
+  fetchDashboardRecent,
+} from "../../api/admin";
 import { useQueryState } from "../../hooks/useQueryState";
 import {
   formatCompactPrice,
@@ -270,17 +274,39 @@ function DashboardSkeleton() {
 
 export default function AdminDashboard() {
   const [range, setRange] = useQueryState("range", "today");
-  const [stats, setStats] = useState(null);
+  const [kpisData, setKpisData] = useState(null);
+  const [weeklyStats, setWeeklyStats] = useState(null);
+  const [recentData, setRecentData] = useState(null);
   const [status, setStatus] = useState({ loading: true, error: "" });
 
+  // Initial load for non-filterable sections: weeklyStats & recentData
+  useEffect(() => {
+    let ignore = false;
+    Promise.all([fetchDashboardWeeklyStats(), fetchDashboardRecent()])
+      .then(([weekly, recent]) => {
+        if (ignore) return;
+        setWeeklyStats(weekly);
+        setRecentData(recent);
+      })
+      .catch((err) => {
+        if (ignore) return;
+        console.error("Dashboard static stats load error:", err);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Time-filtered KPIs & Revenue Chart
   useEffect(() => {
     let ignore = false;
     setStatus((current) => ({ ...current, error: "" }));
 
-    fetchStats(range)
+    fetchDashboardKpis(range)
       .then((data) => {
         if (ignore) return;
-        setStats(data);
+        setKpisData(data);
         setStatus({ loading: false, error: "" });
       })
       .catch((err) => {
@@ -293,9 +319,8 @@ export default function AdminDashboard() {
     };
   }, [range]);
 
-  const week = stats?.lastSevenDays;
-
-  const ordersPerDay = ((week?.orders ?? 0) / WEEK_DAYS).toFixed(1);
+  const summary = kpisData?.summary;
+  const revenueChart = kpisData?.revenueChart;
 
   return (
     <AdminLayout
@@ -305,11 +330,11 @@ export default function AdminDashboard() {
         <RangeFilter
           value={range}
           onChange={setRange}
-          busy={status.loading && !stats}
+          busy={status.loading && !kpisData}
         />
       }
     >
-      {status.loading && !stats && <DashboardSkeleton />}
+      {status.loading && !kpisData && <DashboardSkeleton />}
 
       {status.error && (
         <p
@@ -320,7 +345,7 @@ export default function AdminDashboard() {
         </p>
       )}
 
-      {stats && !status.error && (
+      {kpisData && !status.error && (
         <div
           className={`transition-opacity duration-200 ${
             status.loading ? "opacity-50" : "opacity-100"
@@ -329,30 +354,30 @@ export default function AdminDashboard() {
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Kpi
               label="Total revenue"
-              value={formatCompactPrice(stats.kpis.revenue)}
-              title={formatPrice(stats.kpis.revenue)}
+              value={formatCompactPrice(summary?.totalRevenue ?? 0)}
+              title={formatPrice(summary?.totalRevenue ?? 0)}
               hint={RANGE_HINT[range]}
               accent={ACCENT.revenue}
               icon={ICON.revenue}
             />
             <Kpi
               label="Total orders"
-              value={formatCount(stats.kpis.orders)}
+              value={formatCount(summary?.totalOrders ?? 0)}
               hint={RANGE_HINT[range]}
               accent={ACCENT.orders}
               icon={ICON.orders}
             />
             <Kpi
               label="Avg order value"
-              value={formatCompactPrice(stats.kpis.avgOrderValue)}
-              title={formatPrice(stats.kpis.avgOrderValue)}
+              value={formatCompactPrice(summary?.averageOrderValue ?? 0)}
+              title={formatPrice(summary?.averageOrderValue ?? 0)}
               hint={RANGE_HINT[range]}
               accent={ACCENT.average}
               icon={ICON.average}
             />
             <Kpi
               label="Customers"
-              value={formatCount(stats.kpis.customers)}
+              value={formatCount(summary?.customers ?? 0)}
               hint="All time"
               accent={ACCENT.customers}
               icon={ICON.customers}
@@ -366,12 +391,14 @@ export default function AdminDashboard() {
                 <span className={CARD_NOTE}>{RANGE_HINT[range]}</span>
               </div>
               <div className="min-h-[16rem] flex-1 px-2 pb-3 pt-4">
-                <RevenueChart data={stats.trend} bucket={stats.bucket} />
+                <RevenueChart
+                  data={revenueChart?.data ?? []}
+                  bucket={revenueChart?.bucket ?? "hour"}
+                />
               </div>
             </section>
 
             <section className="bg-stone/40 rounded-xl border border-white/10 p-6 hover:border-white/20 transition-all duration-300 h-full">
-              {" "}
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-sm font-medium uppercase tracking-wider text-mist/60">
                   Last 7 Days
@@ -387,7 +414,7 @@ export default function AdminDashboard() {
                       Orders per day
                     </p>
                     <p className="text-xl font-light text-cream mt-0.5 tabular-nums">
-                      {ordersPerDay}
+                      {weeklyStats?.ordersPerDay ?? 0}
                     </p>
                   </div>
                   <div className="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
@@ -414,7 +441,7 @@ export default function AdminDashboard() {
                       Items Sold
                     </p>
                     <p className="text-xl font-light text-cream mt-0.5">
-                      {formatCount(week.itemsSold)}
+                      {formatCount(weeklyStats?.itemsSold ?? 0)}
                     </p>
                   </div>
                   <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
@@ -439,7 +466,7 @@ export default function AdminDashboard() {
                       Most sold category
                     </p>
                     <p className="text-xl font-light text-cream mt-0.5 lowercase">
-                      {stats.kpis.mostSoldCategory?.toLowerCase()}
+                      {weeklyStats?.mostSoldCategory?.toLowerCase() ?? "—"}
                     </p>
                   </div>
                   <div className="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
@@ -463,8 +490,8 @@ export default function AdminDashboard() {
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2 items-stretch">
-            <RecentOrders orders={stats.recentOrders} />
-            <BestSellers products={stats.bestSellers} />
+            <RecentOrders orders={recentData?.recentOrders ?? []} />
+            <BestSellers products={recentData?.bestSellingProducts ?? []} />
           </div>
         </div>
       )}

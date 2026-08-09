@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { fetchOrders } from "../../api/admin";
+import { fetchOrders, fetchOrderSummary } from "../../api/admin";
 import { fetchReviews } from "../../api/reviews";
 import { formatPrice, formatDate, formatPlainPrice } from "../../utils/format";
 import { toast } from "react-toastify";
@@ -302,7 +302,6 @@ export default function AdminOrders() {
 
   const {
     items: orders,
-    total,
     hasMore,
     loading,
     error,
@@ -409,13 +408,22 @@ export default function AdminOrders() {
       return next;
     });
 
+  const [ordSummary, setOrdSummary] = useState(null);
+
+  useEffect(() => {
+    fetchOrderSummary()
+      .then(setOrdSummary)
+      .catch((err) => console.error("Error loading order summary:", err));
+  }, []);
+
   const totals = useMemo(
     () => ({
-      orders: total,
-      inProgress: orders.filter((o) => IN_PROGRESS.has(o.status)).length,
-      revenue: orders.reduce((sum, o) => sum + o.total, 0),
+      orders: ordSummary?.totalOrders ?? orders.length,
+      inProgress: ordSummary?.inProgress,
+      revenue:
+        ordSummary?.grossRevenue ?? orders.reduce((sum, o) => sum + o.total, 0),
     }),
-    [orders, total],
+    [orders, ordSummary],
   );
 
   const invoiceOrder = useMemo(
@@ -426,7 +434,7 @@ export default function AdminOrders() {
   return (
     <AdminLayout
       title="Orders"
-      subtitle="Track, fulfill and review customer orders."
+      subtitle="Fulfill, track, and update every purchase."
     >
       {loading && orders.length === 0 && (
         <div className="mt-6 space-y-2">

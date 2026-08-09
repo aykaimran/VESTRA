@@ -14,11 +14,10 @@ import discountRoutes from "./discounts.js";
 import adminRoutes from "./admin.js";
 import reviewRoutes from "./reviews.js";
 import swaggerSpec from "../config/swagger.js";
-import config from "../config/config.js";
+import { API_PREFIX } from "../constants/index.js";
 import { authParser, authorize } from "../middleware/auth.js";
 
 const router = Router();
-const API_PREFIX = config.api.prefix;
 
 router.use(authParser);
 router.use(authorize);

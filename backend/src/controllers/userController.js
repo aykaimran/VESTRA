@@ -12,14 +12,14 @@ import { buildPage } from "../utils/paginate.js";
 export const getUsers = async (req, res) => {
   try {
     const { cursor, limit } = req.body.pagination;
-    const { search = "", isBlocked, role } = req.body;
-    const { rows, total } = await fetchUsers(
+    const { search = "", role } = req.body;
+    const rows = await fetchUsers(
       cursor,
       limit,
       search,
       role === "all" ? undefined : role,
     );
-    res.json(buildPage(rows, limit, total));
+    res.json(buildPage(rows, limit));
   } catch (error) {
     return handleError(res, error, "Fetch users");
   }

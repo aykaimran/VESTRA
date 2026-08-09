@@ -4,13 +4,14 @@
  */
 
 import config from "../config/config.js";
+import { API_PREFIX } from "../constants/index.js";
 
 export function toAbsoluteImageUrl(path) {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
 
   let cleanPath = path.trim();
-  const apiPrefix = config.api.prefix;
+  const apiPrefix = API_PREFIX;
   const staticPrefix = `${apiPrefix}/clothes`;
 
   if (!cleanPath.startsWith(apiPrefix)) {

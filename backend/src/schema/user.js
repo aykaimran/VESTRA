@@ -4,7 +4,7 @@
  */
 
 import Joi from "joi";
-import config from "../config/config.js";
+import { USER_ROLES } from "../constants/index.js";
 import { idParam } from "./shared/fields.js";
 import { paginationSchema } from "./shared/pagination.js";
 
@@ -15,7 +15,7 @@ export const userIdSchema = Joi.object({
 export const getUsersQuerySchema = Joi.object({
   pagination: paginationSchema,
   search: Joi.string().trim().allow("").default(""),
-  role: Joi.string().valid("all", config.roles.customer, config.roles.admin, "").default("all"),
+  role: Joi.string().valid("all", USER_ROLES.CUSTOMER, USER_ROLES.ADMIN, "").default("all"),
   isBlocked: Joi.boolean().optional(),
 });
 

@@ -1,18 +1,18 @@
 /**
- * The single source of truth for backend configuration: every setting is
- * defined once here and imported, rather than re-read from process.env at each
- * use. Loads dotenv itself, so importing it is enough to get a populated config.
+ * Environment-based runtime configuration.
+ * Business/enum constants live in src/constants/index.js.
+ * Importing this file is enough to load .env (via dotenv/config).
  */
 
 import "dotenv/config";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { API_PREFIX } from "../constants/index.js";
+
 const backendRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../..",
 );
-
-const jwtSecret = process.env.JWT_SECRET;
 
 const config = {
   server: {
@@ -28,16 +28,9 @@ const config = {
     dir: process.env.UPLOADS_DIR
       ? path.resolve(backendRoot, process.env.UPLOADS_DIR)
       : path.join(backendRoot, "uploads"),
-    route: `${process.env.API_PREFIX || "/api"}/clothes`,
-    profileRoute: `${process.env.API_PREFIX || "/api"}/profile`,
-
+    route: `${API_PREFIX}/clothes`,
+    profileRoute: `${API_PREFIX}/profile`,
     maxFileSize: Number(process.env.UPLOAD_MAX_MB) || 50,
-    allowedTypes: {
-      "image/jpeg": ".jpeg",
-      "image/png": ".png",
-      "image/svg+xml": ".svg",
-      "image/webp": ".webp",
-    },
   },
 
   db: {
@@ -50,62 +43,25 @@ const config = {
     pool: {
       max: 10,
       min: 0,
-      acquire: 30000, // ms to wait for a free connection before erroring
-      idle: 10000, // ms a connection may sit unused before being released
+      acquire: 30000,
+      idle: 10000,
     },
   },
 
   jwt: {
+    secret: process.env.JWT_SECRET,
     expiresIn: "7d",
-    secret: jwtSecret,
   },
 
   seed: {
-    imageBaseUrl: `${process.env.API_PREFIX || "/api"}/clothes`,
+    imageBaseUrl: `${API_PREFIX}/clothes`,
   },
 
   api: {
     title: "VESTRA API",
     version: "1.0.0",
     description: "Authentication and catalogue API for VESTRA clothing brand",
-    prefix: "/api",
-  },
-
-  pagination: {
-    maxLimit: 20,
-  },
-
-  roles: {
-    default: process.env.DEFAULT_ROLE || "customer",
-    admin: "admin",
-    customer: "customer",
-  },
-
-  orders: {
-    statuses: [
-      "pending",
-      "confirmed",
-      "processing",
-      "shipped",
-      "delivered",
-      "cancelled",
-      "refunded",
-    ],
-    cancellableStatuses: ["pending", "confirmed", "processing"],
-    activeStatuses: ["pending", "confirmed", "processing", "shipped"],
-    closedStatuses: ["cancelled", "refunded"],
-  },
-
-  stockLevels: {
-    out: "out",
-    low: "low",
-    ok: "ok",
-    lowThreshold: 5,
-  },
-
-  discounts: {
-    types: ["coupon", "automatic"],
-    valueTypes: ["fixed", "percentage"],
+    prefix: API_PREFIX,
   },
 
   auth: {
@@ -125,8 +81,6 @@ const config = {
     userInfoUri: "https://www.googleapis.com/oauth2/v2/userinfo",
     certUri: "https://www.googleapis.com/oauth2/v1/certs",
     javascriptOrigins: ["http://localhost:5173"],
-
-    scopes: ["openid", "email", "profile"],
   },
 
   gemini: {

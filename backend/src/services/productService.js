@@ -13,10 +13,16 @@ import {
   User,
 } from "../models/index.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
-import config from "../config/config.js";
 import { throwError } from "./errorService.js";
+import {
+  USER_ROLES,
+  STOCK_LEVELS,
+  LOW_STOCK_THRESHOLD,
+  MAX_PAGINATION_LIMIT,
+  VOIDED_STATUSES,
+} from "../constants/index.js";
 
-const DEFAULT_ROLE = config.roles.default;
+const DEFAULT_ROLE = USER_ROLES.CUSTOMER;
 const CATEGORY_INCLUDE = {
   model: Categories,
   as: "Category",
@@ -103,14 +109,14 @@ const parseImages = (imagesJson) => {
 const getProducts = async (
   role = DEFAULT_ROLE,
   cursor = 0,
-  limit = config.pagination.maxLimit,
+  limit = MAX_PAGINATION_LIMIT,
   search = "",
   category = "",
   stockLevel = "all",
 ) => {
-  if (role === config.roles.admin) {
+  if (role === USER_ROLES.ADMIN) {
     const conditions = ["p.id > :cursor"];
-    const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
+    const replacements = { cursor: cursor, limit: limit + 1 };
 
     if (search) {
       conditions.push(`
@@ -127,32 +133,18 @@ const getProducts = async (
     }
 
     let havingCondition = "";
-    if (stockLevel === config.stockLevels.out) {
+    if (stockLevel === STOCK_LEVELS.OUT) {
       havingCondition = "COALESCE(SUM(v.stockQuantity), 0) = 0";
-    } else if (stockLevel === config.stockLevels.low) {
-      havingCondition = `COALESCE(SUM(v.stockQuantity), 0) > 0 AND COALESCE(SUM(v.stockQuantity), 0) <= ${config.stockLevels.lowThreshold}`;
-    } else if (stockLevel === config.stockLevels.ok) {
-      havingCondition = `COALESCE(SUM(v.stockQuantity), 0) > ${config.stockLevels.lowThreshold}`;
+    } else if (stockLevel === STOCK_LEVELS.LOW) {
+      havingCondition = `COALESCE(SUM(v.stockQuantity), 0) > 0 AND COALESCE(SUM(v.stockQuantity), 0) <= ${LOW_STOCK_THRESHOLD}`;
+    } else if (stockLevel === STOCK_LEVELS.OK) {
+      havingCondition = `COALESCE(SUM(v.stockQuantity), 0) > ${LOW_STOCK_THRESHOLD}`;
     }
 
     const whereClause = conditions.join(" AND ");
     const havingClause = havingCondition ? `HAVING ${havingCondition}` : "";
-    const countReplacements = { ...replacements };
-    delete countReplacements.limit;
 
-    const [countResult, idRows] = await Promise.all([
-      sequelize.query(
-        `SELECT COUNT(*) AS total FROM (
-           SELECT p.id
-           FROM Products p
-           LEFT JOIN Categories c ON c.id = p.categoryId
-           LEFT JOIN ProductVariants v ON v.productId = p.id
-           WHERE ${whereClause}
-           GROUP BY p.id
-           ${havingClause}
-         ) sub`,
-        { replacements: countReplacements, type: QueryTypes.SELECT },
-      ),
+    const [idRows, categories] = await Promise.all([
       sequelize.query(
         `SELECT p.id
          FROM Products p
@@ -165,12 +157,13 @@ const getProducts = async (
          LIMIT :limit`,
         { replacements, type: QueryTypes.SELECT },
       ),
+      sequelize.query(`SELECT id, name FROM Categories ORDER BY name ASC`, {
+        type: QueryTypes.SELECT,
+      }),
     ]);
 
-    const total = Number(countResult[0]?.total ?? 0);
-
     if (!idRows.length) {
-      return { rows: [], total: Number(total ?? 0) };
+      return { rows: [], categories };
     }
 
     const productIds = idRows.map((r) => r.id);
@@ -179,12 +172,16 @@ const getProducts = async (
       `SELECT p.id AS productId, p.code AS code, p.name AS name, p.price AS price,
               p.description AS description, p.details AS details,
               p.categoryId AS categoryId, c.name AS category,
+              COUNT(DISTINCT r.id) AS reviewCount,
+              COALESCE(AVG(r.rating), 0) AS rating,
               v.id AS variantId, v.size AS size, v.colour AS colour,
               v.stockQuantity AS stock, v.images AS imagesJson
        FROM Products p
        LEFT JOIN Categories c ON c.id = p.categoryId
        LEFT JOIN ProductVariants v ON v.productId = p.id
+       LEFT JOIN Reviews r ON r.productId = p.id AND r.isDeleted = 0
        WHERE p.id IN (:productIds)
+       GROUP BY p.id, v.id
        ORDER BY p.id ASC, v.id ASC`,
       { replacements: { productIds }, type: QueryTypes.SELECT },
     );
@@ -212,6 +209,8 @@ const getProducts = async (
           price: Number(row.price),
           description: row.description,
           details,
+          rating: Number(Number(row.rating || 0).toFixed(1)),
+          reviewCount: Number(row.reviewCount || 0),
           stock: 0,
           variants: [],
         });
@@ -235,32 +234,25 @@ const getProducts = async (
       }
     }
 
-    return { rows: [...products.values()], total: Number(total ?? 0) };
+    return { rows: [...products.values()], categories };
   } else {
     const conditions = ["p.id > :cursor", "c.isVisible = 1"];
-    const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
+    const replacements = {
+      cursor: cursor,
+      limit: limit + 1,
+    };
 
-    const [countResult, idRows] = await Promise.all([
-      sequelize.query(
-        `SELECT COUNT(*) AS total FROM Products p
-         INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
-         WHERE p.id > :cursor`,
-        { replacements: { cursor: Number(cursor) }, type: QueryTypes.SELECT },
-      ),
-      sequelize.query(
-        `SELECT p.id FROM Products p
-         INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
-         WHERE ${conditions.join(" AND ")}
-         ORDER BY p.id ASC
-         LIMIT :limit`,
-        { replacements, type: QueryTypes.SELECT },
-      ),
-    ]);
-
-    const total = Number(countResult[0]?.total ?? 0);
+    const idRows = await sequelize.query(
+      `SELECT p.id FROM Products p
+       INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY p.id ASC
+       LIMIT :limit`,
+      { replacements, type: QueryTypes.SELECT },
+    );
 
     if (!idRows.length) {
-      return { rows: [], total };
+      return { rows: [] };
     }
 
     const productIds = idRows.map((r) => r.id);
@@ -309,7 +301,7 @@ const getProducts = async (
       }
     }
 
-    return { rows: [...productMap.values()], total: Number(total) };
+    return { rows: [...productMap.values()] };
   }
 };
 
@@ -499,4 +491,41 @@ export const createVariants = async (variantsData) => {
   return insertedCount;
 };
 
-export { getProducts, getProductById };
+const getProductSummary = async () => {
+  const [[overview], [inventory]] = await Promise.all([
+    sequelize.query(
+      `SELECT
+         COUNT(DISTINCT p.id) AS totalProducts,
+         COUNT(DISTINCT p.categoryId) AS totalCategories,
+         (
+           SELECT COUNT(*)
+           FROM (
+             SELECT productId, SUM(stockQuantity) AS totalStock
+             FROM ProductVariants
+             GROUP BY productId
+             HAVING totalStock > 0 AND totalStock <= :lowThreshold
+           ) lowProds
+         ) AS runningLow
+       FROM Products p`,
+      {
+        replacements: { lowThreshold: LOW_STOCK_THRESHOLD },
+        type: QueryTypes.SELECT,
+      },
+    ),
+    sequelize.query(
+      `SELECT COALESCE(SUM(p.price * v.stockQuantity), 0) AS inventoryValue
+       FROM ProductVariants v
+       JOIN Products p ON p.id = v.productId`,
+      { type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  return {
+    totalProducts: Number(overview.totalProducts),
+    totalCategories: Number(overview.totalCategories),
+    runningLow: Number(overview.runningLow),
+    inventoryValue: Number(inventory.inventoryValue),
+  };
+};
+
+export { getProducts, getProductById, getProductSummary };

@@ -20,12 +20,11 @@ export const getDiscounts = async (req, res) => {
     const { search = "", type } = req.body;
     const result = await fetchDiscounts(
       cursor,
+      type === "all" ? undefined : type,
       limit,
       search,
-      type === "all" ? undefined : type,
     );
-    const page = buildPage(result.rows, limit, result.total);
-    if (result.summary) page.summary = result.summary;
+    const page = buildPage(result.rows, limit);
     res.json(page);
   } catch (error) {
     return handleError(res, error, "Fetch discounts");

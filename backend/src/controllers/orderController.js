@@ -12,9 +12,9 @@ import {
 } from "../services/orderService.js";
 import { handleError } from "../services/errorService.js";
 import { buildPage } from "../utils/paginate.js";
-import config from "../config/config.js";
+import { MAX_PAGINATION_LIMIT } from "../constants/index.js";
 
-const MAX_LIMIT = config.pagination.maxLimit;
+const MAX_LIMIT = MAX_PAGINATION_LIMIT;
 
 export const getLastOrder = async (req, res) => {
   try {
@@ -43,15 +43,15 @@ export const getOrders = async (req, res) => {
     const { cursor, limit } = req.body.pagination;
     const { status, search = "" } = req.body;
 
-    const result = await fetchOrders(
+    const rows = await fetchOrders(
       role,
       userId,
+      status === "all" ? undefined : status,
       cursor,
       limit,
-      status === "all" ? undefined : status,
       search,
     );
-    return res.json(buildPage(result.rows, limit, result.total));
+    return res.json(buildPage(rows, limit));
   } catch (error) {
     return handleError(res, error, "Fetch orders");
   }

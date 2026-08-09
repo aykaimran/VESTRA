@@ -5,7 +5,7 @@
  */
 
 import Joi from "joi";
-import config from "../config/config.js";
+import { ORDER_STATUSES, TIME_FILTERS } from "../constants/index.js";
 
 import { idParam } from "./shared/fields.js";
 
@@ -117,7 +117,7 @@ export const imageSchema = Joi.object({
   variantId: idParam("Variant"),
 });
 
-export const ORDER_STATUSES = config.orders.statuses;
+export { ORDER_STATUSES } from "../constants/index.js";
 
 export const STATS_RANGES = ["today", "7d", "30d"];
 
@@ -129,6 +129,17 @@ export const statsRangeSchema = Joi.object({
       "any.only": `Range must be one of: ${STATS_RANGES.join(", ")}`,
     }),
 });
+
+export const timeFilterSchema = Joi.object({
+  timeFilter: Joi.string()
+    .valid(...TIME_FILTERS)
+    .required()
+    .messages({
+      "any.only": `timeFilter must be one of: ${TIME_FILTERS.join(", ")}`,
+      "any.required": "timeFilter is required",
+    }),
+});
+
 
 export const orderStatusSchema = Joi.object({
   status: Joi.string()

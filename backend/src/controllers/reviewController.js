@@ -13,8 +13,8 @@ const getReviews = async (req, res) => {
   try {
     const { cursor, limit } = req.body.pagination;
     const { search = "", rating } = req.body;
-    const { rows, total } = await fetchReviews(cursor, limit, search, rating);
-    res.json(buildPage(rows, limit, total));
+    const rows = await fetchReviews(cursor, rating, limit, search);
+    res.json(buildPage(rows, limit));
   } catch (error) {
     return handleError(res, error, "Fetch reviews");
   }

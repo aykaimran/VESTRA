@@ -21,7 +21,8 @@ const USER_SELECT = `
     u.isBlocked AS isBlocked,
     u.lastOrderDate AS lastOrderDate,
     COUNT(o.id) AS orderCount,
-    COALESCE(SUM(o.totalAmount), 0) AS totalSpend
+    COALESCE(SUM(o.totalAmount), 0) AS totalSpend,
+    (SELECT COUNT(*) FROM Reviews r WHERE r.userId = u.id) AS reviewCount
   FROM Users u
   LEFT JOIN Orders o ON o.userId = u.id
 `;
@@ -34,6 +35,7 @@ const shape = (row) => ({
   isBlocked: Boolean(row.isBlocked),
   orderCount: Number(row.orderCount),
   totalSpend: Number(row.totalSpend),
+  reviewCount: Number(row.reviewCount || 0),
 });
 
 const getUserById = async (id) => {
@@ -44,9 +46,9 @@ const getUserById = async (id) => {
   return row ? shape(row) : null;
 };
 
-const getUsers = async (cursor = 0, limit = 20, search = "", role) => {
+const getUsers = async (cursor, limit = 20, search = "", role) => {
   const conditions = ["u.id > :cursor"];
-  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
+  const replacements = { cursor: Number(cursor || 0), limit: Number(limit) + 1 };
 
   if (search) {
     conditions.push("(u.name LIKE :search OR u.email LIKE :search)");
@@ -59,24 +61,13 @@ const getUsers = async (cursor = 0, limit = 20, search = "", role) => {
   }
 
   const whereClause = `WHERE ${conditions.join(" AND ")}`;
-  const countReplacements = { ...replacements };
-  delete countReplacements.limit;
 
-  const [[{ total }], rows] = await Promise.all([
-    sequelize.query(
-      `SELECT COUNT(DISTINCT u.id) AS total FROM Users u ${whereClause}`,
-      {
-        replacements: countReplacements,
-        type: QueryTypes.SELECT,
-      },
-    ),
-    sequelize.query(
-      `${USER_SELECT} ${whereClause} GROUP BY u.id ORDER BY u.id ASC LIMIT :limit`,
-      { replacements, type: QueryTypes.SELECT },
-    ),
-  ]);
+  const rows = await sequelize.query(
+    `${USER_SELECT} ${whereClause} GROUP BY u.id ORDER BY u.id ASC LIMIT :limit`,
+    { replacements, type: QueryTypes.SELECT },
+  );
 
-  return { rows: rows.map(shape), total: Number(total ?? 0) };
+  return rows.map(shape);
 };
 
 const updateUser = async (id, isBlocked, currentUserId) => {
@@ -98,4 +89,31 @@ const updateUser = async (id, isBlocked, currentUserId) => {
   return await getUserById(id);
 };
 
-export { getUserById, getUsers, updateUser };
+
+/**
+ * Returns overview statistics for the Users page summary cards.
+ */
+const getUserSummary = async () => {
+  const [[row]] = await Promise.all([
+    sequelize.query(
+      `SELECT
+         COUNT(*) AS accounts,
+         SUM(CASE WHEN isBlocked = 0 THEN 1 ELSE 0 END) AS activeAccounts,
+         SUM(CASE WHEN isBlocked = 1 THEN 1 ELSE 0 END) AS blockedAccounts,
+         SUM(CASE WHEN (SELECT COUNT(*) FROM Orders o WHERE o.userId = u.id) = 0 THEN 1 ELSE 0 END) AS neverOrdered
+       FROM Users u
+       WHERE u.role = 'customer'`,
+      { type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  return {
+    accounts: Number(row.accounts),
+    activeAccounts: Number(row.activeAccounts),
+    blockedAccounts: Number(row.blockedAccounts),
+    neverOrdered: Number(row.neverOrdered),
+  };
+};
+
+export { getUserById, getUsers, updateUser, getUserSummary };
+

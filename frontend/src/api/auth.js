@@ -5,36 +5,61 @@
  */
 
 import apiClient, { PUBLIC } from "./axios";
+import ENDPOINTS from "./endpoints";
 
-export { getToken, setToken } from "./token"; //export used to prevent circular dependency between auth.js and token.js
+export { getToken, setToken } from "./token";
 
-export function signup({ name, email, password }) {
-  return apiClient.post("/api/auth/signup", { name, email, password }, PUBLIC);
+export async function signup({ name, email, password }) {
+  const response = await apiClient.post(
+    ENDPOINTS.auth.signup.path,
+    { name, email, password },
+    PUBLIC,
+  );
+  return response;
 }
 
-export function login({ email, password }) {
-  return apiClient.post("/api/auth/login", { email, password }, PUBLIC);
+export async function login({ email, password }) {
+  const response = await apiClient.post(
+    ENDPOINTS.auth.login.path,
+    { email, password },
+    PUBLIC,
+  );
+  return response;
 }
 
-export function me() {
-  return apiClient.get("/api/auth/me");
+export async function me() {
+  const response = await apiClient.get(ENDPOINTS.auth.me.path);
+  return response;
 }
 
-export function updateProfile(data) {
-  return apiClient.put("/api/auth/me", data);
+export async function updateProfile(data) {
+  const response = await apiClient.put(ENDPOINTS.auth.updateProfile.path, data);
+  return response;
 }
 
-export const googleAuth = (payload) =>
-  apiClient.post("/api/auth/google", payload, PUBLIC).then((data) => data);
-
-export function forgotPassword({ email }) {
-  return apiClient.post("/api/auth/forgot-password", { email }, PUBLIC);
+export async function googleAuth(payload) {
+  const response = await apiClient.post(
+    ENDPOINTS.auth.google.path,
+    payload,
+    PUBLIC,
+  );
+  return response;
 }
 
-export function resetPassword({ email, secret, newPassword }) {
-  return apiClient.post(
-    "/api/auth/reset-password",
+export async function forgotPassword({ email }) {
+  const response = await apiClient.post(
+    ENDPOINTS.auth.forgotPassword.path,
+    { email },
+    PUBLIC,
+  );
+  return response;
+}
+
+export async function resetPassword({ email, secret, newPassword }) {
+  const response = await apiClient.post(
+    ENDPOINTS.auth.resetPassword.path,
     { email, secret, newPassword },
     PUBLIC,
   );
+  return response;
 }

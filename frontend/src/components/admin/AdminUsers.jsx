@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { fetchUsers, setUserBlocked } from "../../api/admin";
+import { fetchUsers, setUserBlocked, fetchUserSummary } from "../../api/admin";
 import { useQueryState } from "../../hooks/useQueryState";
 import { useSearchParams } from "react-router-dom";
 import { formatCount, formatPlainPrice } from "../../utils/format";
@@ -15,7 +15,6 @@ import UserDetails from "./UserDetails";
 import Toggle from "./shared/Toggle";
 import { useAuth } from "../../context/AuthContext";
 import FilterDropdown from "./shared/FilterDropdown";
-import { fetchReviews } from "../../api/reviews";
 import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -117,6 +116,37 @@ function StatusPill({ isBlocked }) {
     >
       {isBlocked ? "Blocked" : "Active"}
     </Pill>
+  );
+}
+
+// Sortable Header Component - only sorts descending (big to small)
+function SortableHeader({ label, isActive, onSort }) {
+  return (
+    <button
+      onClick={onSort}
+      className={`flex items-center justify-center gap-1.5 transition-colors focus:outline-none focus:ring-1 focus:ring-cream/30 rounded px-1 -mx-1 ${
+        isActive ? "text-cream" : "text-mist/60 hover:text-cream"
+      }`}
+      aria-label={`Sort by ${label} ${isActive ? "descending" : ""}`}
+    >
+      <span>{label}</span>
+      {/* Chevron always visible, rotates when active */}
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`transition-transform duration-200 ${
+          isActive ? "rotate-180 text-cream" : "text-mist/40"
+        }`}
+      >
+        <path d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
   );
 }
 
@@ -278,7 +308,6 @@ function UserRow({ user, highlighted, onOpen, onToggle, currentUserId }) {
 }
 
 export default function AdminUsers() {
-  const [reviews, setReviews] = useState([]);
   const [search, setSearch] = useQueryState("search");
   const debouncedSearch = useDebounce(search);
   const [roleFilter, setRoleFilter] = useQueryState("role", "all");
@@ -290,6 +319,9 @@ export default function AdminUsers() {
   const { user: currentUser } = useAuth();
   const currentUserId = currentUser?.id;
   const HIGHLIGHT_MS = 3000;
+
+  // Sort state - tracks which column is sorted
+  const [sortField, setSortField] = useState(null);
 
   const filters = useMemo(
     () => ({
@@ -303,7 +335,6 @@ export default function AdminUsers() {
 
   const {
     items: users,
-    total,
     hasMore,
     loading,
     error,
@@ -338,30 +369,6 @@ export default function AdminUsers() {
   }, [hasMore, loading, loadMore]);
 
   useEffect(() => {
-    let ignore = false;
-    fetchReviews()
-      .then((data) => {
-        if (ignore) return;
-        setReviews(data.data ?? []);
-      })
-      .catch((err) => console.error("Failed to load reviews:", err));
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  const reviewsByUser = useMemo(() => {
-    const map = new Map();
-    reviews.forEach((r) => {
-      if (r.userId) {
-        const id = Number(r.userId);
-        map.set(id, (map.get(id) || 0) + 1);
-      }
-    });
-    return map;
-  }, [reviews]);
-
-  useEffect(() => {
     const wanted = Number(searchParams.get("user"));
     if (!wanted || focused.current === wanted) return;
     if (!users.some((u) => u.id === wanted)) return;
@@ -384,14 +391,29 @@ export default function AdminUsers() {
     return () => clearTimeout(timer);
   }, [highlighted]);
 
+  const [userSummary, setUserSummary] = useState(null);
+
+  useEffect(() => {
+    fetchUserSummary()
+      .then(setUserSummary)
+      .catch((err) => console.error("Error loading user summary:", err));
+  }, []);
+
   const totals = useMemo(
     () => ({
-      blocked: users.filter((u) => u.isBlocked).length,
-      neverOrdered: users.filter(
-        (u) => u.role === "customer" && u.orderCount === 0,
-      ).length,
+      blocked:
+        userSummary?.blockedAccounts ?? users.filter((u) => u.isBlocked).length,
+      neverOrdered:
+        userSummary?.neverOrdered ??
+        users.filter((u) => u.role === "customer" && u.orderCount === 0).length,
+      accounts: userSummary?.accounts ?? users.length,
+      active:
+        userSummary?.activeAccounts ??
+        users.length -
+          (userSummary?.blockedAccounts ??
+            users.filter((u) => u.isBlocked).length),
     }),
-    [users],
+    [users, userSummary],
   );
 
   const viewingUser = viewing ? users.find((u) => u.id === viewing) : null;
@@ -409,6 +431,44 @@ export default function AdminUsers() {
       toast.error(err.message);
     }
   };
+
+  // Handle sorting - toggles between default and descending
+  const handleSort = (field) => {
+    if (sortField === field) {
+      // If already sorting by this field, turn it off
+      setSortField(null);
+    } else {
+      // Sort by this field in descending order
+      setSortField(field);
+    }
+  };
+
+  // Sort users - descending only when sortField is set
+  const sortedUsers = useMemo(() => {
+    if (!sortField) return users;
+
+    return [...users].sort((a, b) => {
+      let valueA = a[sortField];
+      let valueB = b[sortField];
+
+      // Handle numeric values
+      if (sortField === "orderCount" || sortField === "totalSpend") {
+        valueA = Number(valueA);
+        valueB = Number(valueB);
+      }
+
+      // Handle string values
+      if (typeof valueA === "string") {
+        valueA = valueA.toLowerCase();
+        valueB = valueB.toLowerCase();
+      }
+
+      // Descending only (big to small)
+      if (valueA < valueB) return 1;
+      if (valueA > valueB) return -1;
+      return 0;
+    });
+  }, [users, sortField]);
 
   return (
     <AdminLayout
@@ -440,8 +500,8 @@ export default function AdminUsers() {
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               label="Accounts"
-              value={formatCount(total)}
-              hint={`${total - totals.blocked} active · ${totals.blocked} blocked`}
+              value={formatCount(totals.accounts)}
+              hint={`${totals.active} active · ${totals.blocked} blocked`}
               accent="#3987e5"
               icon={STAT_ICON.users}
             />
@@ -514,20 +574,32 @@ export default function AdminUsers() {
             <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_140px] items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-[0.6rem] uppercase tracking-[0.15em] text-mist/60 lg:grid xl:gap-4">
               <span>User</span>
               <span className="text-center">Role</span>
-              <span className="text-center">Orders</span>
-              <span className="text-center">Spend (rs)</span>
+              <span className="flex justify-center">
+                <SortableHeader
+                  label="Orders"
+                  isActive={sortField === "orderCount"}
+                  onSort={() => handleSort("orderCount")}
+                />
+              </span>
+              <span className="flex justify-center">
+                <SortableHeader
+                  label="Spend (rs)"
+                  isActive={sortField === "totalSpend"}
+                  onSort={() => handleSort("totalSpend")}
+                />
+              </span>
               <span className="text-center">Last Order</span>
               <span className="text-center">Status</span>
               <span className="text-center">Block</span>
             </div>
 
-            {users.length === 0 && !loading ? (
+            {sortedUsers.length === 0 && !loading ? (
               <p className="px-4 py-14 text-center text-sm font-light text-mist/70">
                 No users match the current filters.
               </p>
             ) : (
               <ul>
-                {users.map((user) => (
+                {sortedUsers.map((user) => (
                   <UserRow
                     key={user.id}
                     user={user}
@@ -553,9 +625,7 @@ export default function AdminUsers() {
         <UserDetails
           key={viewingUser.id}
           user={viewingUser}
-          hasReviews={
-            viewingUser ? reviewsByUser.get(viewingUser.id) > 0 : false
-          }
+          hasReviews={viewingUser ? viewingUser.reviewCount > 0 : false}
           onToggleBlock={(next) => handleToggle(viewingUser, next)}
           onDismiss={() => setViewing(null)}
         />

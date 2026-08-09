@@ -6,6 +6,7 @@
 import { QueryTypes } from "sequelize";
 import sequelize from "../config/db.js";
 import { throwError } from "./errorService.js";
+import { MAX_PAGINATION_LIMIT } from "../constants/index.js";
 
 const DISCOUNT_COLUMNS = `
   id AS id, name, description, type, code,
@@ -71,13 +72,16 @@ const isDiscountEligible = (discount, cartTotal, date = new Date()) => {
 };
 
 const getDiscounts = async (
-  cursor = 0,
-  limit = 20,
-  search = "",
+  cursor,
   type,
+  limit = MAX_PAGINATION_LIMIT,
+  search = "",
 ) => {
   const conditions = ["id > :cursor"];
-  const replacements = { cursor: Number(cursor), limit: Number(limit) + 1 };
+  const replacements = {
+    cursor: cursor,
+    limit: limit + 1,
+  };
 
   if (search) {
     conditions.push("(name LIKE :search OR code LIKE :search)");
@@ -89,46 +93,16 @@ const getDiscounts = async (
   }
 
   const whereClause = conditions.join(" AND ");
-  const countReplacements = { ...replacements };
-  delete countReplacements.limit;
 
-  const promises = [
-    sequelize.query(
-      `SELECT COUNT(*) AS total FROM Discounts WHERE ${whereClause}`,
-      {
-        replacements: countReplacements,
-        type: QueryTypes.SELECT,
-      },
-    ),
-    sequelize.query(
-      `SELECT ${DISCOUNT_COLUMNS} FROM Discounts WHERE ${whereClause} ORDER BY id ASC LIMIT :limit`,
-      {
-        replacements,
-        type: QueryTypes.SELECT,
-      },
-    ),
-  ];
+  const rows = await sequelize.query(
+    `SELECT ${DISCOUNT_COLUMNS} FROM Discounts WHERE ${whereClause} ORDER BY id ASC LIMIT :limit`,
+    {
+      replacements,
+      type: QueryTypes.SELECT,
+    },
+  );
 
-  if (cursor === 0) {
-    promises.push(sequelize.query(IMPACT_SQL, { type: QueryTypes.SELECT }));
-  }
-
-  const results = await Promise.all(promises);
-  const [countResult, rows, impactResult] = results;
-  const total = Number(countResult[0]?.total ?? 0);
-  const discounts = rows.map(shape);
-
-  const response = { rows: discounts, total };
-
-  if (cursor === 0 && impactResult) {
-    const totals = impactResult[0] || {};
-    response.summary = {
-      redemptions: discounts.reduce((sum, d) => sum + d.usageCount, 0),
-      impact: Number(totals.impact || 0),
-    };
-  }
-
-  return response;
+  return { rows: rows.map(shape) };
 };
 
 const readDiscount = async (id) => {
@@ -366,6 +340,32 @@ const getAutomaticDiscount = async (cartTotal) => {
   };
 };
 
+const getDiscountSummary = async () => {
+  const [[counts], [impact]] = await Promise.all([
+    sequelize.query(
+      `SELECT
+         COUNT(*) AS totalDiscounts,
+         SUM(CASE WHEN isActive = 1 THEN 1 ELSE 0 END) AS activeDiscounts,
+         COALESCE(SUM(usageCount), 0) AS usageCount
+       FROM Discounts`,
+      { type: QueryTypes.SELECT },
+    ),
+    sequelize.query(
+      `SELECT COALESCE(SUM(discountAmount), 0) AS revenueImpact
+       FROM Orders
+       WHERE status != 'cancelled'`,
+      { type: QueryTypes.SELECT },
+    ),
+  ]);
+
+  return {
+    activeDiscounts: Number(counts.activeDiscounts),
+    totalDiscounts: Number(counts.totalDiscounts),
+    usageCount: Number(counts.usageCount),
+    revenueImpact: Number(impact.revenueImpact),
+  };
+};
+
 export {
   calculateSaving,
   isDiscountEligible,
@@ -376,4 +376,5 @@ export {
   deleteDiscount,
   validateDiscount,
   getAutomaticDiscount,
+  getDiscountSummary,
 };

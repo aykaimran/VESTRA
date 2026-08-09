@@ -11,6 +11,7 @@ import StatCard from "./shared/StatCard";
 import { useQueryState } from "../../hooks/useQueryState";
 import ConfirmDialog from "./shared/ConfirmDialog";
 import { fetchReviews, deleteReview } from "../../api/reviews";
+import { fetchReviewSummary } from "../../api/admin";
 import { toast } from "react-toastify";
 import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
@@ -512,10 +513,22 @@ export default function AdminReviews() {
     };
   }, [previewImage]);
 
+  const [revSummary, setRevSummary] = useState(null);
+
+  useEffect(() => {
+    fetchReviewSummary()
+      .then(setRevSummary)
+      .catch((err) => console.error("Error loading review summary:", err));
+  }, []);
+
+  const totalReviewsCount = revSummary?.totalReviews ?? totals.count;
+  const avgRatingVal = revSummary?.averageRating ?? totals.avg;
+  const productsRevCount = revSummary?.productsReviewed ?? totals.products;
+
   return (
     <AdminLayout
       title="Reviews"
-      subtitle="All customer reviews across your catalogue."
+      subtitle="Moderation, customer voice, and product feedback."
     >
       {loading && reviews.length === 0 && (
         <div className="mt-6 space-y-2">
@@ -542,21 +555,25 @@ export default function AdminReviews() {
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Total Reviews"
-              value={totals.count}
+              value={totalReviewsCount}
               hint="Across catalogue"
               accent="#3987e5"
               icon={STAT_ICON.reviews}
             />
             <StatCard
               label="Average Rating"
-              value={totals.avg === "—" ? "—" : `${totals.avg} ★`}
+              value={
+                avgRatingVal === "—" || avgRatingVal === 0
+                  ? "—"
+                  : `${avgRatingVal} `
+              }
               hint="Out of 5 stars"
               accent="#facc15"
               icon={STAT_ICON.rating}
             />
             <StatCard
               label="Products Reviewed"
-              value={totals.products}
+              value={productsRevCount}
               hint="With at least 1 review"
               accent="#34d399"
               icon={STAT_ICON.products}

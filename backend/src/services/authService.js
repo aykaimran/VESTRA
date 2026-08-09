@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import axios from "axios";
 import { User } from "../models/index.js";
 import config from "../config/config.js";
+import { USER_ROLES } from "../constants/index.js";
 import { throwError } from "./errorService.js";
 import { signToken } from "../config/jwt.js";
 import { sendMail, sendPasswordResetEmail } from "./emailService.js";
@@ -44,7 +45,7 @@ const signup = async ({
     city: city || null,
     state: state || null,
     postalCode: postalCode || null,
-    role: config.roles.customer,
+    role: USER_ROLES.CUSTOMER,
   });
 
   const json = user.toJSON();
@@ -197,7 +198,7 @@ const GetOrCreateGoogleUser = async (googleUserData) => {
     email,
     googleId,
     password: null,
-    role: config.roles.default || "customer",
+    role: USER_ROLES.CUSTOMER,
     isBlocked: false,
     details: {
       profileImage: imageFilename,

@@ -111,7 +111,7 @@ function DropZone({
   formatSize,
 }) {
   return (
-    <div
+    <label
       onDragOver={(e) => {
         e.preventDefault();
         onDrag(true);
@@ -120,10 +120,11 @@ function DropZone({
       onDrop={(e) => {
         e.preventDefault();
         onDrag(false);
+
         const dropped = e.dataTransfer.files?.[0];
         if (dropped) onFile(dropped);
       }}
-      className={`relative flex h-full min-h-[60px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-2.5 text-center transition-all ${
+      className={`relative flex h-full min-h-[60px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-2.5 transition-all ${
         file
           ? "border-emerald-400/30 bg-emerald-400/5"
           : isDragging
@@ -148,6 +149,7 @@ function DropZone({
               />
             </svg>
           </div>
+
           <div className="min-w-0 flex-1">
             <p
               className="truncate text-sm font-light text-cream"
@@ -155,14 +157,16 @@ function DropZone({
             >
               {file.name}
             </p>
+
             <p className="text-xs font-light text-mist/50">
               {formatSize(file)} · click or drop to replace
             </p>
           </div>
-          {/* Clear button with higher z-index */}
+
           <button
             type="button"
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               onClear();
             }}
@@ -191,6 +195,7 @@ function DropZone({
           >
             {accentIcon}
           </div>
+
           <div className="text-left">
             <p className="text-sm font-light text-mist/70">{title}</p>
             <p className="mt-0.5 text-xs font-light text-mist/40">{hint}</p>
@@ -198,7 +203,6 @@ function DropZone({
         </div>
       )}
 
-      {/* File input - stays at the bottom of the stack */}
       <input
         type="file"
         accept={accept}
@@ -206,12 +210,11 @@ function DropZone({
           const selected = e.target.files?.[0];
           if (selected) onFile(selected);
         }}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        className="sr-only"
       />
-    </div>
+    </label>
   );
 }
-
 export default function AdminImportProducts() {
   const navigate = useNavigate();
   const [csvFile, setCsvFile] = useState(null);

@@ -15,8 +15,8 @@ export const getCategories = async (req, res) => {
   try {
     const { cursor, limit } = req.body.pagination;
     const search = req.body.search || "";
-    const { rows, total } = await fetchCategories(cursor, limit, search);
-    res.json(buildPage(rows, limit, total));
+    const rows = await fetchCategories(cursor, limit, search);
+    res.json(buildPage(rows, limit));
   } catch (error) {
     return handleError(res, error, "Fetch categories");
   }

@@ -17,6 +17,17 @@ import {
   deleteProductVariant,
   generateDescription,
   bulkImportProducts,
+  //dashboard
+  getDashboardKpis,
+  getDashboardWeeklyStats,
+  getDashboardRecentStats,
+  //summary cards
+  getProductSummary,
+  getCategorySummary,
+  getReviewSummary,
+  getOrderSummary,
+  getDiscountSummary,
+  getUserSummary,
 } from "../controllers/adminController.js";
 
 import {
@@ -32,6 +43,9 @@ import {
   deleteCategory,
 } from "../controllers/categoryController.js";
 import { getUsers, updateUser } from "../controllers/userController.js";
+import { getReviews } from "../controllers/reviewController.js";
+import { getOrders } from "../controllers/orderController.js";
+import { getProducts } from "../controllers/productController.js";
 import { validate } from "../middleware/validate.js";
 import {
   productIdSchema,
@@ -44,7 +58,9 @@ import {
   orderStatusSchema,
   statsRangeSchema,
   updateVariantSchema,
+  timeFilterSchema,
 } from "../schema/admin.js";
+
 import {
   discountIdSchema,
   createDiscountSchema,
@@ -62,6 +78,10 @@ import {
   updateUserSchema,
   getUsersQuerySchema,
 } from "../schema/user.js";
+import { getReviewsQuerySchema } from "../schema/reviews.js";
+import { getOrdersQuerySchema } from "../schema/order.js";
+import { getProductsQuerySchema } from "../schema/product.js";
+
 import {
   receiveImage,
   discardOnFailure,
@@ -72,6 +92,23 @@ import { parseProductCreation } from "../middleware/parseProductCreation.js";
 
 const router = Router();
 
+router.get(
+  "/dashboard/kpis",
+  validate(timeFilterSchema, "query"),
+  getDashboardKpis,
+);
+router.get("/dashboard/weeklystats", getDashboardWeeklyStats);
+// router.get("/dashboard/recent", getDashboardRecentStats);
+router.get("/dashboard/recentstats", getDashboardRecentStats);
+
+router.get("/products/summary", getProductSummary);
+router.get("/categories/summary", getCategorySummary);
+router.get("/reviews/summary", getReviewSummary);
+router.get("/orders/summary", getOrderSummary);
+router.get("/discounts/summary", getDiscountSummary);
+router.get("/users/summary", getUserSummary);
+
+router.get("/stats", validate(statsRangeSchema, "query"), getStats);
 router.patch(
   "/variants/:id",
   validate(variantIdSchema, "params"),
@@ -132,8 +169,6 @@ router.delete(
   deleteProduct,
 );
 
-router.get("/stats", validate(statsRangeSchema, "query"), getStats);
-
 router.patch(
   "/orders/:id/status",
   validate(orderIdSchema, "params"),
@@ -182,5 +217,9 @@ router.patch(
   validate(updateUserSchema),
   updateUser,
 );
+
+router.query("/reviews", validate(getReviewsQuerySchema), getReviews);
+router.query("/orders", validate(getOrdersQuerySchema), getOrders);
+router.query("/products", validate(getProductsQuerySchema), getProducts);
 
 export default router;

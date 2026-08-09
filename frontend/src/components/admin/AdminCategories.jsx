@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import {
   fetchCategories,
+  fetchCategorySummary,
   createCategory,
   updateCategory,
   deleteCategory,
@@ -146,7 +147,6 @@ export default function AdminCategories() {
 
   const {
     items: categories,
-    total,
     hasMore,
     loading,
     error,
@@ -262,6 +262,23 @@ export default function AdminCategories() {
     }
   };
 
+  const [catSummary, setCatSummary] = useState(null);
+
+  useEffect(() => {
+    fetchCategorySummary()
+      .then(setCatSummary)
+      .catch((err) => console.error("Error loading category summary:", err));
+  }, []);
+
+  const totalCatCount = catSummary?.totalCategories ?? categories.length;
+  const activeCount = catSummary?.activeCategories ?? totals.visible;
+  const hiddenCount = catSummary?.hiddenCategories ?? totals.hidden;
+  const emptyCount = catSummary?.emptyCategories ?? totals.empty;
+  const topCatName =
+    catSummary?.highestRatedCategory?.name ?? highestRatedCategory?.name;
+  const topCatRating =
+    catSummary?.highestRatedCategory?.rating ?? highestRatedCategory?.avgRating;
+
   return (
     <AdminLayout
       title="Categories"
@@ -301,17 +318,17 @@ export default function AdminCategories() {
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               label="Categories"
-              value={formatCount(total)}
-              hint={`${totals.visible} active · ${totals.hidden} hidden`}
+              value={formatCount(totalCatCount)}
+              hint={`${activeCount} active · ${hiddenCount} hidden`}
               accent="#3987e5"
               icon={STAT_ICON.categories}
             />
             <StatCard
               label="Highest rated category"
-              value={highestRatedCategory ? highestRatedCategory.name : "N/A"}
+              value={topCatName ? topCatName : "N/A"}
               hint={
-                highestRatedCategory
-                  ? `Rating: ${highestRatedCategory.avgRating.toFixed(1)} ★`
+                topCatRating
+                  ? `Rating: ${Number(topCatRating).toFixed(1)}`
                   : "No ratings yet"
               }
               accent="#facc15"
@@ -319,11 +336,11 @@ export default function AdminCategories() {
             />
             <StatCard
               label="Empty categories"
-              value={formatCount(totals.empty)}
+              value={formatCount(emptyCount)}
               hint="No products assigned"
               accent="#c98500"
               icon={STAT_ICON.empty}
-              highlight={totals.empty > 0}
+              highlight={emptyCount > 0}
             />
           </div>
 

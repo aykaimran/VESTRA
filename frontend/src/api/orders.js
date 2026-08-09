@@ -6,6 +6,7 @@
 
 import apiClient from "./axios";
 import { PAGE_LIMIT } from "../config";
+import ENDPOINTS, { buildUrl } from "./endpoints";
 
 export async function placeOrder({
   name,
@@ -17,7 +18,7 @@ export async function placeOrder({
   items,
   couponCode,
 }) {
-  const data = await apiClient.post("/api/orders", {
+  const data = await apiClient.post(ENDPOINTS.orders.create.path, {
     name,
     phone,
     address,
@@ -30,20 +31,17 @@ export async function placeOrder({
   return data.order;
 }
 
-// export async function fetchOrders() {
-//   const data = await apiClient.query("/api/orders", {});
-//   return data.orders ?? data.data ?? [];
-// }
 export async function fetchOrders({
-  pagination = { cursor: 0, limit: PAGE_LIMIT },
+  pagination = {},
   status,
   search = "",
 } = {}) {
-  const data = await apiClient.query("/api/orders", {
-    pagination: {
-      cursor: pagination.cursor ?? 0,
-      limit: pagination.limit ?? PAGE_LIMIT,
-    },
+  const paginationObj = { limit: pagination.limit ?? PAGE_LIMIT };
+  if (pagination.cursor !== undefined && pagination.cursor !== null) {
+    paginationObj.cursor = pagination.cursor;
+  }
+  const data = await apiClient.query(ENDPOINTS.orders.list.path, {
+    pagination: paginationObj,
     search,
     ...(status ? { status } : {}),
   });
@@ -51,18 +49,20 @@ export async function fetchOrders({
 }
 
 export async function fetchOrder(id) {
-  const data = await apiClient.get(`/api/orders/${id}`);
+  const url = buildUrl("orders", "detail", { id });
+  const data = await apiClient.get(url);
   return data.order;
 }
 
 export async function cancelOrder(id) {
-  const data = await apiClient.patch(`/api/orders/${id}/cancel`);
+  const url = buildUrl("orders", "cancel", { id });
+  const data = await apiClient.patch(url);
   return data.order;
 }
 
 export async function fetchLastOrder() {
   try {
-    const data = await apiClient.get("/api/orders/last");
+    const data = await apiClient.get(ENDPOINTS.orders.last.path);
     return data.order ?? null;
   } catch {
     return null;

@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchStockOverview,
+  fetchProductSummary,
   fetchCategories,
   createProduct,
   updateProduct,
@@ -24,7 +25,6 @@ import CopyButton from "./shared/CopyButton";
 import { useQueryState } from "../../hooks/useQueryState";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import FilterDropdown from "./shared/FilterDropdown";
-import { fetchReviews } from "../../api/reviews";
 import AdminImportProducts from "./AdminImportProducts";
 import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
@@ -275,11 +275,16 @@ export default function AdminProducts() {
     [debouncedSearch, level, categoryFilter],
   );
 
-  const fetchFn = useCallback((params) => fetchStockOverview(params), []);
+  const fetchFn = useCallback(async (params) => {
+    const res = await fetchStockOverview(params);
+    if (res.categories) {
+      setCategories(res.categories);
+    }
+    return res;
+  }, []);
 
   const {
     items: products,
-    total,
     hasMore,
     loading,
     error,
@@ -315,38 +320,6 @@ export default function AdminProducts() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [hasMore, loading, loadMore]);
-
-  useEffect(() => {
-    let ignore = false;
-    fetchReviews()
-      .then((data) => {
-        if (ignore) return;
-        setReviews(data.data ?? []);
-      })
-      .catch((err) => console.error("Failed to load reviews:", err));
-    fetchCategories()
-      .then((data) => {
-        if (ignore) return;
-        setCategories(
-          (data.data ?? []).map((c) => ({ id: c.id, name: c.name })),
-        );
-      })
-      .catch(() => {});
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  const reviewsByProduct = useMemo(() => {
-    const map = new Map();
-    reviews.forEach((r) => {
-      if (r.productId) {
-        const id = Number(r.productId);
-        map.set(id, (map.get(id) || 0) + 1);
-      }
-    });
-    return map;
-  }, [reviews]);
 
   const handleCreate = async (payload, variantFiles = []) => {
     const formData = new FormData();
@@ -517,15 +490,22 @@ export default function AdminProducts() {
     }
   };
 
+  const [summaryData, setSummaryData] = useState(null);
+
+  useEffect(() => {
+    fetchProductSummary()
+      .then(setSummaryData)
+      .catch((err) => console.error("Error loading product summary:", err));
+  }, []);
+
   const totals = useMemo(
     () => ({
-      products: total,
-      low: products.filter((p) => stockLevel(p.stock) === "low").length,
-      out: products.filter((p) => stockLevel(p.stock) === "out").length,
-      categories: new Set(products.map((p) => p.category).filter(Boolean)).size,
-      value: products.reduce((sum, p) => sum + p.price * p.stock, 0),
+      products: summaryData?.totalProducts ?? products.length,
+      low: summaryData?.runningLow ?? summaryData?.lowStockProducts ?? products.filter((p) => p.stock <= 5).length,
+      categories: summaryData?.totalCategories ?? new Set(products.map((p) => p.category).filter(Boolean)).size,
+      value: summaryData?.inventoryValue ?? summaryData?.totalStockValue ?? products.reduce((sum, p) => sum + p.price * p.stock, 0),
     }),
-    [products, total],
+    [products, summaryData],
   );
 
   const editingProduct =
@@ -743,7 +723,7 @@ export default function AdminProducts() {
                   <ProductRow
                     key={product.id}
                     product={product}
-                    reviewCount={reviewsByProduct.get(product.id) ?? 0}
+                    reviewCount={product.reviewCount ?? 0}
                     highlighted={highlighted === product.id}
                     onPreviewImage={setPreviewImage}
                     onEdit={() => {

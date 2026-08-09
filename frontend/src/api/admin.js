@@ -7,181 +7,263 @@ import apiClient from "./axios";
 import { PAGE_LIMIT } from "../config";
 import ENDPOINTS, { buildUrl } from "./endpoints";
 
-export const fetchStockOverview = ({
-  pagination = { cursor: 0, limit: PAGE_LIMIT },
+const buildPaginationPayload = (pagination = {}) => {
+  const p = { limit: pagination.limit ?? PAGE_LIMIT };
+  if (pagination.cursor !== undefined && pagination.cursor !== null) {
+    p.cursor = pagination.cursor;
+  }
+  return p;
+};
+
+export const fetchStockOverview = async ({
+  pagination = {},
   search = "",
   category,
   categoryId,
   stockLevel,
 } = {}) => {
   const cat = category || categoryId;
-  return apiClient.query(ENDPOINTS.products.list.path, {
-    pagination: {
-      cursor: pagination.cursor ?? 0,
-      limit: pagination.limit ?? PAGE_LIMIT,
-    },
+  const response = await apiClient.query(ENDPOINTS.products.list.path, {
+    pagination: buildPaginationPayload(pagination),
     search,
     ...(cat ? { category: cat } : {}),
     ...(stockLevel ? { stockLevel } : {}),
   });
+  return response;
 };
 
-export const createProduct = (product) =>
-  apiClient
-    .post(ENDPOINTS.products.create.path, product, {
+export const createProduct = async (product) => {
+  const response = await apiClient.post(
+    ENDPOINTS.products.create.path,
+    product,
+    {
       headers: {
         "Content-Type": "multipart/form-data",
       },
-    })
-    .then((data) => data.product);
+    },
+  );
+  return response.product;
+};
 
-export const updateProduct = (id, changes) => {
+export const updateProduct = async (id, changes) => {
   const url = buildUrl("products", "update", { id });
-  return apiClient.patch(url, changes).then((data) => data.product);
+  const response = await apiClient.patch(url, changes);
+  return response.product;
 };
 
-export const deleteProduct = (id) => {
+export const deleteProduct = async (id) => {
   const url = buildUrl("products", "delete", { id });
-  return apiClient.delete(url);
+  const response = await apiClient.delete(url);
+  return response;
 };
 
-export const createVariant = (productId, variant) => {
+export const createVariant = async (productId, variant) => {
   const url = buildUrl("products", "variantCreate", { productId });
-  return apiClient.post(url, variant).then((data) => data.variant);
+  const response = await apiClient.post(url, variant);
+  return response.variant;
 };
 
-export const fetchOrders = ({
-  pagination = { cursor: 0, limit: PAGE_LIMIT },
+export const fetchOrders = async ({
+  pagination = {},
   status,
   search = "",
 } = {}) => {
-  return apiClient.query(ENDPOINTS.orders.list.path, {
-    pagination: {
-      cursor: pagination.cursor ?? 0,
-      limit: pagination.limit ?? PAGE_LIMIT,
-    },
+  const response = await apiClient.query(ENDPOINTS.orders.list.path, {
+    pagination: buildPaginationPayload(pagination),
     search,
     ...(status ? { status } : {}),
   });
+  return response;
 };
 
-export const fetchStats = (range) =>
-  apiClient.get(ENDPOINTS.stats.get.path, { params: { range } });
+export const fetchStats = async (range) => {
+  const response = await apiClient.get(ENDPOINTS.stats.get.path, {
+    params: { range },
+  });
+  return response;
+};
 
-export const updateOrderStatus = (id, status) => {
+// Dashboard API calls
+export const fetchDashboardKpis = async (timeFilter) => {
+  const response = await apiClient.get(ENDPOINTS.dashboard.kpis.path, {
+    params: { timeFilter },
+  });
+  return response;
+};
+
+export const fetchDashboardWeeklyStats = async () => {
+  const response = await apiClient.get(ENDPOINTS.dashboard.weeklystats.path);
+  return response;
+};
+
+export const fetchDashboardRecent = async () => {
+  const response = await apiClient.get(ENDPOINTS.dashboard.recent.path);
+  return response;
+};
+
+// Summary Card API calls
+export const fetchProductSummary = async () => {
+  const response = await apiClient.get(ENDPOINTS.products.summary.path);
+  return response;
+};
+
+export const fetchCategorySummary = async () => {
+  const response = await apiClient.get(ENDPOINTS.categories.summary.path);
+  return response;
+};
+
+export const fetchReviewSummary = async () => {
+  const response = await apiClient.get(ENDPOINTS.reviews.summary.path);
+  return response;
+};
+
+export const fetchOrderSummary = async () => {
+  const response = await apiClient.get(ENDPOINTS.orders.summary.path);
+  return response;
+};
+
+export const fetchDiscountSummary = async () => {
+  const response = await apiClient.get(ENDPOINTS.discounts.summary.path);
+  return response;
+};
+
+export const fetchUserSummary = async () => {
+  const response = await apiClient.get(ENDPOINTS.users.summary.path);
+  return response;
+};
+
+export const updateOrderStatus = async (id, status) => {
   const url = buildUrl("orders", "updateStatus", { id });
-  return apiClient.patch(url, { status }).then((data) => data.order);
+  const response = await apiClient.patch(url, { status });
+  return response.order;
 };
 
-export const updateProductVariant = (id, changes) => {
+export const updateProductVariant = async (id, changes) => {
   const url = buildUrl("products", "updateVariant", { id });
-  return apiClient.patch(url, changes).then((data) => data.variant);
+  const response = await apiClient.patch(url, changes);
+  return response.variant;
 };
 
-export const deleteProductVariant = (id) => {
+export const deleteProductVariant = async (id) => {
   const url = buildUrl("products", "deleteVariant", { id });
-  return apiClient.delete(url);
+  const response = await apiClient.delete(url);
+  return response;
 };
 
-export const fetchDiscounts = ({
-  pagination = { cursor: 0, limit: PAGE_LIMIT },
+export const fetchDiscounts = async ({
+  pagination = {},
   search = "",
   type,
 } = {}) => {
-  return apiClient.query(ENDPOINTS.discounts.list.path, {
-    pagination: {
-      cursor: pagination.cursor ?? 0,
-      limit: pagination.limit ?? PAGE_LIMIT,
-    },
+  const response = await apiClient.query(ENDPOINTS.discounts.list.path, {
+    pagination: buildPaginationPayload(pagination),
     search,
     ...(type ? { type } : {}),
   });
+  return response;
 };
 
-export const createDiscount = (discount) =>
-  apiClient
-    .post(ENDPOINTS.discounts.create.path, discount)
-    .then((data) => data.discount);
+export const createDiscount = async (discount) => {
+  const response = await apiClient.post(
+    ENDPOINTS.discounts.create.path,
+    discount,
+  );
+  return response.discount;
+};
 
-export const updateDiscount = (id, changes) => {
+export const updateDiscount = async (id, changes) => {
   const url = buildUrl("discounts", "update", { id });
-  return apiClient.patch(url, changes).then((data) => data.discount);
+  const response = await apiClient.patch(url, changes);
+  return response.discount;
 };
 
-export const deleteDiscount = (id) => {
+export const deleteDiscount = async (id) => {
   const url = buildUrl("discounts", "delete", { id });
-  return apiClient.delete(url);
+  const response = await apiClient.delete(url);
+  return response;
 };
 
-export const fetchCategories = ({
-  pagination = { cursor: 0, limit: PAGE_LIMIT },
+export const fetchCategories = async ({
+  pagination = {},
   search = "",
 } = {}) => {
-  return apiClient.query(ENDPOINTS.categories.list.path, {
-    pagination: {
-      cursor: pagination.cursor ?? 0,
-      limit: pagination.limit ?? PAGE_LIMIT,
-    },
+  const response = await apiClient.query(ENDPOINTS.categories.list.path, {
+    pagination: buildPaginationPayload(pagination),
     search,
   });
+  return response;
 };
 
-export const createCategory = (category) =>
-  apiClient
-    .post(ENDPOINTS.categories.create.path, category)
-    .then((data) => data.category);
+export const createCategory = async (category) => {
+  const response = await apiClient.post(
+    ENDPOINTS.categories.create.path,
+    category,
+  );
+  return response.category;
+};
 
-export const updateCategory = (id, changes) => {
+export const updateCategory = async (id, changes) => {
   const url = buildUrl("categories", "update", { id });
-  return apiClient.patch(url, changes).then((data) => data.category);
+  const response = await apiClient.patch(url, changes);
+  return response.category;
 };
 
-export const deleteCategory = (id) => {
+export const deleteCategory = async (id) => {
   const url = buildUrl("categories", "delete", { id });
-  return apiClient.delete(url);
+  const response = await apiClient.delete(url);
+  return response;
 };
 
-export const fetchUsers = ({
-  pagination = { cursor: 0, limit: PAGE_LIMIT },
+export const fetchUsers = async ({
+  pagination = {},
   search = "",
   role,
 } = {}) => {
-  return apiClient.query(ENDPOINTS.users.list.path, {
-    pagination: {
-      cursor: pagination.cursor ?? 0,
-      limit: pagination.limit ?? PAGE_LIMIT,
-    },
+  const response = await apiClient.query(ENDPOINTS.users.list.path, {
+    pagination: buildPaginationPayload(pagination),
     search,
     ...(role ? { role } : {}),
   });
+  return response;
 };
 
-export const setUserBlocked = (id, isBlocked) => {
+export const setUserBlocked = async (id, isBlocked) => {
   const url = buildUrl("users", "block", { id });
-  return apiClient.patch(url, { isBlocked }).then((data) => data.user);
+  const response = await apiClient.patch(url, { isBlocked });
+  return response.user;
 };
 
-export const uploadVariantImage = ({ variantId, file }) => {
+export const uploadVariantImage = async ({ variantId, file }) => {
   const formData = new FormData();
   formData.append("image", file);
   formData.append("variantId", variantId);
-  return apiClient
-    .post(ENDPOINTS.images.upload.path, formData, {
+  const response = await apiClient.post(
+    ENDPOINTS.images.upload.path,
+    formData,
+    {
       headers: { "Content-Type": "multipart/form-data" },
-    })
-    .then((data) => data.image);
+    },
+  );
+  return response.image;
 };
 
-export const generateDescription = (data) =>
-  apiClient
-    .post(ENDPOINTS.products.generateDescription.path, data)
-    .then((res) => res.description);
+export const generateDescription = async (data) => {
+  const response = await apiClient.post(
+    ENDPOINTS.products.generateDescription.path,
+    data,
+  );
+  return response.description;
+};
 
-export const importProducts = (formData) =>
-  apiClient
-    .post(ENDPOINTS.products.bulkImport.path, formData, {
+export const importProducts = async (formData) => {
+  const response = await apiClient.post(
+    ENDPOINTS.products.bulkImport.path,
+    formData,
+    {
       headers: {
         "Content-Type": "multipart/form-data",
       },
-    })
-    .then((data) => data);
+    },
+  );
+  return response;
+};

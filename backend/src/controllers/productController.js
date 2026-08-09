@@ -9,12 +9,17 @@ import {
 } from "../services/productService.js";
 import { handleError } from "../services/errorService.js";
 import { buildPage } from "../utils/paginate.js";
+import { ORDER_FILTER_TYPES } from "../constants/index.js";
 
 export const getProducts = async (req, res) => {
   try {
     const { cursor, limit } = req.body.pagination;
-    const { search = "", category = "", stockLevel = "all" } = req.body;
-    const { rows, total } = await fetchProducts(
+    const {
+      search = "",
+      category = "",
+      stockLevel = ORDER_FILTER_TYPES.ALL,
+    } = req.body;
+    const { rows, categories } = await fetchProducts(
       req.user?.role,
       cursor,
       limit,
@@ -22,7 +27,7 @@ export const getProducts = async (req, res) => {
       category,
       stockLevel,
     );
-    res.json(buildPage(rows, limit, total));
+    res.json(buildPage(rows, limit, categories ? { categories } : {}));
   } catch (error) {
     return handleError(res, error, "Fetch products");
   }

@@ -2,253 +2,308 @@
  * Centralized API endpoints definition grouped by module.
  */
 
-const API_PREFIX = "/api";
-
 export const ENDPOINTS = {
   auth: {
     signup: {
       method: "POST",
-      path: `${API_PREFIX}/auth/signup`,
+      path: `/auth/signup`,
       description: "Register a new user",
       requiresAuth: false,
     },
     login: {
       method: "POST",
-      path: `${API_PREFIX}/auth/login`,
+      path: `/auth/login`,
       description: "Login user",
       requiresAuth: false,
     },
     me: {
       method: "GET",
-      path: `${API_PREFIX}/auth/me`,
+      path: `/auth/me`,
       description: "Get current user profile",
       requiresAuth: true,
     },
     updateProfile: {
       method: "PUT",
-      path: `${API_PREFIX}/auth/me`,
+      path: `/auth/me`,
       description: "Update user profile",
       requiresAuth: true,
     },
     google: {
       method: "POST",
-      path: `${API_PREFIX}/auth/google`,
+      path: `/auth/google`,
       description: "Google authentication",
       requiresAuth: false,
     },
     forgotPassword: {
       method: "POST",
-      path: `${API_PREFIX}/auth/forgot-password`,
+      path: `/auth/forgot-password`,
       description: "Request password reset",
       requiresAuth: false,
     },
     resetPassword: {
       method: "POST",
-      path: `${API_PREFIX}/auth/reset-password`,
+      path: `/auth/reset-password`,
       description: "Reset password with token",
       requiresAuth: false,
     },
   },
 
+  dashboard: {
+    kpis: {
+      method: "GET",
+      path: `/admin/dashboard/kpis`,
+      description: "Get dashboard KPIs and revenue chart",
+      requiresAuth: true,
+    },
+    weeklystats: {
+      method: "GET",
+      path: `/admin/dashboard/weeklystats`,
+      description: "Get dashboard weekly statistics",
+      requiresAuth: true,
+    },
+    recent: {
+      method: "GET",
+      path: `/admin/dashboard/recent`,
+      description: "Get dashboard recent activity",
+      requiresAuth: true,
+    },
+  },
+
   products: {
+    summary: {
+      method: "GET",
+      path: `/admin/products/summary`,
+      description: "Get product summary cards",
+      requiresAuth: true,
+    },
     list: {
       method: "GET",
-      path: `${API_PREFIX}/products`,
+      path: `/products`,
       description: "Get products list with pagination",
       requiresAuth: false,
     },
     detail: {
       method: "GET",
-      path: `${API_PREFIX}/products/:id`,
+      path: `/products/:id`,
       description: "Get single product details",
       requiresAuth: false,
     },
     create: {
       method: "POST",
-      path: `${API_PREFIX}/admin/products`,
+      path: `/admin/products`,
       description: "Create a new product",
       requiresAuth: true,
     },
     update: {
       method: "PATCH",
-      path: `${API_PREFIX}/admin/products/:id`,
+      path: `/admin/products/:id`,
       description: "Update product details",
       requiresAuth: true,
     },
     delete: {
       method: "DELETE",
-      path: `${API_PREFIX}/admin/products/:id`,
+      path: `/admin/products/:id`,
       description: "Delete a product",
       requiresAuth: true,
     },
     variantCreate: {
       method: "POST",
-      path: `${API_PREFIX}/admin/products/:productId/variants`,
+      path: `/admin/products/:productId/variants`,
       description: "Create product variant",
       requiresAuth: true,
     },
     updateVariant: {
       method: "PATCH",
-      path: `${API_PREFIX}/admin/variants/:id`,
+      path: `/admin/variants/:id`,
       description: "Update product variant",
       requiresAuth: true,
     },
     deleteVariant: {
       method: "DELETE",
-      path: `${API_PREFIX}/admin/variants/:id`,
+      path: `/admin/variants/:id`,
       description: "Delete product variant",
       requiresAuth: true,
     },
     generateDescription: {
       method: "POST",
-      path: `${API_PREFIX}/admin/products/generate-description`,
+      path: `/admin/products/generate-description`,
       description: "Generate product description using AI",
       requiresAuth: true,
     },
     bulkImport: {
       method: "POST",
-      path: `${API_PREFIX}/admin/products/bulk-import`,
+      path: `/admin/products/bulk-import`,
       description: "Bulk import products",
       requiresAuth: true,
     },
   },
 
   orders: {
+    summary: {
+      method: "GET",
+      path: `/admin/orders/summary`,
+      description: "Get order summary cards",
+      requiresAuth: true,
+    },
     list: {
       method: "GET",
-      path: `${API_PREFIX}/orders`,
+      path: `/orders`,
       description: "Get orders list with pagination",
       requiresAuth: true,
     },
     create: {
       method: "POST",
-      path: `${API_PREFIX}/orders`,
+      path: `/orders`,
       description: "Create a new order",
       requiresAuth: true,
     },
     detail: {
       method: "GET",
-      path: `${API_PREFIX}/orders/:id`,
+      path: `/orders/:id`,
       description: "Get single order details",
       requiresAuth: true,
     },
     cancel: {
       method: "PATCH",
-      path: `${API_PREFIX}/orders/:id/cancel`,
+      path: `/orders/:id/cancel`,
       description: "Cancel an order",
       requiresAuth: true,
     },
     last: {
       method: "GET",
-      path: `${API_PREFIX}/orders/last`,
+      path: `/orders/last`,
       description: "Get last placed order",
       requiresAuth: true,
     },
     updateStatus: {
       method: "PATCH",
-      path: `${API_PREFIX}/admin/orders/:id/status`,
+      path: `/admin/orders/:id/status`,
       description: "Update order status (admin)",
       requiresAuth: true,
     },
   },
 
   discounts: {
+    summary: {
+      method: "GET",
+      path: `/admin/discounts/summary`,
+      description: "Get discount summary cards",
+      requiresAuth: true,
+    },
     list: {
       method: "GET",
-      path: `${API_PREFIX}/admin/discounts`,
+      path: `/admin/discounts`,
       description: "Get discounts list",
       requiresAuth: true,
     },
     create: {
       method: "POST",
-      path: `${API_PREFIX}/admin/discounts`,
+      path: `/admin/discounts`,
       description: "Create a discount",
       requiresAuth: true,
     },
     update: {
       method: "PATCH",
-      path: `${API_PREFIX}/admin/discounts/:id`,
+      path: `/admin/discounts/:id`,
       description: "Update discount",
       requiresAuth: true,
     },
     delete: {
       method: "DELETE",
-      path: `${API_PREFIX}/admin/discounts/:id`,
+      path: `/admin/discounts/:id`,
       description: "Delete discount",
       requiresAuth: true,
     },
     validate: {
       method: "POST",
-      path: `${API_PREFIX}/discounts/validate`,
+      path: `/discounts/validate`,
       description: "Validate discount code",
       requiresAuth: true,
     },
     automatic: {
       method: "GET",
-      path: `${API_PREFIX}/discounts/automatic`,
+      path: `/discounts/automatic`,
       description: "Get automatic discount",
       requiresAuth: false,
     },
   },
 
   categories: {
+    summary: {
+      method: "GET",
+      path: `/admin/categories/summary`,
+      description: "Get category summary cards",
+      requiresAuth: true,
+    },
     list: {
       method: "GET",
-      path: `${API_PREFIX}/admin/categories`,
+      path: `/admin/categories`,
       description: "Get categories list",
       requiresAuth: true,
     },
     create: {
       method: "POST",
-      path: `${API_PREFIX}/admin/categories`,
+      path: `/admin/categories`,
       description: "Create a category",
       requiresAuth: true,
     },
     update: {
       method: "PATCH",
-      path: `${API_PREFIX}/admin/categories/:id`,
+      path: `/admin/categories/:id`,
       description: "Update category",
       requiresAuth: true,
     },
     delete: {
       method: "DELETE",
-      path: `${API_PREFIX}/admin/categories/:id`,
+      path: `/admin/categories/:id`,
       description: "Delete category",
       requiresAuth: true,
     },
   },
 
   users: {
+    summary: {
+      method: "GET",
+      path: `/admin/users/summary`,
+      description: "Get user summary cards",
+      requiresAuth: true,
+    },
     list: {
       method: "GET",
-      path: `${API_PREFIX}/admin/users`,
+      path: `/admin/users`,
       description: "Get users list",
       requiresAuth: true,
     },
     block: {
       method: "PATCH",
-      path: `${API_PREFIX}/admin/users/:id`,
+      path: `/admin/users/:id`,
       description: "Block/unblock user",
       requiresAuth: true,
     },
   },
 
   reviews: {
+    summary: {
+      method: "GET",
+      path: `/admin/reviews/summary`,
+      description: "Get review summary cards",
+      requiresAuth: true,
+    },
     list: {
       method: "GET",
-      path: `${API_PREFIX}/reviews`,
+      path: `/reviews`,
       description: "Get reviews list",
       requiresAuth: true,
     },
     create: {
       method: "POST",
-      path: `${API_PREFIX}/reviews`,
+      path: `/reviews`,
       description: "Create a review",
       requiresAuth: true,
     },
     delete: {
       method: "DELETE",
-      path: `${API_PREFIX}/reviews/:id`,
+      path: `/reviews/:id`,
       description: "Delete a review",
       requiresAuth: true,
     },
@@ -257,7 +312,7 @@ export const ENDPOINTS = {
   stats: {
     get: {
       method: "GET",
-      path: `${API_PREFIX}/admin/stats`,
+      path: `/admin/stats`,
       description: "Get admin stats",
       requiresAuth: true,
     },
@@ -266,7 +321,7 @@ export const ENDPOINTS = {
   images: {
     upload: {
       method: "POST",
-      path: `${API_PREFIX}/admin/images`,
+      path: `/admin/images`,
       description: "Upload variant image",
       requiresAuth: true,
     },

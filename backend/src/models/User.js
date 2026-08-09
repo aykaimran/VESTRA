@@ -6,6 +6,7 @@
 import { DataTypes } from "sequelize";
 import sequelize from "../config/db.js";
 import config from "../config/config.js";
+import { USER_ROLES } from "../constants/index.js";
 
 const User = sequelize.define(
   "User",
@@ -54,9 +55,9 @@ const User = sequelize.define(
       unique: true,
     },
     role: {
-      type: DataTypes.ENUM(config.roles.customer, config.roles.admin),
+      type: DataTypes.ENUM(USER_ROLES.CUSTOMER, USER_ROLES.ADMIN),
       allowNull: false,
-      defaultValue: config.roles.customer,
+      defaultValue: USER_ROLES.CUSTOMER,
     },
     isBlocked: {
       type: DataTypes.BOOLEAN,

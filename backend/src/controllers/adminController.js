@@ -13,7 +13,17 @@ import {
   updateOrderStatus as modifyOrderStatus,
   updateProductVariant as modifyProductVariant,
   deleteProductVariant as removeProductVariant,
+  getDashboardKpis as fetchDashboardKpis,
+  getDashboardWeeklyStats as fetchDashboardWeeklyStats,
+  getDashboardRecentStats as fetchDashboardRecentStats,
 } from "../services/adminService.js";
+import { getProductSummary as fetchProductSummary } from "../services/productService.js";
+import { getCategorySummary as fetchCategorySummary } from "../services/categoryService.js";
+import { getReviewSummary as fetchReviewSummary } from "../services/reviewService.js";
+import { getOrderSummary as fetchOrderSummary } from "../services/orderService.js";
+import { getDiscountSummary as fetchDiscountSummary } from "../services/discountService.js";
+import { getUserSummary as fetchUserSummary } from "../services/userService.js";
+
 import { handleError } from "../services/errorService.js";
 import { generateProductDescription } from "../services/aiService.js";
 import { processBulkImport } from "../services/bulkImportService.js";
@@ -198,5 +208,82 @@ export const bulkImportProducts = async (req, res) => {
     res.status(200).json(result);
   } catch (error) {
     return handleError(res, error, "Bulk import products");
+  }
+};
+
+//dashboard endpoints
+export const getDashboardKpis = async (req, res) => {
+  try {
+    const data = await fetchDashboardKpis(req.query.timeFilter);
+    res.json(data);
+  } catch (error) {
+    return handleError(res, error, "Fetch dashboard KPIs");
+  }
+};
+
+export const getDashboardWeeklyStats = async (req, res) => {
+  try {
+    const data = await fetchDashboardWeeklyStats();
+    res.json(data);
+  } catch (error) {
+    return handleError(res, error, "Fetch dashboard weekly stats");
+  }
+};
+
+export const getDashboardRecentStats = async (req, res) => {
+  try {
+    const data = await fetchDashboardRecentStats();
+    res.json(data);
+  } catch (error) {
+    return handleError(res, error, "Fetch dashboard recent stats");
+  }
+};
+
+//summary endpoints
+export const getProductSummary = async (req, res) => {
+  try {
+    res.json(await fetchProductSummary());
+  } catch (error) {
+    return handleError(res, error, "Fetch product summary");
+  }
+};
+
+export const getCategorySummary = async (req, res) => {
+  try {
+    res.json(await fetchCategorySummary());
+  } catch (error) {
+    return handleError(res, error, "Fetch category summary");
+  }
+};
+
+export const getReviewSummary = async (req, res) => {
+  try {
+    res.json(await fetchReviewSummary());
+  } catch (error) {
+    return handleError(res, error, "Fetch review summary");
+  }
+};
+
+export const getOrderSummary = async (req, res) => {
+  try {
+    res.json(await fetchOrderSummary());
+  } catch (error) {
+    return handleError(res, error, "Fetch order summary");
+  }
+};
+
+export const getDiscountSummary = async (req, res) => {
+  try {
+    res.json(await fetchDiscountSummary());
+  } catch (error) {
+    return handleError(res, error, "Fetch discount summary");
+  }
+};
+
+export const getUserSummary = async (req, res) => {
+  try {
+    res.json(await fetchUserSummary());
+  } catch (error) {
+    return handleError(res, error, "Fetch user summary");
   }
 };

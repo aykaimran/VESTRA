@@ -21,10 +21,17 @@ import {
   isDiscountEligible,
   validateDiscount,
 } from "./discountService.js";
-import config from "../config/config.js";
+import {
+  CANCELLABLE_STATUSES,
+  MAX_PAGINATION_LIMIT,
+  USER_ROLES,
+  ACTIVE_STATUSES,
+  CLOSED_STATUSES,
+  ORDER_FILTER_TYPES,
+} from "../constants/index.js";
 
-const CANCELLABLE = new Set(config.orders.cancellableStatuses);
-const MAX_LIMIT = config.pagination.maxLimit;
+const CANCELLABLE = new Set(CANCELLABLE_STATUSES);
+const MAX_LIMIT = MAX_PAGINATION_LIMIT;
 const HISTORY_INCLUDE = [
   {
     model: OrderItems,
@@ -229,31 +236,28 @@ const createOrder = async (
 const getOrders = async (
   role,
   userId,
-  cursor = 0,
-  limit = MAX_LIMIT,
   status,
+  cursor,
+  limit = MAX_LIMIT,
   search = "",
 ) => {
   const conditions = ["o.id > :cursor"];
   const replacements = {
-    cursor: Number(cursor),
-    limit: Number(limit) + 1,
-    userId: Number(userId),
+    cursor: cursor,
+    limit: limit + 1,
+    userId: userId,
   };
 
-  if (role !== config.roles.admin) {
+  if (role !== USER_ROLES.ADMIN) {
     conditions.push("o.userId = :userId");
   }
-  if (status && status !== "all") {
-    if (status === "active") {
-      const activeList = config.orders.activeStatuses
-        .map((s) => `'${s}'`)
-        .join(",");
+
+  if (status && status !== ORDER_FILTER_TYPES.ALL) {
+    if (status === ORDER_FILTER_TYPES.ACTIVE) {
+      const activeList = ACTIVE_STATUSES.map((s) => `'${s}'`).join(",");
       conditions.push(`o.status IN (${activeList})`);
-    } else if (status === "closed") {
-      const closedList = config.orders.closedStatuses
-        .map((s) => `'${s}'`)
-        .join(",");
+    } else if (status === ORDER_FILTER_TYPES.CLOSED) {
+      const closedList = CLOSED_STATUSES.map((s) => `'${s}'`).join(",");
       conditions.push(`o.status IN (${closedList})`);
     } else {
       conditions.push("o.status = :status");
@@ -269,35 +273,22 @@ const getOrders = async (
   }
 
   const whereClause = conditions.join(" AND ");
-  const countReplacements = { ...replacements };
-  delete countReplacements.limit;
 
-  const [countResult, rows] = await Promise.all([
-    sequelize.query(
-      //for pagination
-      `SELECT COUNT(*) AS total FROM Orders o 
-       LEFT JOIN Users u ON u.id = o.userId 
-       WHERE ${whereClause}`,
-      { replacements: countReplacements, type: QueryTypes.SELECT },
-    ),
-    sequelize.query(
-      `SELECT o.id, o.orderNo, o.totalAmount, o.status, o.createdAt,
-              o.address, o.city, o.state, o.postalCode, o.phone,
-              o.discountAmount,
-              u.name AS customerName, u.email AS customerEmail
-       FROM Orders o
-       LEFT JOIN Users u ON u.id = o.userId
-       WHERE ${whereClause}
-       ORDER BY o.id ASC
-       LIMIT :limit`,
-      { replacements, type: QueryTypes.SELECT },
-    ),
-  ]);
-
-  const total = Number(countResult[0]?.total ?? 0);
+  const rows = await sequelize.query(
+    `SELECT o.id, o.orderNo, o.totalAmount, o.status, o.createdAt,
+            o.address, o.city, o.state, o.postalCode, o.phone,
+            o.discountAmount,
+            u.name AS customerName, u.email AS customerEmail
+     FROM Orders o
+     LEFT JOIN Users u ON u.id = o.userId
+     WHERE ${whereClause}
+     ORDER BY o.id ASC
+     LIMIT :limit`,
+    { replacements, type: QueryTypes.SELECT },
+  );
 
   if (rows.length === 0) {
-    return { rows: [], total, limit };
+    return [];
   }
   const orderIds = rows.map((r) => r.id);
   const itemRows = await sequelize.query(
@@ -339,7 +330,7 @@ const getOrders = async (
   let reviewedSet = new Set();
   let discountMap = new Map();
 
-  if (role !== config.roles.admin) {
+  if (role !== USER_ROLES.ADMIN) {
     const userReviews = await Reviews.findAll({
       where: { userId },
       attributes: ["orderId", "productId"],
@@ -379,7 +370,7 @@ const getOrders = async (
     };
 
     //for admin=>include customer info and summary stats
-    if (role === config.roles.admin) {
+    if (role === USER_ROLES.ADMIN) {
       return {
         ...baseOrder,
         customerName: o.customerName || "—",
@@ -402,7 +393,7 @@ const getOrders = async (
     };
   });
 
-  return { rows: shaped, total, limit };
+  return shaped;
 };
 
 const getOrderById = async (orderId, userId) => {
@@ -463,4 +454,37 @@ const cancelOrder = async (orderId, userId) => {
   };
 };
 
-export { getLastOrder, createOrder, getOrders, getOrderById, cancelOrder };
+const getOrderSummary = async () => {
+  const [[row]] = await Promise.all([
+    sequelize.query(
+      `SELECT
+         COUNT(*) AS totalOrders,
+         SUM(CASE WHEN status IN (:activeStatuses) THEN 1 ELSE 0 END) AS inProgress,
+         COALESCE(SUM(totalAmount), 0) AS grossRevenue
+       FROM Orders
+       WHERE status NOT IN (:voidedStatuses)`,
+      {
+        replacements: {
+          activeStatuses: ACTIVE_STATUSES,
+          voidedStatuses: CLOSED_STATUSES,
+        },
+        type: QueryTypes.SELECT,
+      },
+    ),
+  ]);
+
+  return {
+    totalOrders: Number(row.totalOrders),
+    inProgress: Number(row.inProgress),
+    grossRevenue: Number(row.grossRevenue),
+  };
+};
+
+export {
+  getLastOrder,
+  createOrder,
+  getOrders,
+  getOrderById,
+  cancelOrder,
+  getOrderSummary,
+};
