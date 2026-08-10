@@ -282,15 +282,21 @@ export default function AdminDashboard() {
   // Initial load for non-filterable sections: weeklyStats & recentData
   useEffect(() => {
     let ignore = false;
-    Promise.all([fetchDashboardWeeklyStats(), fetchDashboardRecent()])
-      .then(([weekly, recent]) => {
-        if (ignore) return;
-        setWeeklyStats(weekly);
-        setRecentData(recent);
+
+    fetchDashboardWeeklyStats()
+      .then((weekly) => {
+        if (!ignore) setWeeklyStats(weekly);
       })
       .catch((err) => {
-        if (ignore) return;
-        console.error("Dashboard static stats load error:", err);
+        if (!ignore) console.error("Dashboard weekly stats load error:", err);
+      });
+
+    fetchDashboardRecent()
+      .then((recent) => {
+        if (!ignore) setRecentData(recent);
+      })
+      .catch((err) => {
+        if (!ignore) console.error("Dashboard recent stats load error:", err);
       });
 
     return () => {

@@ -63,7 +63,7 @@ export const ENDPOINTS = {
     },
     recent: {
       method: "GET",
-      path: `/admin/dashboard/recent`,
+      path: `/admin/dashboard/recentstats`,
       description: "Get dashboard recent activity",
       requiresAuth: true,
     },
