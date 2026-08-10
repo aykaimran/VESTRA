@@ -35,6 +35,7 @@ import {
 import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
 import { useDebounce } from "../../hooks/useDebounce";
+import SearchInput from "./shared/SearchInput";
 
 const STAT_ICON = {
   active:
@@ -59,11 +60,13 @@ const ROW_GRID =
 function Schedule({ discount }) {
   if (!discount.startAt)
     return (
-      <p className="text-[0.65rem] font-light text-mist/40">Not scheduled</p>
+      <p className="text-[0.65rem] font-light text-mist/40 text-left">
+        Not scheduled
+      </p>
     );
 
   return (
-    <p className="whitespace-nowrap text-[0.65rem] font-light tabular-nums text-mist/60">
+    <p className="whitespace-nowrap text-[0.65rem] font-light tabular-nums text-mist/60 text-left">
       <span className="text-cream/80">{formatDate(discount.startAt)}</span>
       {discount.endAt ? (
         <span>→{formatDate(discount.endAt)}</span>
@@ -163,11 +166,11 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
         </div>
 
         {/* Code */}
-        <div className="flex min-w-0 justify-center">
+        <div className="flex min-w-0 items-center justify-center">
           {discount.code ? (
-            <div className="group/code relative flex min-w-0 items-center gap-1">
+            <div className="group/code flex items-center gap-1">
               <span
-                className="max-w-full truncate rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.55rem] lg:text-[0.6rem] tracking-[0.1em] text-sand"
+                className="truncate rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[0.55rem] lg:text-[0.6rem] tracking-[0.1em] text-sand"
                 title={discount.code}
               >
                 {discount.code}
@@ -217,7 +220,7 @@ function DiscountRow({ discount, onEdit, onToggle, onDelete }) {
         </div>
 
         {/* Dates */}
-        <div className="flex min-w-0 justify-center">
+        <div className="flex min-w-0 justify-start">
           <Schedule discount={discount} />
         </div>
 
@@ -501,34 +504,13 @@ export default function AdminDiscounts() {
               />
             </div>
 
-            {/* Search - Right */}
-            <div className="relative max-w-xs flex-1">
-              <label className="sr-only" htmlFor="discount-search">
-                Search discounts
-              </label>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
-                />
-              </svg>
-              <input
-                id="discount-search"
-                type="search"
-                value={search || ""}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or code"
-                className="w-full rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
-              />
-            </div>
+            <SearchInput
+              id="discount-search"
+              value={search}
+              onChange={setSearch}
+              placeholder="Search by name or code"
+              className="max-w-xs flex-1"
+            />
           </div>
 
           <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02]">
@@ -542,7 +524,7 @@ export default function AdminDiscounts() {
               <span className="text-center">Min Order</span>
               <span className="text-center">Usage</span>
               <span className="text-center">Status</span>
-              <span className="text-center">Dates</span>
+              <span className="text-left">Validity</span>
               <span className="text-center">Actions</span>
             </div>
 

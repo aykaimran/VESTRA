@@ -29,6 +29,7 @@ import AdminImportProducts from "./AdminImportProducts";
 import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
 import { useDebounce } from "../../hooks/useDebounce";
+import SearchInput from "./shared/SearchInput";
 
 const HIGHLIGHT_MS = 3000;
 const LOW_STOCK = 5;
@@ -501,9 +502,17 @@ export default function AdminProducts() {
   const totals = useMemo(
     () => ({
       products: summaryData?.totalProducts ?? products.length,
-      low: summaryData?.runningLow ?? summaryData?.lowStockProducts ?? products.filter((p) => p.stock <= 5).length,
-      categories: summaryData?.totalCategories ?? new Set(products.map((p) => p.category).filter(Boolean)).size,
-      value: summaryData?.inventoryValue ?? summaryData?.totalStockValue ?? products.reduce((sum, p) => sum + p.price * p.stock, 0),
+      low:
+        summaryData?.runningLow ??
+        summaryData?.lowStockProducts ??
+        products.filter((p) => p.stock <= 5).length,
+      categories:
+        summaryData?.totalCategories ??
+        new Set(products.map((p) => p.category).filter(Boolean)).size,
+      value:
+        summaryData?.inventoryValue ??
+        summaryData?.totalStockValue ??
+        products.reduce((sum, p) => sum + p.price * p.stock, 0),
     }),
     [products, summaryData],
   );
@@ -667,32 +676,13 @@ export default function AdminProducts() {
                 </div>
               )}
 
-              {/* Search */}
               <div className="relative">
-                <label className="sr-only" htmlFor="admin-search">
-                  Search the catalogue
-                </label>
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                  className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
-                  />
-                </svg>
-                <input
+                <SearchInput
                   id="admin-search"
-                  type="search"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={setSearch}
                   placeholder="Search by name, code or category"
-                  className="w-80 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
+                  className="w-80"
                 />
               </div>
             </div>
@@ -754,7 +744,7 @@ export default function AdminProducts() {
           key={editing}
           product={editingProduct}
           hasReviews={
-            editingProduct ? reviewsByProduct.get(editingProduct.id) > 0 : false
+            editingProduct ? Number(editingProduct.reviewCount || 0) > 0 : false
           }
           categories={categories}
           onCreate={handleCreate}

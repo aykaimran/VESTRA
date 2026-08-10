@@ -16,6 +16,7 @@ import { toast } from "react-toastify";
 import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
 import { useDebounce } from "../../hooks/useDebounce";
+import SearchInput from "./shared/SearchInput";
 
 const HIGHLIGHT_MS = 3000;
 
@@ -579,35 +580,14 @@ export default function AdminReviews() {
               icon={STAT_ICON.products}
             />
           </div>
-
-          <div className="mt-6 flex justify-end">
-            <div className="relative">
-              <label className="sr-only" htmlFor="review-search">
-                Search reviews
-              </label>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
-                />
-              </svg>
-              <input
-                id="review-search"
-                type="search"
-                value={search || ""}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search product, customer or order number"
-                className="w-90 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
-              />
-            </div>
+          <div className="relative">
+            <SearchInput
+              id="review-search"
+              value={search}
+              onChange={setSearch}
+              placeholder="Search product, customer or order number"
+              className="w-90"
+            />
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">

@@ -9,7 +9,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { formatPrice } from "../utils/format";
-import { validateDiscount } from "../api/discounts";
+import { validateDiscount, getAutomaticDiscount } from "../api/discounts";
 import CartIcon from "./CartIcon";
 import { STORAGE_KEYS } from "../config";
 
@@ -429,13 +429,17 @@ export default function Cart() {
     const updateDiscount = async () => {
       const current = discountRef.current;
       try {
-        const res = await validateDiscount({
-          couponCode: current.couponCode || null,
-          items: items.map((item) => ({
-            variantId: item.variantId,
-            quantity: item.quantity,
-          })),
-        });
+        const res = current.couponCode
+          ? await validateDiscount({
+              couponCode: current.couponCode,
+              items: items.map((item) => ({
+                variantId: item.variantId,
+                quantity: item.quantity,
+              })),
+              cartTotal: subtotal,
+            })
+          : await getAutomaticDiscount(subtotal);
+
         if (active) {
           if (res && res.discount) {
             setDiscountData({
@@ -483,6 +487,7 @@ export default function Cart() {
           variantId: item.variantId,
           quantity: item.quantity,
         })),
+        cartTotal: subtotal,
       });
       if (res && res.discount) {
         setDiscountData({
@@ -504,13 +509,7 @@ export default function Cart() {
     setCouponInput("");
     setCouponError("");
     try {
-      const res = await validateDiscount({
-        couponCode: null,
-        items: items.map((item) => ({
-          variantId: item.variantId,
-          quantity: item.quantity,
-        })),
-      });
+      const res = await getAutomaticDiscount(subtotal);
       if (res && res.discount) {
         setDiscountData({
           discount: res.discount,

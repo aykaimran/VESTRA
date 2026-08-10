@@ -114,6 +114,7 @@ export const updateDiscountSchema = Joi.object({
 
 export const validateDiscountSchema = Joi.object({
   couponCode: Joi.string().trim().uppercase().allow(null, "").default(null),
+  cartTotal: Joi.number().min(0).optional(),
   items: Joi.array()
     .items(
       Joi.object({

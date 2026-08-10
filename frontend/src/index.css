@@ -346,3 +346,48 @@ input:-internal-autofill-selected {
 html {
   scrollbar-gutter: stable;
 }
+
+/* Remove white border from Recharts charts */
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-surface *,
+.recharts-responsive-container,
+.recharts-responsive-container * {
+  outline: none !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.recharts-wrapper:focus,
+.recharts-wrapper:focus-visible,
+.recharts-wrapper *:focus,
+.recharts-wrapper *:focus-visible,
+.recharts-surface:focus,
+.recharts-surface:focus-visible,
+.recharts-surface *:focus,
+.recharts-surface *:focus-visible {
+  outline: none !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Specifically target SVG elements */
+.recharts-wrapper svg,
+.recharts-wrapper svg *,
+.recharts-surface svg,
+.recharts-surface svg * {
+  outline: none !important;
+}
+
+/* Override the global focus rule for chart elements */
+.recharts-wrapper a:focus-visible,
+.recharts-wrapper button:focus-visible,
+.recharts-wrapper input:focus-visible,
+.recharts-surface a:focus-visible,
+.recharts-surface button:focus-visible,
+.recharts-surface input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+}

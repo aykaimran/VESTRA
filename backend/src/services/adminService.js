@@ -461,7 +461,7 @@ const deleteProduct = async (id) => {
 
 const VOIDED = VOIDED_STATUSES;
 const RANGES = {
-  today: { unit: "hour" },
+  "1d": { unit: "hour" },
   "7d": { unit: "day", days: 7 },
   "30d": { unit: "day", days: 30 },
 };
@@ -551,7 +551,7 @@ const startOf = (range, now) => {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
 
-  if (range === "today") return start;
+  if (range === "1d") return start;
   start.setDate(start.getDate() - (RANGES[range].days - 1));
   return start;
 };
@@ -663,7 +663,7 @@ const getStats = async (range) => {
 
 //dashboard kpis services:
 const TIME_RANGE = {
-  today: { unit: "hour" },
+  "1d": { unit: "hour" },
   "7d": { unit: "day", days: 7 },
   "30d": { unit: "day", days: 30 },
 };

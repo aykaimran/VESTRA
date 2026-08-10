@@ -12,7 +12,7 @@ const buildPage = (rows, limit, extra = {}) => {
     ...extra,
     pagination: {
       nextCursor,
-      limit,
+      limit: data.length,
     },
   };
 };

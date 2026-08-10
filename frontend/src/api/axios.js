@@ -7,8 +7,8 @@
 
 import axios from "axios";
 
-import { API_URL } from "../config";
-import { getToken } from "./token";
+import { API_URL, STORAGE_KEYS } from "../config";
+import { getToken, setToken } from "./token";
 
 const NETWORK_ERROR = "Unable to reach the server. Please try again.";
 const GENERIC_ERROR = "Something went wrong. Please try again.";
@@ -32,9 +32,14 @@ apiClient.interceptors.request.use((config) => {
 });
 
 apiClient.interceptors.response.use(
-  (response) => response.data, //unwraps the data from the axios response and returns it directly to the caller
+  (response) => response.data, // unwraps the data from the axios response and returns it directly to the caller
 
   (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      setToken(null);
+      localStorage.removeItem(STORAGE_KEYS.user);
+      window.dispatchEvent(new Event("auth:unauthorized"));
+    }
     if (!axios.isAxiosError(error)) throw error;
     if (!error.response) throw new Error(NETWORK_ERROR);
     const err = new Error(error.response.data?.message || GENERIC_ERROR);

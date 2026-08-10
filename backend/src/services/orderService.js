@@ -327,6 +327,12 @@ const getOrders = async (
       image: imgs[0] ? toAbsoluteImageUrl(imgs[0].imageUrl) : null,
     });
   }
+  const adminReviewRows = await sequelize.query(
+    `SELECT DISTINCT orderId FROM Reviews WHERE orderId IN (:ids)`,
+    { replacements: { ids: orderIds }, type: QueryTypes.SELECT },
+  );
+  const adminReviewedOrderIds = new Set(adminReviewRows.map((r) => r.orderId));
+
   let reviewedSet = new Set();
   let discountMap = new Map();
 
@@ -369,7 +375,7 @@ const getOrders = async (
       discountAmount: Number(o.discountAmount || 0),
     };
 
-    //for admin=>include customer info and summary stats
+    //for admin=>include customer info, summary stats and review status
     if (role === USER_ROLES.ADMIN) {
       return {
         ...baseOrder,
@@ -377,6 +383,7 @@ const getOrders = async (
         customerEmail: o.customerEmail ?? "(account deleted)",
         lineCount: items.length,
         unitCount: items.reduce((s, i) => s + i.quantity, 0),
+        hasReview: adminReviewedOrderIds.has(o.id),
         items, // Admin gets full item details
       };
     }

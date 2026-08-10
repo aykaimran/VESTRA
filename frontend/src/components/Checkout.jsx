@@ -9,7 +9,7 @@ import { Link, Navigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { placeOrder, fetchLastOrder } from "../api/orders";
-import { validateDiscount } from "../api/discounts";
+import { validateDiscount, getAutomaticDiscount } from "../api/discounts";
 import { formatPrice } from "../utils/format";
 import { STORAGE_KEYS } from "../config";
 import TextField from "./shared/TextField";
@@ -654,13 +654,16 @@ export default function Checkout() {
           }
         }
 
-        const res = await validateDiscount({
-          couponCode: storedCouponCode,
-          items: items.map((item) => ({
-            variantId: item.variantId,
-            quantity: item.quantity,
-          })),
-        });
+        const res = storedCouponCode
+          ? await validateDiscount({
+              couponCode: storedCouponCode,
+              items: items.map((item) => ({
+                variantId: item.variantId,
+                quantity: item.quantity,
+              })),
+              cartTotal: subtotal,
+            })
+          : await getAutomaticDiscount(subtotal);
 
         if (active) {
           if (res && res.discount) {

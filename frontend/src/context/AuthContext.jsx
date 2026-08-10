@@ -5,7 +5,7 @@
  */
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { getToken, setToken, me } from "../api/auth";
+import { getToken, setToken } from "../api/auth";
 import { STORAGE_KEYS } from "../config";
 
 const AuthContext = createContext(null);
@@ -22,7 +22,7 @@ function readStoredUser() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser);
-  const [loading, setLoading] = useState(() => Boolean(getToken()));
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
@@ -32,26 +32,16 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!getToken()) {
       setUser(null);
-      setLoading(false);
-      return;
     }
 
-    let cancelled = false;
-    me() //this is a request to the backend to get the user data for the current token. If the token is invalid, it will throw an error and we will clear the user and token.
-      .then((data) => {
-        if (cancelled) return; //means the component was unmounted before the request completed
-        setUser(data.user);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setToken(null);
-        setUser(null);
-        setLoading(false);
-      });
+    const handleUnauthorized = () => {
+      setUser(null);
+      setToken(null);
+    };
 
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
     return () => {
-      cancelled = true;
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
     };
   }, []);
 

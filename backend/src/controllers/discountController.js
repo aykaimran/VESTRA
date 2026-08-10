@@ -65,9 +65,9 @@ export const deleteDiscount = async (req, res) => {
 };
 
 export const validateDiscount = async (req, res) => {
-  const { couponCode, items } = req.body;
+  const { couponCode, items, cartTotal } = req.body;
   try {
-    const data = await checkDiscount(couponCode, items);
+    const data = await checkDiscount(couponCode, items, cartTotal);
     if (!data) {
       return res.json({ discount: null });
     }
@@ -84,7 +84,10 @@ export const validateDiscount = async (req, res) => {
 };
 
 export const getAutomaticDiscount = async (req, res) => {
-  const cartTotal = Number(req.query.cartTotal) || 0;
+  const cartTotal =
+    req.query.cartTotal !== undefined && req.query.cartTotal !== ""
+      ? Number(req.query.cartTotal)
+      : null;
   try {
     const data = await fetchAutomaticDiscount(cartTotal);
     if (!data) {

@@ -7,12 +7,16 @@
 import apiClient from "./axios";
 import ENDPOINTS from "./endpoints";
 
-export async function validateDiscount({ couponCode = null, items }) {
+export async function validateDiscount({ couponCode = null, items, cartTotal = null }) {
   try {
-    const data = await apiClient.post(ENDPOINTS.discounts.validate.path, {
+    const payload = {
       couponCode: couponCode || null,
       items,
-    });
+    };
+    if (cartTotal !== null && cartTotal !== undefined) {
+      payload.cartTotal = cartTotal;
+    }
+    const data = await apiClient.post(ENDPOINTS.discounts.validate.path, payload);
     return data;
   } catch (error) {
     if (error.status === 404) throw error;
@@ -20,12 +24,13 @@ export async function validateDiscount({ couponCode = null, items }) {
   }
 }
 
-export async function getAutomaticDiscount(cartTotal = 0) {
+export async function getAutomaticDiscount(cartTotal = null) {
   try {
-    const response = await apiClient.get(ENDPOINTS.discounts.automatic.path, {
-      params: { cartTotal },
-      requireAuth: false,
-    });
+    const config = { requireAuth: false };
+    if (cartTotal !== null && cartTotal !== undefined) {
+      config.params = { cartTotal };
+    }
+    const response = await apiClient.get(ENDPOINTS.discounts.automatic.path, config);
     return response;
   } catch (error) {
     console.error("Failed to fetch automatic discount:", error);

@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { fetchOrders, fetchOrderSummary } from "../../api/admin";
-import { fetchReviews } from "../../api/reviews";
 import { formatPrice, formatDate, formatPlainPrice } from "../../utils/format";
 import { toast } from "react-toastify";
 import { IN_PROGRESS, STATUS_STYLES } from "../OrderStatus";
@@ -17,6 +16,7 @@ import { useQueryState } from "../../hooks/useQueryState";
 import useInfiniteList from "../../hooks/useInfiniteList";
 import { PAGE_LIMIT } from "../../config";
 import { useDebounce } from "../../hooks/useDebounce";
+import SearchInput from "./shared/SearchInput";
 
 const TABS = [
   { key: "all", label: "All", dot: "#e9e4da" },
@@ -278,7 +278,6 @@ function OrderRow({
 }
 
 export default function AdminOrders() {
-  const [reviews, setReviews] = useState([]);
   const [tab, setTab] = useQueryState("tab", "all");
   const [search, setSearch] = useQueryState("search", "");
   const debouncedSearch = useDebounce(search);
@@ -334,27 +333,6 @@ export default function AdminOrders() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [hasMore, loading, loadMore]);
-
-  useEffect(() => {
-    let ignore = false;
-    fetchReviews()
-      .then((data) => {
-        if (ignore) return;
-        setReviews(data.data ?? []);
-      })
-      .catch((err) => console.error("Failed to load reviews:", err));
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  const reviewsMap = useMemo(() => {
-    const set = new Set();
-    reviews.forEach((r) => {
-      if (r.orderId) set.add(Number(r.orderId));
-    });
-    return set;
-  }, [reviews]);
 
   useEffect(() => {
     const customer = searchParams.get("customer");
@@ -512,30 +490,12 @@ export default function AdminOrders() {
             </div>
 
             <div className="relative">
-              <label className="sr-only" htmlFor="order-search">
-                Search orders
-              </label>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.5}
-                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-mist/50"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M21 21l-4.35-4.35m2.1-5.4a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"
-                />
-              </svg>
-              <input
+              <SearchInput
                 id="order-search"
-                type="search"
-                value={search || ""}
-                onChange={(e) => setSearch(e.target.value)}
+                value={search}
+                onChange={setSearch}
                 placeholder="Search by order ID or customer"
-                className="w-70 rounded-full border border-white/10 bg-white/[0.02] py-2 pl-11 pr-4 text-sm font-light text-cream placeholder-mist/50 transition-colors focus:border-sand/60 focus:outline-none"
+                className="w-75"
               />
             </div>
           </div>
@@ -567,7 +527,7 @@ export default function AdminOrders() {
                     highlighted={highlighted === order.id}
                     onToggle={() => toggle(order.id)}
                     onViewInvoice={() => setInvoiceId(order.id)}
-                    hasReview={reviewsMap.has(order.id)}
+                    hasReview={Boolean(order.hasReview)}
                     onPreviewImage={setPreviewImage}
                   />
                 ))}

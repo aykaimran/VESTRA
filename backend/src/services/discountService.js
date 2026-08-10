@@ -215,9 +215,11 @@ const deleteDiscount = async (id) => {
   });
 };
 
-const validateDiscount = async (couponCode, itemsOrTotal) => {
+const validateDiscount = async (couponCode, itemsOrTotal, explicitCartTotal = null) => {
   let cartTotal;
-  if (Array.isArray(itemsOrTotal)) {
+  if (explicitCartTotal !== null && explicitCartTotal !== undefined && !Number.isNaN(Number(explicitCartTotal))) {
+    cartTotal = Number(explicitCartTotal);
+  } else if (Array.isArray(itemsOrTotal)) {
     if (itemsOrTotal.length === 0) {
       throwError(400, "Cart is empty");
     }
@@ -306,7 +308,7 @@ const validateDiscount = async (couponCode, itemsOrTotal) => {
   };
 };
 
-const getAutomaticDiscount = async (cartTotal) => {
+const getAutomaticDiscount = async (cartTotal = null) => {
   const rows = await sequelize.query(
     `SELECT ${DISCOUNT_COLUMNS} FROM Discounts
      WHERE type = 'automatic' 
@@ -322,20 +324,50 @@ const getAutomaticDiscount = async (cartTotal) => {
     return null;
   }
 
-  const discounts = rows.map((d) => {
+  // If no cartTotal provided (e.g. for banner display), return minimal trimmed response
+  if (cartTotal === null || cartTotal === undefined || Number.isNaN(Number(cartTotal))) {
+    const raw = shape(rows[0]);
+    return {
+      discount: {
+        name: raw.name,
+        valueType: raw.valueType,
+        value: raw.value,
+        minOrderAmount: raw.minOrderAmount,
+        startAt: raw.startAt,
+        endAt: raw.endAt,
+      },
+    };
+  }
+
+  // If cartTotal is provided (e.g. for cart/checkout math), calculate savings
+  const numTotal = Number(cartTotal);
+  const eligibleRows = rows.filter((d) => {
+    const minOrder = d.minOrderAmount === null ? null : Number(d.minOrderAmount);
+    return minOrder === null || numTotal >= minOrder;
+  });
+
+  if (eligibleRows.length === 0) {
+    return null;
+  }
+
+  const discounts = eligibleRows.map((d) => {
     const discount = shape(d);
-    const amount = calculateSaving(discount, cartTotal);
+    const amount = calculateSaving(discount, numTotal);
     return { discount, amount };
   });
 
   discounts.sort((a, b) => b.amount - a.amount);
   const best = discounts[0];
 
+  if (!best || best.amount <= 0) {
+    return null;
+  }
+
   return {
     discount: {
       ...best.discount,
       discountAmount: best.amount,
-      discountedTotal: Math.round((cartTotal - best.amount) * 100) / 100,
+      discountedTotal: Math.round((numTotal - best.amount) * 100) / 100,
     },
   };
 };

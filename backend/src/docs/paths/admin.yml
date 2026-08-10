@@ -1,44 +1,341 @@
-/api/admin/products:
+/api/admin/dashboard/kpis:
   get:
-    summary: Stock overview of the whole catalogue
-    description: >
-      Every product with its variants kept apart, each carrying its own stock
-      count and images. Unlike the public catalogue endpoint nothing is
-      flattened or filtered — a variant sitting at zero is precisely what this
-      screen exists to surface, so it appears like any other.
+    summary: Get dashboard KPIs and revenue trend chart
+    description: Returns core business metrics (gross revenue, net sales, total orders, average order value) and time-series revenue trends filtered by the specified time window.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: timeFilter
+        schema:
+          type: string
+          enum: [today, yesterday, 7d, 30d, month, lastMonth, year]
+          default: today
+        description: Time window filter for KPIs and revenue chart
+    responses:
+      200:
+        description: Dashboard KPI metrics and chart dataset
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kpis:
+                  type: object
+                  properties:
+                    revenue: { type: number, example: 450000 }
+                    netSales: { type: number, example: 412000 }
+                    totalOrders: { type: integer, example: 128 }
+                    avgOrderValue: { type: number, example: 3515.63 }
+                chart:
+                  type: object
+                  properties:
+                    bucket: { type: string, example: "day" }
+                    data:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          label: { type: string, example: "2026-08-10" }
+                          revenue: { type: number, example: 25000 }
+      401:
+        description: No or invalid token
+      403:
+        description: Admin access required
+
+/api/admin/dashboard/weeklystats:
+  get:
+    summary: Get weekly performance summary
+    description: Returns trailing 7-day metrics including average daily order volume, total items sold, and top-performing product category.
     tags:
       - Admin
     security:
       - bearerAuth: []
     responses:
       200:
-        description: The catalogue, per variant
+        description: Weekly statistics breakdown
         content:
           application/json:
             schema:
               type: object
               properties:
-                products:
-                  type: array
-                  items:
-                    $ref: "#/components/schemas/AdminProduct"
+                ordersPerDay: { type: number, example: 18.3 }
+                itemsSold: { type: integer, example: 245 }
+                mostSoldCategory: { type: string, example: "Unstitched Suits" }
       401:
         description: No or invalid token
       403:
-        $ref: "#/components/responses/AdminOnly"
-      500:
-        description: Internal server error
+        description: Admin access required
+
+/api/admin/dashboard/recent:
+  get:
+    summary: Get recent activity and best-selling products
+    description: Returns the latest customer orders and top 5 best-selling products over the trailing 30 days.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: Recent orders and top products
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                recentOrders:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id: { type: integer, example: 101 }
+                      orderNo: { type: string, example: "ORD-89421" }
+                      customerName: { type: string, example: "Ayesha Khan" }
+                      status: { type: string, example: "confirmed" }
+                      total: { type: number, example: 12500 }
+                bestSellingProducts:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      rank: { type: integer, example: 1 }
+                      id: { type: integer, example: 12 }
+                      name: { type: string, example: "Silk Velvet Dupatta" }
+                      price: { type: number, example: 4500 }
+                      unitsSold: { type: integer, example: 84 }
+      401:
+        description: No or invalid token
+      403:
+        description: Admin access required
+
+/api/admin/dashboard/recentstats:
+  get:
+    summary: Get recent activity and best-selling products (Alias)
+    description: Alias endpoint returning latest customer orders and top best-selling products.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: Recent orders and top products
+      401:
+        description: No or invalid token
+
+/api/admin/products/summary:
+  get:
+    summary: Get product catalogue summary cards
+    description: Returns counts for total products, variants, low stock, and out of stock items.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: Product summary counts
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalProducts: { type: integer, example: 45 }
+                totalVariants: { type: integer, example: 180 }
+                outOfStockCount: { type: integer, example: 3 }
+                lowStockCount: { type: integer, example: 8 }
+
+/api/admin/categories/summary:
+  get:
+    summary: Get categories summary metrics
+    description: Returns total category count, active categories, and top category by product count.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: Category summary breakdown
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalCategories: { type: integer, example: 6 }
+                activeCategories: { type: integer, example: 6 }
+                topCategoryName: { type: string, example: "Unstitched" }
+                topCategoryProducts: { type: integer, example: 22 }
+
+/api/admin/reviews/summary:
+  get:
+    summary: Get review feedback metrics
+    description: Returns review metrics including total reviews, average rating, rating distribution, and response rate.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: Review metrics and distribution
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalReviews: { type: integer, example: 142 }
+                avgRating: { type: number, example: 4.7 }
+                ratingDistribution:
+                  type: object
+                  properties:
+                    5: { type: integer, example: 102 }
+                    4: { type: integer, example: 28 }
+                    3: { type: integer, example: 8 }
+                    2: { type: integer, example: 3 }
+                    1: { type: integer, example: 1 }
+
+/api/admin/orders/summary:
+  get:
+    summary: Get order fulfillment summary cards
+    description: Returns total order counts categorized by fulfillment status (pending, processing, delivered, cancelled).
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: Order counts by status
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalOrders: { type: integer, example: 320 }
+                pendingOrders: { type: integer, example: 14 }
+                processingOrders: { type: integer, example: 26 }
+                completedOrders: { type: integer, example: 270 }
+                cancelledOrders: { type: integer, example: 10 }
+
+/api/admin/discounts/summary:
+  get:
+    summary: Get discount promotions summary
+    description: Returns active coupon counts, automatic promotions count, and total discount value applied.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: Discount summary breakdown
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalDiscounts: { type: integer, example: 12 }
+                activeDiscounts: { type: integer, example: 4 }
+                couponUsageCount: { type: integer, example: 89 }
+                totalDiscountAmount: { type: number, example: 145000 }
+
+/api/admin/users/summary:
+  get:
+    summary: Get user base summary metrics
+    description: Returns total user accounts, new customer sign-ups this month, and administrator count.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    responses:
+      200:
+        description: User base metrics
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                totalUsers: { type: integer, example: 512 }
+                newUsersThisMonth: { type: integer, example: 48 }
+                activeCustomers: { type: integer, example: 490 }
+                adminCount: { type: integer, example: 3 }
+
+/api/admin/stats:
+  get:
+    summary: Get aggregated business analytics
+    description: Returns high-level revenue and order stats over a specified date range.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: range
+        schema:
+          type: string
+          enum: [today, 7d, 30d, 90d, 1y]
+          default: today
+        description: Date range scope
+    responses:
+      200:
+        description: Aggregated analytics response
+      401:
+        description: No or invalid token
+
+/api/admin/products:
+  get:
+    summary: Stock overview of the whole catalogue (Paginated)
+    description: >
+      Returns all products with their individual variants, stock levels, and associated images.
+      Supports pagination cursor, search query, category filter, and stock status filter.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: integer
+          minimum: 0
+        description: ID of last item from previous page
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 20
+          default: 20
+        description: Number of records to return
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Search by product name or code
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Filter by category ID or name
+    responses:
+      200:
+        description: Paginated product list
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                pagination:
+                  type: object
+                  properties:
+                    nextCursor: { type: integer, nullable: true }
+                    limit: { type: integer }
+      401:
+        description: No or invalid token
 
   post:
-    summary: Create a product with its variants
-    description: >
-      The product and its variants are written in one transaction — a product
-      with no variants is unbuyable, so it is never left in that state.
-      At least one variant is required.
-
-
-      Photos are added afterwards, per variant, through POST /api/admin/images:
-      a product that has just been created legitimately has none yet.
+    summary: Create a new product with variants
+    description: Creates a new product record along with its variant specifications (size, colour, stock).
     tags:
       - Admin
     security:
@@ -51,46 +348,56 @@
             type: object
             required: [name, categoryId, price, variants]
             properties:
-              name:
-                {
-                  type: string,
-                  example: Ivory Chanderi 2-Piece Unstitched Suit,
-                }
-              categoryId: { type: integer, minimum: 1, example: 1 }
-              price: { type: number, example: 8500 }
-              description: { type: string, nullable: true }
+              name: { type: string, example: "Embroidered Lawn Suit" }
+              categoryId: { type: integer, example: 1 }
+              price: { type: number, example: 9500 }
+              description: { type: string, example: "3-piece luxury embroidered lawn suit with chiffon dupatta." }
               variants:
                 type: array
-                minItems: 1
                 items:
                   type: object
                   properties:
-                    size: { type: string, nullable: true, example: M }
-                    colour: { type: string, nullable: true, example: Ivory }
-                    stock: { type: integer, minimum: 0, example: 12 }
+                    size: { type: string, example: "M" }
+                    colour: { type: string, example: "Teal" }
+                    stock: { type: integer, example: 15 }
     responses:
       201:
-        description: The created product
+        description: Created product details
       400:
-        $ref: "#/components/responses/ValidationError"
-      401:
-        description: No or invalid token
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      500:
-        description: Internal server error
+        description: Validation error
 
-/api/admin/images:
+/api/admin/products/generate-description:
   post:
-    summary: Upload an image for a variant
-    description: >
-      Multipart upload. The file is written into the same uploads/clothes
-      directory the seeded photography lives in, under a generated name, and a
-      ProductImage row is created pointing at it — so an uploaded image is
-      served from the identical `/clothes/...` URL as a seeded one.
+    summary: Generate AI product description
+    description: Automatically generates an attractive, marketing-oriented product description based on name and category.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, categoryId]
+            properties:
+              name: { type: string, example: "Chanderi Silk Dupatta" }
+              categoryId: { type: integer, example: 2 }
+    responses:
+      200:
+        description: Generated description text
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: { type: string }
 
-
-      JPEG, PNG, WebP and SVG only, 5 MB by default (UPLOAD_MAX_MB).
+/api/admin/products/bulk-import:
+  post:
+    summary: Bulk import products from CSV/Excel file
+    description: Uploads a spreadsheet file to bulk import products, variants, and inventory into the database.
     tags:
       - Admin
     security:
@@ -101,58 +408,211 @@
         multipart/form-data:
           schema:
             type: object
-            required: [image, variantId]
             properties:
-              image:
+              file:
                 type: string
                 format: binary
-              variantId:
-                type: integer
-                example: 1
     responses:
-      201:
-        description: The stored image
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-                  example: Image uploaded
-                image:
-                  $ref: "#/components/schemas/AdminImage"
-      400:
-        description: No file, or an unsupported file type
-      401:
-        description: No or invalid token
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      404:
-        description: No variant has that id
-      409:
-        description: That display position is already taken
-      413:
-        description: The file is larger than the upload limit
-      500:
-        description: Internal server error
+      200:
+        description: Import summary result
+
+/api/admin/products/{id}:
+  patch:
+    summary: Update existing product details
+    description: Updates base product fields such as name, categoryId, price, or description.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Product ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name: { type: string }
+              categoryId: { type: integer }
+              price: { type: number }
+              description: { type: string }
+    responses:
+      200:
+        description: Updated product object
+
+  put:
+    summary: Replace existing product details
+    description: Full update of base product properties.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      200:
+        description: Updated product object
+
+  delete:
+    summary: Delete a product
+    description: Permanently removes a product and all associated variants and images.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      200:
+        description: Deletion confirmation message
 
 /api/admin/products/{id}/variants:
   post:
-    summary: Add a variant to an existing product
-    description: >
-      For a colourway or size that only appears after the product was
-      created. Stock is settable here because the variant is being made — to
-      change it later use PATCH /api/admin/variants/{id}.
+    summary: Add a variant to a product
+    description: Creates a new variant (size, colour, stock) under an existing product.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              size: { type: string, example: "L" }
+              colour: { type: string, example: "Maroon" }
+              stock: { type: integer, example: 20 }
+    responses:
+      201:
+        description: Created variant object
 
+/api/admin/variants/{id}:
+  patch:
+    summary: Update a product variant
+    description: Updates variant stock, size, or colour.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Variant ID
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              stock: { type: integer, example: 15 }
+              size: { type: string, example: "XL" }
+              colour: { type: string, example: "Navy" }
+    responses:
+      200:
+        description: Updated variant object
 
-      Size and colour are both optional: a product sold in one form only has
-      neither. That combination can exist once per product, so a second
-      variant matching an existing size and colour is refused.
+  delete:
+    summary: Delete a product variant
+    description: Removes a variant from its product.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    responses:
+      200:
+        description: Variant deletion confirmation
 
+/api/admin/images:
+  post:
+    summary: Upload image for a variant
+    description: Uploads an image file (JPEG, PNG, WebP) attached to a specific variant ID.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [variantId, file]
+            properties:
+              variantId: { type: integer, example: 10 }
+              file:
+                type: string
+                format: binary
+    responses:
+      201:
+        description: Created image record with static URL
 
-      The variant comes back with no photos. Add them through
-      POST /api/admin/images.
+/api/admin/orders:
+  get:
+    summary: List all customer orders (Paginated)
+    description: Returns paginated customer order records with status, line items, and review status.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: cursor
+        schema: { type: integer }
+      - in: query
+        name: limit
+        schema: { type: integer, default: 20 }
+      - in: query
+        name: search
+        schema: { type: string }
+      - in: query
+        name: status
+        schema: { type: string }
+    responses:
+      200:
+        description: Paginated orders list
+
+/api/admin/orders/{id}/status:
+  patch:
+    summary: Update order status
+    description: Updates fulfillment status of an order (e.g. confirmed, shipped, delivered, cancelled).
     tags:
       - Admin
     security:
@@ -162,210 +622,6 @@
         name: id
         required: true
         schema: { type: integer }
-        description: The product's Id
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              size: { type: string, nullable: true, example: M }
-              colour: { type: string, nullable: true, example: Ivory }
-              stock: { type: integer, minimum: 0, example: 12 }
-    responses:
-      201:
-        description: The created variant
-      400:
-        $ref: "#/components/responses/ValidationError"
-      401:
-        description: No or invalid token
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      404:
-        description: No product has that id
-      409:
-        description: That size and colour already exist on this product
-      500:
-        description: Internal server error
-
-/api/admin/products/{id}:
-  patch:
-    summary: Edit a product's details
-    description: >
-      Name, category, price and description. Stock is not settable here — it
-      belongs to the variant and has its own endpoint.
-
-
-      Only the fields present in the body are written, so saving a price
-      cannot blank a description the form never loaded. At least one field is
-      required.
-    tags:
-      - Admin
-    security:
-      - bearerAuth: []
-    parameters:
-      - in: path
-        name: id
-        required: true
-        schema: { type: integer, minimum: 1 }
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            minProperties: 1
-            properties:
-              name: { type: string }
-              categoryId: { type: integer, minimum: 1 }
-              price: { type: number }
-              description: { type: string, nullable: true }
-    responses:
-      200:
-        description: The updated product
-      400:
-        $ref: "#/components/responses/ValidationError"
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      404:
-        description: No product has that id
-      500:
-        description: Internal server error
-  delete:
-    summary: Delete a product
-    description: >
-      Removes the product, its variants and their image rows — the foreign
-      keys cascade.
-
-
-      Refused with a 409 if the product appears on any order: OrderItems
-      references it without an ON DELETE clause, and deleting it would leave
-      a blank line in someone's delivered order. Take an unwanted product off
-      sale by setting its stock to zero instead.
-
-
-      Image files are left on disk. The seeded photography is committed to the
-      repo and referenced by name in db:seed, so removing the files would
-      break re-seeding.
-    tags:
-      - Admin
-    security:
-      - bearerAuth: []
-    parameters:
-      - in: path
-        name: id
-        required: true
-        schema: { type: integer, minimum: 1 }
-    responses:
-      200:
-        description: Deleted
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      404:
-        description: No product has that id
-      409:
-        description: The product has been ordered and cannot be deleted
-      500:
-        description: Internal server error
-
-/api/admin/orders:
-  get:
-    summary: Every order placed, newest first
-    description: >
-      The whole order book with line items, for the admin orders screen.
-      Unpaginated, like the customer-facing history it mirrors — the screen
-      filters by status client-side.
-
-
-      The customer name and address come from the copy stored on the order at
-      checkout, not from the User row, so an order still reads correctly after
-      the customer edits their profile or deletes their account.
-    tags:
-      - Admin
-    security:
-      - bearerAuth: []
-    responses:
-      200:
-        description: The order book
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      500:
-        description: Internal server error
-
-/api/admin/stats:
-  get:
-    summary: Dashboard figures for a date range
-    description: >
-      Everything the admin dashboard plots, in one round trip: the four
-      headline KPIs, a zero-filled revenue trend, a fixed seven-day summary,
-      the five newest orders and the five best-selling products.
-
-
-      Cancelled and refunded orders are excluded from every revenue and unit
-      figure — they carry a TotalAmount that was never kept. `recentOrders` is
-      the exception and shows all statuses, since it is an activity feed and
-      hiding a cancellation would defeat its purpose.
-
-
-      `range` scopes the KPIs, the trend, the recent orders and the best
-      sellers. Two figures deliberately ignore it: `lastSevenDays` is a fixed
-      window so the panel means the same thing at every filter setting, and
-      `kpis.customers` is an all-time count, since a customer total is a
-      standing figure rather than something that accrues over a period.
-
-
-      The trend is bucketed to suit the span — hourly for today, daily up to
-      90 days, monthly for a year — and every bucket in the window is present
-      even when nothing sold, so a quiet day plots as zero instead of being
-      skipped.
-    tags:
-      - Admin
-    security:
-      - bearerAuth: []
-    parameters:
-      - in: query
-        name: range
-        required: false
-        schema:
-          type: string
-          enum: [today, 7d, 30d]
-          default: 30d
-        description: The window every scoped figure is measured over
-    responses:
-      200:
-        description: The dashboard figures
-      400:
-        $ref: "#/components/responses/ValidationError"
-      401:
-        description: No or invalid token
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      500:
-        description: Internal server error
-
-/api/admin/orders/{id}/status:
-  patch:
-    summary: Move an order to another status
-    description: >
-      Any of the seven statuses, in any order. There is deliberately no state
-      machine: real fulfilment goes backwards often enough — a shipment
-      returned to the depot, a refund reversed — that enforcing a sequence
-      would obstruct more than it protects.
-
-
-      Note this does not restock anything. Cancelling through here is an
-      administrative correction; the customer's own cancel endpoint is what
-      returns stock.
-    tags:
-      - Admin
-    security:
-      - bearerAuth: []
-    parameters:
-      - in: path
-        name: id
-        required: true
-        schema: { type: integer, minimum: 1 }
     requestBody:
       required: true
       content:
@@ -376,35 +632,36 @@
             properties:
               status:
                 type: string
-                enum:
-                  [
-                    pending,
-                    confirmed,
-                    processing,
-                    shipped,
-                    delivered,
-                    cancelled,
-                    refunded,
-                  ]
+                enum: [pending, confirmed, processing, shipped, delivered, cancelled]
     responses:
       200:
-        description: The updated order
-      400:
-        $ref: "#/components/responses/ValidationError"
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      404:
-        description: No order has that id
-      500:
-        description: Internal server error
+        description: Updated order object
 
-/api/admin/products/bulk-import:
+/api/admin/categories:
+  get:
+    summary: List categories (Paginated)
+    description: Returns paginated categories list with product counts.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: cursor
+        schema: { type: integer }
+      - in: query
+        name: limit
+        schema: { type: integer, default: 20 }
+      - in: query
+        name: search
+        schema: { type: string }
+    responses:
+      200:
+        description: Paginated categories list
+
   post:
-    summary: Bulk import products and variants via CSV and ZIP files
-    description: >
-      Accepts a CSV metadata file and a ZIP archive containing images.
-      Validates each row for duplicate codes and size/colour variant combos,
-      saves valid images with UUID filenames, and performs bulk DB insertion.
+    summary: Create a new category
+    description: Creates a new product category.
     tags:
       - Admin
     security:
@@ -412,48 +669,231 @@
     requestBody:
       required: true
       content:
-        multipart/form-data:
+        application/json:
           schema:
             type: object
-            required: [csv, zip]
+            required: [name]
             properties:
-              csv:
-                type: string
-                format: binary
-                description: The CSV file containing product & variant data
-              zip:
-                type: string
-                format: binary
-                description: The ZIP file containing image files
+              name: { type: string, example: "Shawls & Stoles" }
+              description: { type: string, example: "Luxury wool and pashmina shawls." }
+              image: { type: string, nullable: true }
+    responses:
+      201:
+        description: Created category object
+
+/api/admin/categories/{id}:
+  patch:
+    summary: Update a category
+    description: Updates category details (name, description, image).
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name: { type: string }
+              description: { type: string }
+              image: { type: string }
     responses:
       200:
-        description: Bulk import processing report with valid/invalid details and report CSV
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message: { type: string }
-                summary:
-                  type: object
-                  properties:
-                    totalRows: { type: integer }
-                    successCount: { type: integer }
-                    failedCount: { type: integer }
-                    warningCount: { type: integer }
-                valid:
-                  type: array
-                  items:
-                    type: object
-                invalid:
-                  type: array
-                  items:
-                    type: object
-                reportCsv: { type: string }
-      400:
-        $ref: "#/components/responses/ValidationError"
-      403:
-        $ref: "#/components/responses/AdminOnly"
-      500:
-        description: Internal server error
+        description: Updated category object
 
+  delete:
+    summary: Delete a category
+    description: Deletes a category if no active products are associated.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    responses:
+      200:
+        description: Category deletion confirmation
+
+/api/admin/discounts:
+  get:
+    summary: List discount promotions (Paginated)
+    description: Returns paginated discounts (coupon codes & automatic sales).
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: cursor
+        schema: { type: integer }
+      - in: query
+        name: limit
+        schema: { type: integer, default: 20 }
+      - in: query
+        name: search
+        schema: { type: string }
+      - in: query
+        name: type
+        schema: { type: string, enum: [all, coupon, automatic] }
+    responses:
+      200:
+        description: Paginated discounts list
+
+  post:
+    summary: Create a discount promotion
+    description: Creates a coupon code or automatic discount.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, type, valueType, value]
+            properties:
+              name: { type: string, example: "Summer Sale 15%" }
+              type: { type: string, enum: [coupon, automatic], example: "coupon" }
+              code: { type: string, example: "SUMMER15" }
+              valueType: { type: string, enum: [percentage, fixed], example: "percentage" }
+              value: { type: number, example: 15 }
+              minOrderAmount: { type: number, nullable: true, example: 5000 }
+              startAt: { type: string, format: date-time, nullable: true }
+              endAt: { type: string, format: date-time, nullable: true }
+              usageLimit: { type: integer, nullable: true, example: 100 }
+              isActive: { type: boolean, default: true }
+    responses:
+      201:
+        description: Created discount object
+
+/api/admin/discounts/{id}:
+  patch:
+    summary: Update a discount promotion
+    description: Updates properties of an existing discount or coupon.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+    responses:
+      200:
+        description: Updated discount object
+
+  delete:
+    summary: Delete a discount promotion
+    description: Deletes a discount or coupon code.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    responses:
+      200:
+        description: Discount deletion confirmation
+
+/api/admin/users:
+  get:
+    summary: List registered users (Paginated)
+    description: Returns paginated user accounts with roles and order history counts.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: cursor
+        schema: { type: integer }
+      - in: query
+        name: limit
+        schema: { type: integer, default: 20 }
+      - in: query
+        name: search
+        schema: { type: string }
+      - in: query
+        name: role
+        schema: { type: string, enum: [all, customer, admin] }
+    responses:
+      200:
+        description: Paginated users list
+
+/api/admin/users/{id}:
+  patch:
+    summary: Update a user account
+    description: Updates user details or promotes/demotes user roles.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              role: { type: string, enum: [customer, admin] }
+              name: { type: string }
+              phone: { type: string }
+              address: { type: string }
+              city: { type: string }
+              state: { type: string }
+              postalCode: { type: string }
+    responses:
+      200:
+        description: Updated user object
+
+/api/admin/reviews:
+  get:
+    summary: List product reviews (Paginated)
+    description: Returns paginated product reviews with ratings, text, and customer information.
+    tags:
+      - Admin
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: query
+        name: cursor
+        schema: { type: integer }
+      - in: query
+        name: limit
+        schema: { type: integer, default: 20 }
+      - in: query
+        name: search
+        schema: { type: string }
+      - in: query
+        name: rating
+        schema: { type: integer, minimum: 1, maximum: 5 }
+    responses:
+      200:
+        description: Paginated reviews list

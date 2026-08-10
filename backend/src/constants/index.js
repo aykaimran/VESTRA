@@ -39,7 +39,7 @@ export const CLOSED_STATUSES = [ORDER_STATUS.CANCELLED, ORDER_STATUS.REFUNDED];
 export const VOIDED_STATUSES = [ORDER_STATUS.CANCELLED, ORDER_STATUS.REFUNDED];
 
 // Dashboard time-filter options
-export const TIME_FILTERS = ["today", "7d", "30d"];
+export const TIME_FILTERS = ["1d", "7d", "30d"];
 
 export const STOCK_LEVELS = {
   OUT: "out",

@@ -22,7 +22,7 @@ import StatusBadge from "../OrderStatus";
 import RevenueChart from "./RevenueChart";
 
 const RANGES = [
-  { value: "today", label: "Today" },
+  { value: "1d", label: "1 day" },
   { value: "7d", label: "7 days" },
   { value: "30d", label: "30 days" },
 ];
@@ -30,7 +30,7 @@ const RANGES = [
 const WEEK_DAYS = 7;
 
 const RANGE_HINT = {
-  today: "Today",
+  "1d": "Last 1 day",
   "7d": "Last 7 days",
   "30d": "Last 30 days",
 };
@@ -273,7 +273,7 @@ function DashboardSkeleton() {
 }
 
 export default function AdminDashboard() {
-  const [range, setRange] = useQueryState("range", "today");
+  const [range, setRange] = useQueryState("range", "1d");
   const [kpisData, setKpisData] = useState(null);
   const [weeklyStats, setWeeklyStats] = useState(null);
   const [recentData, setRecentData] = useState(null);
@@ -420,7 +420,7 @@ export default function AdminDashboard() {
                       Orders per day
                     </p>
                     <p className="text-xl font-light text-cream mt-0.5 tabular-nums">
-                      {weeklyStats?.ordersPerDay ?? 0}
+                      {Math.ceil(weeklyStats?.ordersPerDay ?? 0)}
                     </p>
                   </div>
                   <div className="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">

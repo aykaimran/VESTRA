@@ -119,7 +119,7 @@ export const imageSchema = Joi.object({
 
 export { ORDER_STATUSES } from "../constants/index.js";
 
-export const STATS_RANGES = ["today", "7d", "30d"];
+export const STATS_RANGES = ["1d", "7d", "30d"];
 
 export const statsRangeSchema = Joi.object({
   range: Joi.string()
@@ -139,7 +139,6 @@ export const timeFilterSchema = Joi.object({
       "any.required": "timeFilter is required",
     }),
 });
-
 
 export const orderStatusSchema = Joi.object({
   status: Joi.string()
