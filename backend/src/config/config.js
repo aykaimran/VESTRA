@@ -94,6 +94,20 @@ const config = {
     pass: process.env.SMTP_PASS || "",
     from: process.env.SMTP_FROM || "VESTRA <no-reply@vestra.com>",
   },
+  milvus: {
+    address: process.env.MILVUS_ADDRESS || "localhost:19530",
+    database: process.env.MILVUS_DATABASE || "ecommerce",
+    collectionName: process.env.MILVUS_COLLECTION || "products",
+    embeddingModel: process.env.EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2",
+    embeddingDim: Number(process.env.EMBEDDING_DIM) || 384,
+    batchSize: Number(process.env.MILVUS_BATCH_SIZE) || 50,
+    embeddingBatchSize: Number(process.env.EMBEDDING_BATCH_SIZE) || 32,
+    indexType: process.env.MILVUS_INDEX_TYPE || "IVF_FLAT",
+    metricType: process.env.MILVUS_METRIC_TYPE || "COSINE",
+    indexParams: {
+      nlist: Number(process.env.MILVUS_NLIST) || 128,
+    },
+  },
 };
 
 export default config;

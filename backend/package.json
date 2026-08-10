@@ -7,10 +7,13 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "db:seed": "node src/scripts/seed.js"
+    "db:seed": "node src/scripts/seed.js",
+    "milvus:seed": "node src/scripts/milvusSeed.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@huggingface/transformers": "^4.2.0",
+    "@zilliz/milvus2-sdk-node": "^3.0.4",
     "adm-zip": "^0.6.0",
     "axios": "^1.18.1",
     "bcryptjs": "^2.4.3",
