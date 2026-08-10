@@ -384,7 +384,7 @@ export default function AdminDashboard() {
             <Kpi
               label="Customers"
               value={formatCount(summary?.customers ?? 0)}
-              hint="All time"
+              hint={RANGE_HINT[range]}
               accent={ACCENT.customers}
               icon={ICON.customers}
             />
