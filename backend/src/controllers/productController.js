@@ -27,7 +27,7 @@ export const getProducts = async (req, res) => {
       category,
       stockLevel,
     );
-    res.json(buildPage(rows, limit));
+    res.json(buildPage(rows, limit, categories ? { categories } : {}));
   } catch (error) {
     return handleError(res, error, "Fetch products");
   }

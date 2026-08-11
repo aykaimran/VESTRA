@@ -8,6 +8,7 @@ import sequelize from "../config/db.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import { throwError } from "./errorService.js";
 import { VOIDED_STATUSES, TIME_FILTERS } from "../constants/index.js";
+import { indexProduct } from "./knowledgeService.js";
 
 const parseImages = (imagesJson) => {
   try {
@@ -55,14 +56,12 @@ const addVariantImage = async (variantId, file) => {
 const createProduct = async (body, files = []) => {
   const { name, code, categoryId, price, description, variants, details } =
     body;
-
   const [category] = await sequelize.query(
     `SELECT name FROM Categories WHERE id = :categoryId`,
     { replacements: { categoryId }, type: QueryTypes.SELECT },
   );
   if (!category) throwError(400, "That category does not exist");
 
-  //check for duplicate code
   const [existingCode] = await sequelize.query(
     `SELECT id FROM Products WHERE code = :code`,
     { replacements: { code }, type: QueryTypes.SELECT },
@@ -90,7 +89,7 @@ const createProduct = async (body, files = []) => {
     files.forEach((file) => {
       const match = file.fieldname.match(/^images_(\d+)$/);
       if (match) {
-        const idx = parseInt(match[1], 10); //base 10 conversion
+        const idx = parseInt(match[1], 10);
         if (!filesByVariantIndex[idx]) {
           filesByVariantIndex[idx] = [];
         }
@@ -121,7 +120,6 @@ const createProduct = async (body, files = []) => {
       },
     );
   }
-
   const rows = await sequelize.query(
     `SELECT id, size, colour, stockQuantity AS stock, images
      FROM ProductVariants WHERE productId = :productId ORDER BY id`,
@@ -150,7 +148,7 @@ const createProduct = async (body, files = []) => {
     };
   });
 
-  return {
+  const product = {
     id: productId,
     code,
     name,
@@ -162,6 +160,15 @@ const createProduct = async (body, files = []) => {
     stock: rows.reduce((total, row) => total + Number(row.stock), 0),
     variants: parsedVariants,
   };
+
+  try {
+    await indexProduct(product);
+    console.log(`Product ${productId} indexed in Milvus`);
+  } catch (error) {
+    console.error(`Failed to index product ${productId}:`, error);
+  }
+
+  return product;
 };
 
 const addProductVariant = async (productId, body) => {

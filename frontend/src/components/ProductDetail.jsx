@@ -497,6 +497,9 @@ export default function ProductDetail() {
                 </div>
               )}
             </div>
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-light text-cream tracking-tight leading-tight">
+              {product.name}
+            </h1>
 
             {product.description && (
               <p className="text-xs sm:text-sm font-light leading-relaxed text-mist max-w-sm">

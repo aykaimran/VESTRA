@@ -104,7 +104,10 @@ export default function DiscountBanner({ onHeightChange }) {
   const [loading, setLoading] = useState(true);
   const [expired, setExpired] = useState(false);
   const [dismissed, setDismissed] = useState(() => {
-    return sessionStorage.getItem("discount_banner_dismissed") === "true";
+    const dismissedState =
+      sessionStorage.getItem("discount_banner_dismissed") === "true";
+    console.log("Banner dismissed state:", dismissedState); // ← Add this
+    return dismissedState;
   });
 
   useEffect(() => {
@@ -168,7 +171,7 @@ export default function DiscountBanner({ onHeightChange }) {
 
   return (
     <div
-      className="fixed inset-x-0 top-0 z-[49] bg-gradient-to-r from-emerald-900/90 via-emerald-800/80 to-emerald-900/90 border-b border-emerald-700/30"
+      className="sticky top-0 z-[9999] bg-gradient-to-r from-emerald-900/90 via-emerald-800/80 to-emerald-900/90 border-b border-emerald-700/30"
       data-discount-banner
     >
       <div className="mx-auto max-w-7xl">

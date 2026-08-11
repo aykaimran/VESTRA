@@ -25,26 +25,18 @@ const TYPE_ICON = {
     "M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.746 3.746 0 0121 12z",
 };
 
-const MAX_AMOUNT = 100000;
+const MAX_AMOUNT = 100000000;
 const MAX_PERCENTAGE = 100;
 
 const validateNumberInput = (value, options = {}) => {
-  const {
-    min = 0,
-    max = MAX_AMOUNT,
-    allowDecimal = true,
-    isPercentage = false,
-  } = options;
-  if (value === "") return "";
+  const { allowDecimal = true, isPercentage = false } = options;
+  if (value === "") return value;
 
   const regex = allowDecimal ? /^\d*\.?\d*$/ : /^\d*$/;
   if (!regex.test(value)) return null;
 
   const numValue = Number(value);
   if (isNaN(numValue)) return null;
-
-  if (numValue < min) return String(min);
-  if (numValue > max) return String(max);
 
   if (isPercentage && numValue > MAX_PERCENTAGE) {
     return String(MAX_PERCENTAGE);
@@ -54,18 +46,11 @@ const validateNumberInput = (value, options = {}) => {
 };
 
 const createNumberHandler = (setField, options = {}) => {
-  const {
-    min = 0,
-    max = MAX_AMOUNT,
-    allowDecimal = true,
-    isPercentage = false,
-  } = options;
+  const { allowDecimal = true, isPercentage = false } = options;
 
   return (e) => {
     const val = e.target.value;
     const validated = validateNumberInput(val, {
-      min,
-      max,
       allowDecimal,
       isPercentage,
     });
@@ -76,20 +61,15 @@ const createNumberHandler = (setField, options = {}) => {
 };
 
 const formatNumberOnBlur = (setField, options = {}) => {
-  const { min = 0, max = MAX_AMOUNT, allowDecimal = true } = options;
+  const { allowDecimal = true } = options;
 
   return (e) => {
     const val = e.target.value;
-    if (val !== "") {
-      const num = Number(val);
-      if (!isNaN(num) && num >= min && num <= max) {
-        const formatted = allowDecimal ? String(num) : String(Math.floor(num));
-        setField(formatted);
-      } else if (num < min) {
-        setField(String(min));
-      } else if (num > max) {
-        setField(String(max));
-      }
+    if (val !== "" && !isNaN(Number(val)) && Number(val) >= 0) {
+      const formatted = allowDecimal
+        ? String(Number(val))
+        : String(Math.floor(Number(val)));
+      setField(formatted);
     }
   };
 };

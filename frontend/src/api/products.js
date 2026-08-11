@@ -30,3 +30,12 @@ export async function getProduct(id) {
   const data = await apiClient.get(url, PUBLIC);
   return data.product;
 }
+
+export async function aiSearchProducts(query) {
+  const data = await apiClient.post(
+    ENDPOINTS.products.aiSearch.path,
+    { query },
+    PUBLIC,
+  );
+  return data.products;
+}

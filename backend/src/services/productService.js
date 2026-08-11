@@ -528,4 +528,55 @@ const getProductSummary = async () => {
   };
 };
 
-export { getProducts, getProductById, getProductSummary };
+const getProductsByIds = async (ids) => {
+  if (!ids || ids.length === 0) return [];
+
+  const numericIds = ids.map(Number);
+
+  const rows = await sequelize.query(
+    `SELECT p.id, p.name, p.description, p.categoryId, p.price,
+            c.name AS categoryName,
+            v.id AS variantId, v.colour, v.size, v.stockQuantity, v.images AS imagesJson
+     FROM Products p
+     INNER JOIN Categories c ON c.id = p.categoryId AND c.isVisible = 1
+     LEFT JOIN ProductVariants v ON v.productId = p.id
+     WHERE p.id IN (:ids)
+     ORDER BY p.id ASC, v.id ASC`,
+    { replacements: { ids: numericIds }, type: QueryTypes.SELECT },
+  );
+
+  const productMap = new Map();
+  const variantsSeen = new Set();
+
+  for (const row of rows) {
+    if (!productMap.has(row.id)) {
+      productMap.set(row.id, {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        categoryId: row.categoryId,
+        category: row.categoryName ?? null,
+        price: Number(row.price),
+        image: null,
+        colour: null,
+        size: null,
+        stock: 0,
+      });
+    }
+    const product = productMap.get(row.id);
+
+    if (row.variantId && !variantsSeen.has(row.variantId)) {
+      variantsSeen.add(row.variantId);
+      const imgs = parseImages(row.imagesJson);
+      product.stock += row.stockQuantity ?? 0;
+      if (!product.image) {
+        product.image = imgs[0] ? toAbsoluteImageUrl(imgs[0].imageUrl) : null;
+        product.colour = row.colour ?? null;
+        product.size = row.size ?? null;
+      }
+    }
+  }
+  return numericIds.map((id) => productMap.get(id)).filter(Boolean); //reorder to match input order and filter out any missing products
+};
+
+export { getProducts, getProductById, getProductSummary, getProductsByIds };

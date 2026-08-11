@@ -1,12 +1,13 @@
 /**
- * milvusSeed.js
- *
  * Reads product + variant data from MySQL, generates 384-dim embeddings
- * using Xenova/all-MiniLM-L6-v2 via Transformers.js, and upserts them
+ * using Xenova/all-MiniLM-L6-v2 via Transformers.js, and inserts them
  * into a Milvus collection called "products".
  *
  * Run:
- *   node src/scripts/milvusSeed.js
+ * node src/scripts/milvusSeed.js
+ *
+ * Install dependencies:
+ * npm install @zilliz/milvus2-sdk-node @huggingface/transformers
  */
 
 import mysql from "mysql2/promise";
@@ -43,16 +44,25 @@ async function fetchAllProducts(db) {
       p.description  AS productDescription,
       p.price        AS productPrice,
       p.details      AS productDetails,
+
       c.name         AS categoryName,
       c.description  AS categoryDescription,
-      pv.id          AS variantId,
+
+      pv.id          AS productVariantId,
       pv.size        AS variantSize,
       pv.colour      AS variantColour
+
     FROM Products p
-    JOIN Categories c ON c.id = p.categoryId
-    JOIN ProductVariants pv ON pv.productId = p.id
+
+    JOIN Categories c
+      ON c.id = p.categoryId
+
+    JOIN ProductVariants pv
+      ON pv.productId = p.id
+
     ORDER BY p.id, pv.id
   `);
+
   return rows;
 }
 
@@ -62,11 +72,13 @@ function buildSearchText(row) {
     row.productDescription,
     row.categoryName,
     row.categoryDescription,
-    row.productPrice != null ? `Price: ${row.productPrice}` : null,
+
+    row.productPrice != null ? `Price: PKR ${row.productPrice}` : null,
+
     row.variantSize ? `Size: ${row.variantSize}` : null,
+
     row.variantColour ? `Colour: ${row.variantColour}` : null,
   ];
-
   if (row.productDetails?.tags?.length) {
     parts.push(row.productDetails.tags.join(" "));
   }
@@ -76,26 +88,23 @@ function buildSearchText(row) {
 
 async function loadEmbeddingModel() {
   console.log(`Loading embedding model: ${MODEL_NAME}...`);
+
   console.log(
     "First run will download the model (~90 MB) from Hugging Face.\n",
   );
-  const extractor = await pipeline("feature-extraction", MODEL_NAME);
+
+  const embeddingModel = await pipeline("feature-extraction", MODEL_NAME);
   console.log("Model loaded.\n");
-  return extractor;
+
+  return embeddingModel;
 }
 
-async function generateEmbeddingsBatch(extractor, texts) {
-  const output = await extractor(texts, {
+async function generateEmbeddingsBatch(embeddingModel, texts) {
+  const output = await embeddingModel(texts, {
     pooling: "mean",
     normalize: true,
   });
-  // outputwith shape [batch_size, embedding_dim]
   return output.tolist().map((embedding) => Array.from(embedding));
-}
-
-async function generateEmbedding(extractor, text) {
-  const output = await extractor(text, { pooling: "mean", normalize: true });
-  return Array.from(output.tolist()[0]);
 }
 
 async function connectMilvus() {
@@ -103,7 +112,9 @@ async function connectMilvus() {
     address: MILVUS_ADDRESS,
     database: MILVUS_DATABASE,
   });
+
   console.log(`Connected to Milvus at ${MILVUS_ADDRESS}`);
+
   return client;
 }
 
@@ -113,22 +124,22 @@ async function ensureCollection(client) {
   });
 
   if (exists.value) {
-    console.log(`Collection "${COLLECTION_NAME}" exists. Dropping it...`);
-    await client.dropCollection({
-      collection_name: COLLECTION_NAME,
-    });
-    console.log(`Collection "${COLLECTION_NAME}" dropped.`);
+    console.log(`Collection "${COLLECTION_NAME}" already exists.`);
+
+    return;
   }
 
   console.log(`Creating collection "${COLLECTION_NAME}"...`);
+
   await client.createCollection({
     collection_name: COLLECTION_NAME,
+
     fields: [
       {
-        name: "id",
+        name: "productVariantId",
         data_type: DataType.Int64,
         is_primary_key: true,
-        autoID: true,
+        autoID: false,
       },
       {
         name: "embeddings",
@@ -137,11 +148,12 @@ async function ensureCollection(client) {
       },
       {
         name: "productId",
-        data_type: DataType.Int32,
+        data_type: DataType.Int64,
       },
       {
-        name: "productVariantId",
-        data_type: DataType.Int32,
+        name: "originalText",
+        data_type: DataType.VarChar,
+        max_length: 4096,
       },
     ],
   });
@@ -154,128 +166,217 @@ async function ensureCollection(client) {
     params: INDEX_PARAMS,
   });
 
-  console.log(
-    `Collection "${COLLECTION_NAME}" created with ${INDEX_TYPE} index.`,
-  );
+  console.log(`Collection "${COLLECTION_NAME}" created with COSINE index.`);
 }
 
-async function flushCollection(client) {
-  console.log("Flushing collection to disk...");
-  await client.flush({
-    collection_names: [COLLECTION_NAME],
+async function ensurePartition(client, productId) {
+  const partitionName = `product_${productId}`;
+
+  const result = await client.listPartitions({
+    collection_name: COLLECTION_NAME,
   });
-  console.log("Collection flushed successfully");
-}
 
-async function batchInsert(client, records) {
+  const partitions = result.partition_names || [];
+
+  if (!partitions.includes(partitionName)) {
+    console.log(`Creating partition "${partitionName}"...`);
+
+    await client.createPartition({
+      collection_name: COLLECTION_NAME,
+      partition_name: partitionName,
+    });
+  }
+
+  return partitionName;
+}
+async function insertIntoPartition(client, partitionName, records) {
   for (let i = 0; i < records.length; i += BATCH_SIZE) {
     const batch = records.slice(i, i + BATCH_SIZE);
 
     await client.insert({
       collection_name: COLLECTION_NAME,
-      data: batch.map((r) => ({
-        embeddings: r.embeddings,
-        productId: r.productId,
-        productVariantId: r.productVariantId,
+      partition_name: partitionName,
+
+      data: batch.map((record) => ({
+        productVariantId: record.productVariantId,
+        embeddings: record.embeddings,
+        productId: record.productId,
+        originalText: record.originalText,
       })),
     });
 
     console.log(
-      `  ✔ Inserted batch ${Math.floor(i / BATCH_SIZE) + 1} ` +
-        `(rows ${i + 1}–${Math.min(i + BATCH_SIZE, records.length)} of ${records.length})`,
+      `    Inserted batch ${Math.floor(i / BATCH_SIZE) + 1} ` +
+        `(${i + 1}–${Math.min(
+          i + BATCH_SIZE,
+          records.length,
+        )} of ${records.length})`,
     );
   }
 }
 
-async function buildRecords(extractor, rows) {
-  const records = [];
+async function flushCollection(client) {
+  console.log("Flushing collection...");
+
+  await client.flush({
+    collection_names: [COLLECTION_NAME],
+  });
+
+  console.log("Collection flushed successfully.");
+}
+
+async function loadCollection(client) {
+  console.log("Loading collection...");
+
+  await client.loadCollection({
+    collection_name: COLLECTION_NAME,
+  });
+
+  console.log("Collection loaded successfully.");
+}
+
+async function buildRecords(embeddingModel, rows) {
+  const productRecords = [];
+
   const texts = [];
-  const rowData = [];
+  const variantData = [];
 
   console.log(`Building texts for ${rows.length} rows...`);
+
   for (const row of rows) {
     const text = buildSearchText(row);
+
     texts.push(text);
-    rowData.push({
+    variantData.push({
+      productVariantId: row.productVariantId,
+
       productId: row.productId,
-      variantId: row.variantId,
+
+      originalText: text,
     });
   }
 
   console.log(`Generating embeddings in batches of ${EMBEDDING_BATCH_SIZE}...`);
+
   let totalEmbeddings = 0;
 
   for (let i = 0; i < texts.length; i += EMBEDDING_BATCH_SIZE) {
     const batchTexts = texts.slice(i, i + EMBEDDING_BATCH_SIZE);
+
     const batchEmbeddings = await generateEmbeddingsBatch(
-      extractor,
+      embeddingModel,
       batchTexts,
     );
 
     for (let j = 0; j < batchEmbeddings.length; j++) {
       const idx = i + j;
-      records.push({
+
+      productRecords.push({
+        productVariantId: variantData[idx].productVariantId,
+        productId: variantData[idx].productId,
+        originalText: variantData[idx].originalText,
         embeddings: batchEmbeddings[j],
-        productId: rowData[idx].productId,
-        productVariantId: rowData[idx].variantId,
       });
     }
 
     totalEmbeddings += batchEmbeddings.length;
+
     console.log(
       `  Generated ${totalEmbeddings}/${texts.length} embeddings ` +
         `(batch ${Math.floor(i / EMBEDDING_BATCH_SIZE) + 1})`,
     );
   }
 
-  return records;
+  return productRecords;
 }
 
 async function indexAllProducts() {
-  console.log("  Milvus Seed - ALL products");
-
+  console.log("Milvus Seed - ALL products");
   let db = null;
 
   try {
+    console.log("Connecting to MySQL...");
+
     db = await createDbConnection();
+
     console.log("Connected to MySQL database.\n");
 
+    console.log("Connecting to Milvus...");
+
     const client = await connectMilvus();
+
     console.log("Connected to Milvus.\n");
+    console.log(`Checking collection "${COLLECTION_NAME}"...`);
 
     await ensureCollection(client);
+
     console.log(`Collection "${COLLECTION_NAME}" is ready.\n`);
-
     console.log("Reading products from MySQL...");
+
     const rows = await fetchAllProducts(db);
-    console.log(`   Found ${rows.length} product-variant rows.\n`);
 
-    const extractor = await loadEmbeddingModel();
+    console.log(`Found ${rows.length} product-variant rows.\n`);
 
-    console.log("Generating embeddings in batches...");
-    const records = await buildRecords(extractor, rows);
+    if (rows.length === 0) {
+      console.log("No products found. Exiting.");
+
+      return;
+    }
+    const embeddingModel = await loadEmbeddingModel();
+
+    console.log("Generating embeddings...");
+
+    const records = await buildRecords(embeddingModel, rows);
+
     console.log(`Generated ${records.length} embeddings.\n`);
 
-    console.log("Inserting into Milvus...");
-    await batchInsert(client, records);
-    await flushCollection(client);
+    console.log("Sample generated record:");
 
+    const recordsByProduct = new Map();
+
+    for (const record of records) {
+      if (!recordsByProduct.has(record.productId)) {
+        recordsByProduct.set(record.productId, []);
+      }
+
+      recordsByProduct.get(record.productId).push(record);
+    }
+
+    console.log(`\nFound ${recordsByProduct.size} products to index.\n`);
+
+    for (const [productId, productRecords] of recordsByProduct) {
+      console.log(
+        `Indexing product ${productId} ` +
+          `(${productRecords.length} variants)...`,
+      );
+
+      const partitionName = await ensurePartition(client, productId);
+
+      console.log(`  Partition: ${partitionName}`);
+
+      await insertIntoPartition(client, partitionName, productRecords);
+    }
+    await flushCollection(client);
+    await loadCollection(client);
     console.log(
-      `\nDone! ${records.length} vectors indexed into "${COLLECTION_NAME}".`,
+      `Done! ${records.length} vectors indexed into "${COLLECTION_NAME}".`,
     );
   } catch (error) {
     console.error("Error during full indexing:", error.message);
     console.error(error.stack);
+
     throw error;
   } finally {
     if (db) {
       await db.end();
-      console.log("MySQL connection closed");
+
+      console.log("MySQL connection closed.");
     }
   }
 }
 
 indexAllProducts().catch(() => {
-  console.error("Error during full indexing:");
+  console.error("Milvus indexing failed.");
+
   process.exit(1);
 });

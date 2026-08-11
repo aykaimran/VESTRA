@@ -43,7 +43,7 @@ export function useScrollMemory(ready = true) {
     // normally browser try to restore the scroll position when you navigate back or forward, but we want to handle that ourselves, so we set it to manual.
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = window.scrollY;
     let frame = 0; //used to prevent saving the scroll position hundreds of times every second.
 

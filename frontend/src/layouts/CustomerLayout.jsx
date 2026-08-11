@@ -1,11 +1,11 @@
 /**
  * Wraps every customer-facing route: the shop navbar plus the page itself.
  */
-import { useState, useEffect } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Navbar from "../components/Navbar";
 import DiscountBanner from "../components/DiscountBanner";
+import { useState } from "react";
 
 export default function CustomerLayout() {
   const { isAdmin } = useAuth();
@@ -21,7 +21,6 @@ export default function CustomerLayout() {
         className="min-h-screen"
         style={{
           paddingTop: `${bannerHeight}px`,
-          transition: "padding-top 0.3s ease",
         }}
       >
         <Outlet />

@@ -723,8 +723,12 @@ export default function ProductEditor({
         if (nameTrim !== (product.name || "")) payload.name = nameTrim;
         if (catIdNum !== product.categoryId) payload.categoryId = catIdNum;
         if (priceNum !== product.price) payload.price = priceNum;
-        if (descTrim !== (product.description || "")) payload.description = descTrim;
-        if (JSON.stringify(newDetails) !== JSON.stringify(product.details || null)) payload.details = newDetails;
+        if (descTrim !== (product.description || ""))
+          payload.description = descTrim;
+        if (
+          JSON.stringify(newDetails) !== JSON.stringify(product.details || null)
+        )
+          payload.details = newDetails;
 
         const variantChanges = {
           deletedIds: deletedVariantIds,
@@ -964,25 +968,28 @@ export default function ProductEditor({
                 <input
                   id="product-price"
                   type="number"
-                  min="1"
-                  step="0.01"
+                  min="0"
+                  step="1"
                   value={values.price}
-                  onChange={createNumberHandler(
-                    (val) => setValues((prev) => ({ ...prev, price: val })),
-                    {
-                      min: 1,
-                      max: MAX_AMOUNT,
-                      allowDecimal: true,
-                    },
-                  )}
-                  onBlur={formatNumberOnBlur(
-                    (val) => setValues((prev) => ({ ...prev, price: val })),
-                    {
-                      min: 1,
-                      max: MAX_AMOUNT,
-                      allowDecimal: true,
-                    },
-                  )}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    // Allow empty string or valid numbers
+                    if (val === "" || /^\d*\.?\d*$/.test(val)) {
+                      setValues((prev) => ({ ...prev, price: val }));
+                      setStatus((prev) =>
+                        prev.error ? { ...prev, error: "" } : prev,
+                      );
+                    }
+                  }}
+                  onBlur={(e) => {
+                    const val = e.target.value;
+                    if (val !== "" && !isNaN(Number(val)) && Number(val) >= 0) {
+                      setValues((prev) => ({
+                        ...prev,
+                        price: String(Number(val)),
+                      }));
+                    }
+                  }}
                   placeholder="8500"
                   className={`${FIELD} tabular-nums`}
                   required

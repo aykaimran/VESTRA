@@ -136,6 +136,12 @@ export const ENDPOINTS = {
       description: "Bulk import products",
       requiresAuth: true,
     },
+    aiSearch: {
+      method: "POST",
+      path: `/products/search`,
+      description: "Semantic AI product search via Milvus",
+      requiresAuth: false,
+    },
   },
 
   orders: {
