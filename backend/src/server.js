@@ -16,7 +16,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: config.server.clientOrigin,
+    origin: "*",
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "QUERY"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),

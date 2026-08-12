@@ -20,7 +20,7 @@ const config = {
     clientOrigin: process.env.CLIENT_ORIGIN || "*",
     publicUrl: (
       process.env.PUBLIC_URL ||
-      `http://localhost:${Number(process.env.PORT) || 5000}`
+      `http://172.20.2.72:${Number(process.env.PORT) || 5000}`
     ).replace(/\/$/, ""),
   },
 
