@@ -47,8 +47,9 @@ const getCategoryById = async (id) => {
 };
 
 const getCategories = async (cursor, limit = MAX_LIMIT, search = "") => {
+  const cursorVal = cursor !== undefined && cursor !== null ? cursor : 0;
   const conditions = ["c.id > :cursor"];
-  const replacements = { cursor: cursor, limit: limit + 1 };
+  const replacements = { cursor: cursorVal, limit: limit + 1 };
 
   if (search) {
     conditions.push("(c.name LIKE :search OR c.description LIKE :search)");

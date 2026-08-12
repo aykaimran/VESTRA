@@ -346,14 +346,28 @@ export default function AdminDiscounts() {
     [discounts, editingDiscount],
   );
 
+  const [discSummary, setDiscSummary] = useState(null);
+
+  const loadSummary = useCallback(() => {
+    fetchDiscountSummary()
+      .then(setDiscSummary)
+      .catch((err) => console.error("Error loading discount summary:", err));
+  }, []);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
   const handleSave = async (payload) => {
     if (editingDiscount) {
       const updated = await updateDiscount(editingDiscount.id, payload);
       reset();
+      loadSummary();
       toast.success(`${updated.name} updated.`);
     } else {
       const created = await createDiscount(payload);
       reset();
+      loadSummary();
       toast.success(`${created.name} created.`);
     }
   };
@@ -371,6 +385,7 @@ export default function AdminDiscounts() {
     try {
       await deleteDiscount(deleting.id);
       reset();
+      loadSummary();
       toast.success(`${deleting.name} deleted.`);
       setDeleting(null);
       setDeleteState({ busy: false, error: "" });
@@ -388,6 +403,7 @@ export default function AdminDiscounts() {
     try {
       const updated = await updateDiscount(discount.id, { isActive });
       reset();
+      loadSummary();
       toast.success(`${updated.name} is now active.`);
     } catch (err) {
       toast.error(err.message);
@@ -402,18 +418,13 @@ export default function AdminDiscounts() {
     try {
       const updated = await updateDiscount(discount.id, { isActive });
       reset();
+      loadSummary();
+      setToggling(null);
+      setToggleState({ busy: false, error: "" });
     } catch (err) {
       setToggleState({ busy: false, error: err.message });
     }
   };
-
-  const [discSummary, setDiscSummary] = useState(null);
-
-  useEffect(() => {
-    fetchDiscountSummary()
-      .then(setDiscSummary)
-      .catch((err) => console.error("Error loading discount summary:", err));
-  }, []);
 
   const activeDiscCount = discSummary?.activeDiscounts ?? activeCount;
   const totalDiscCount = discSummary?.totalDiscounts ?? discounts.length;

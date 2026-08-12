@@ -8,7 +8,10 @@ import sequelize from "../config/db.js";
 import { toAbsoluteImageUrl } from "../utils/imageUrl.js";
 import { throwError } from "./errorService.js";
 import { VOIDED_STATUSES, TIME_FILTERS } from "../constants/index.js";
-import { indexProduct } from "./knowledgeService.js";
+import {
+  createProduct as makeProduct,
+  updateProduct as recreateProduct,
+} from "./knowledgeService.js";
 
 const parseImages = (imagesJson) => {
   try {
@@ -162,7 +165,7 @@ const createProduct = async (body, files = []) => {
   };
 
   try {
-    await indexProduct(product);
+    await makeProduct(product);
     console.log(`Product ${productId} indexed in Milvus`);
   } catch (error) {
     console.error(`Failed to index product ${productId}:`, error);
@@ -426,7 +429,7 @@ const updateProduct = async (id, body) => {
     };
   });
 
-  return {
+  const result = {
     ...product,
     price: Number(product.price),
     details: product.details
@@ -436,6 +439,15 @@ const updateProduct = async (id, body) => {
       : null,
     variants: parsedVariants,
   };
+
+  try {
+    await recreateProduct(result);
+    console.log(`Product ${id} re-indexed in Milvus`);
+  } catch (error) {
+    console.error(`Failed to re-index product ${id}:`, error);
+  }
+
+  return result;
 };
 
 const deleteProduct = async (id) => {

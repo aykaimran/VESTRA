@@ -171,7 +171,7 @@ function RecentOrders({ orders }) {
               className="border-b border-white/5 last:border-b-0"
             >
               <Link
-                to={`/admin/orders?order=${order.id}`}
+                to={`/admin/orders?search=${encodeURIComponent(order.orderNo)}&order=${order.id}`}
                 aria-label={`Open ${order.orderNo} in the order book`}
                 className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none"
               >
@@ -217,7 +217,7 @@ function BestSellers({ products }) {
               className="border-b border-white/5 last:border-b-0"
             >
               <Link
-                to={`/admin/products?product=${product.id}`}
+                to={`/admin/products?search=${encodeURIComponent(product.name)}&product=${product.id}`}
                 className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none"
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 text-xs font-light tabular-nums text-mist">

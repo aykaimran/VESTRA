@@ -6,9 +6,15 @@
 
 import { useState, useRef } from "react";
 
-export default function AISearchBox({ onSearch, placeholder, query: controlledQuery, setQuery: controlledSetQuery }) {
+export default function AISearchBox({
+  onSearch,
+  placeholder,
+  query: controlledQuery,
+  setQuery: controlledSetQuery,
+}) {
   const [internalQuery, setInternalQuery] = useState("");
-  const isControlled = controlledQuery !== undefined && controlledSetQuery !== undefined;
+  const isControlled =
+    controlledQuery !== undefined && controlledSetQuery !== undefined;
 
   const query = isControlled ? controlledQuery : internalQuery;
   const setQuery = isControlled ? controlledSetQuery : setInternalQuery;

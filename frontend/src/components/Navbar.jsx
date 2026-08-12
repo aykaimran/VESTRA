@@ -5,6 +5,7 @@ import { useCart } from "../context/CartContext";
 import { BRAND_NAME } from "../config";
 import CartIcon from "./CartIcon";
 import AccountMenu from "./shared/AccountMenu";
+import DiscountBanner from "./DiscountBanner";
 
 function CartLink({ count, onNavigate, className = "" }) {
   return (
@@ -103,13 +104,15 @@ function LogoutConfirm({ onConfirm, onDismiss }) {
   );
 }
 
-export default function Navbar({ bannerHeight = 0 }) {
+export default function Navbar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { count } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [bannerHeight, setBannerHeight] = useState(0);
+  const bannerRef = useRef(null);
 
   const handleLogout = () => {
     setConfirmingLogout(false);
@@ -119,23 +122,54 @@ export default function Navbar({ bannerHeight = 0 }) {
   };
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const measure = () => {
+      if (bannerRef.current) setBannerHeight(bannerRef.current.offsetHeight);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // useEffect(() => {
+  //   const handleScroll = () => {
+  //     const banner = document.querySelector("[data-discount-banner]");
+  //     if (banner) {
+  //       const rect = banner.getBoundingClientRect();
+  //       setIsBannerVisible(rect.bottom > 0);
+  //     } else {
+  //       setIsBannerVisible(false);
+  //     }
+  //   };
+
+  //   handleScroll(); // Check initial state
+  //   window.addEventListener("scroll", handleScroll, { passive: true });
+  //   return () => window.removeEventListener("scroll", handleScroll);
+  // }, []);
+
   return (
     <>
       <header
-        className={`fixed inset-x-0 z-50 transition-colors duration-300 ${
-          bannerHeight > 0 ? "" : "border-b border-white/10"
-        } bg-ink/80 backdrop-blur-md`}
+        className={`fixed inset-x-0 z-50 transition-all duration-300 ${
+          scrolled ? "bg-ink/95 backdrop-blur-md" : "bg-ink/80 backdrop-blur-md"
+        } border-b border-white/10`}
         style={{
-          top: `${bannerHeight}px`,
-          transition: "top 0.3s ease",
+          transform: scrolled
+            ? `translateY(-${bannerHeight}px)`
+            : "translateY(0)",
+          transition: "transform 0.3s ease, background-color 0.3s ease",
         }}
       >
+        <div ref={bannerRef}>
+          <DiscountBanner />
+        </div>
+
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between lg:px-10">
           <Link
             to="/"

@@ -78,6 +78,7 @@ function QuantityStepper({ line, onChange }) {
 
 function CartLine({ line, onChange, onRemove }) {
   const handleInteractionClick = (e) => {
+    e.preventDefault();
     e.stopPropagation();
   };
 
@@ -127,6 +128,7 @@ function CartLine({ line, onChange, onRemove }) {
         <button
           type="button"
           onClick={(e) => {
+            e.preventDefault();
             e.stopPropagation();
             onRemove();
           }}

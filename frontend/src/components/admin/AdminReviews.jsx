@@ -134,12 +134,16 @@ function ReviewRow({
 
   const handleProductClick = (e) => {
     e.stopPropagation();
-    navigate(`/admin/products?product=${review.productId}`);
+    navigate(
+      `/admin/products?search=${encodeURIComponent(review.productName)}&product=${review.productId}`,
+    );
   };
 
   const handleOrderClick = (e) => {
     e.stopPropagation();
-    navigate(`/admin/orders?order=${review.orderId}`);
+    navigate(
+      `/admin/orders?search=${encodeURIComponent(review.orderNo)}&order=${review.orderId}`,
+    );
   };
 
   const handleUserClick = (e) => {
@@ -580,14 +584,16 @@ export default function AdminReviews() {
               icon={STAT_ICON.products}
             />
           </div>
-          <div className="relative">
-            <SearchInput
-              id="review-search"
-              value={search}
-              onChange={setSearch}
-              placeholder="Search product, customer or order number"
-              className="w-90"
-            />
+          <div className="mt-6 flex justify-end">
+            <div className="relative">
+              <SearchInput
+                id="review-search"
+                value={search}
+                onChange={setSearch}
+                placeholder="Search product, customer or order number"
+                className="w-90"
+              />
+            </div>
           </div>
 
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">

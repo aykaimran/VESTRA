@@ -4,7 +4,24 @@
  */
 import Joi from "joi";
 
-export const VALID_SIZES = ["S", "M", "L"];
+export const VALID_SIZES = ["S", "M", "L", "XS", "XL", "XXL"];
+const csvArray = () =>
+  Joi.alternatives()
+    .try(
+      Joi.array().items(Joi.string().trim()),
+      Joi.string()
+        .allow("")
+        .custom((val) =>
+          val
+            ? val
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [],
+        ),
+    )
+    .custom((val) => (Array.isArray(val) ? val : []))
+    .default([]);
 
 export const bulkImportRowSchema = Joi.object({
   code: Joi.string()
@@ -36,11 +53,10 @@ export const bulkImportRowSchema = Joi.object({
     .trim()
     .uppercase()
     .valid(...VALID_SIZES)
-    .required()
+    .allow(null, "")
+    .optional()
     .messages({
-      "string.empty": "Size is required (must be S, M, or L)",
       "any.only": `Size must be one of: ${VALID_SIZES.join(", ")}`,
-      "any.required": "Size is required (must be S, M, or L)",
     }),
 
   colour: Joi.string().trim().min(1).required().messages({
@@ -50,10 +66,9 @@ export const bulkImportRowSchema = Joi.object({
 
   stock: Joi.number().integer().min(0).default(0),
 
-  images: Joi.array().items(Joi.string().trim()).min(1).required().messages({
-    "array.min": "At least 1 image is required",
-    "any.required": "At least 1 image is required",
+  images: csvArray().required().messages({
+    "any.required": "Images list is required",
   }),
 
-  tags: Joi.array().items(Joi.string().trim()).default([]),
+  tags: csvArray().optional(),
 });

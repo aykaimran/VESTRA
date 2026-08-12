@@ -13,6 +13,7 @@
 import mysql from "mysql2/promise";
 import { MilvusClient, DataType } from "@zilliz/milvus2-sdk-node";
 import { pipeline } from "@huggingface/transformers";
+import config from "../config/config.js";
 const {
   address: MILVUS_ADDRESS,
   database: MILVUS_DATABASE,

@@ -381,6 +381,49 @@ export const getExistingVariantsByProductIds = async (productIds) => {
   return variants;
 };
 
+export const getProductsWithVariantsByIds = async (productIds) => {
+  if (!productIds || productIds.length === 0) return [];
+
+  const rows = await sequelize.query(
+    `SELECT p.id AS productId, p.name, p.description, p.price, p.details,
+            c.name AS category,
+            pv.id AS variantId, pv.size, pv.colour
+     FROM Products p
+     JOIN Categories c ON c.id = p.categoryId
+     LEFT JOIN ProductVariants pv ON pv.productId = p.id
+     WHERE p.id IN (:ids)
+     ORDER BY p.id, pv.id`,
+    { replacements: { ids: productIds }, type: QueryTypes.SELECT },
+  );
+
+  const productMap = new Map();
+  for (const row of rows) {
+    if (!productMap.has(row.productId)) {
+      productMap.set(row.productId, {
+        id: row.productId,
+        name: row.name,
+        description: row.description,
+        price: Number(row.price),
+        category: row.category,
+        details:
+          typeof row.details === "string"
+            ? JSON.parse(row.details)
+            : (row.details ?? null),
+        variants: [],
+      });
+    }
+    if (row.variantId) {
+      productMap.get(row.productId).variants.push({
+        id: row.variantId,
+        size: row.size,
+        colour: row.colour,
+      });
+    }
+  }
+
+  return [...productMap.values()];
+};
+
 export const createProducts = async (productsData) => {
   //made this function to support bulk insert
   if (!productsData || productsData.length === 0) return [];

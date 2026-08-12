@@ -9,6 +9,7 @@ import {
   getOrders as fetchOrders,
   getOrderById as fetchOrderById,
   cancelOrder as removeOrder,
+  getOrderStatusCounts,
 } from "../services/orderService.js";
 import { handleError } from "../services/errorService.js";
 import { buildPage } from "../utils/paginate.js";
@@ -51,7 +52,8 @@ export const getOrders = async (req, res) => {
       limit,
       search,
     );
-    return res.json(buildPage(rows, limit));
+    const stats = await getOrderStatusCounts(role, userId);
+    return res.json(buildPage(rows, limit, { stats }));
   } catch (error) {
     return handleError(res, error, "Fetch orders");
   }

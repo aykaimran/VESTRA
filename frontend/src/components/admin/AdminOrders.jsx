@@ -348,7 +348,14 @@ export default function AdminOrders() {
     focused.current = wanted;
     setExpanded((prev) => new Set(prev).add(wanted));
     setHighlighted(wanted);
-    setSearchParams({}, { replace: true });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("order");
+        return next;
+      },
+      { replace: true },
+    );
 
     const frame = requestAnimationFrame(() =>
       document

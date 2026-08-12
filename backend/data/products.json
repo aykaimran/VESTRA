@@ -8,7 +8,7 @@
       {
         "size": "S",
         "color": "Multicolour",
-        "stockQuantity": 4,
+        "stockQuantity": 0,
         "images": [
           {
             "key": "/clothes/2003c14f-7555-4638-b0a3-9109c53f93ee.jpeg"
@@ -24,7 +24,7 @@
       {
         "size": "M",
         "color": "Black",
-        "stockQuantity": 12,
+        "stockQuantity": 0,
         "images": [
           {
             "key": "/clothes/82f5e01a-db96-4786-9e46-ad3d8a07e970.jpeg"
@@ -49,7 +49,7 @@
       {
         "size": "S",
         "color": "Multicolour",
-        "stockQuantity": 8,
+        "stockQuantity": 0,
         "images": [
           {
             "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
@@ -65,7 +65,7 @@
       {
         "size": "M",
         "color": "Black",
-        "stockQuantity": 7,
+        "stockQuantity": 0,
         "images": [
           {
             "key": "/clothes/1764d6d6-cf85-435c-a7a8-42424b6f1eb9.jpeg"
@@ -90,7 +90,7 @@
       {
         "size": "S",
         "color": "Multicolour",
-        "stockQuantity": 5,
+        "stockQuantity": 3,
         "images": [
           {
             "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
@@ -106,7 +106,7 @@
       {
         "size": "M",
         "color": "Black",
-        "stockQuantity": 4,
+        "stockQuantity": 1,
         "images": [
           {
             "key": "/clothes/4c8a099f-53c6-4f22-b1cc-39b02fc9ccde.jpeg"
@@ -122,7 +122,7 @@
       {
         "size": "L",
         "color": "White",
-        "stockQuantity": 6,
+        "stockQuantity": 1,
         "images": [
           {
             "key": "/clothes/0ad5d24c-baeb-4e4f-aeef-71e5345863c4.jpeg"
@@ -147,7 +147,7 @@
       {
         "size": "S",
         "color": "Multicolour",
-        "stockQuantity": 20,
+        "stockQuantity": 2,
         "images": [
           {
             "key": "/clothes/367291d5-b135-49b1-8956-ac8012b910e2.jpeg"
@@ -163,7 +163,7 @@
       {
         "size": "M",
         "color": "Black",
-        "stockQuantity": 4,
+        "stockQuantity": 1,
         "images": [
           {
             "key": "/clothes/3f90959a-b7dc-4685-a713-985812acbc64.jpeg"
@@ -188,7 +188,7 @@
       {
         "size": "S",
         "color": "Multicolour",
-        "stockQuantity": 11,
+        "stockQuantity": 0,
         "images": [
           {
             "key": "/clothes/05ee3a3b-c1bb-4325-b803-abe184cb8098.jpeg"
@@ -204,7 +204,7 @@
       {
         "size": "M",
         "color": "Black",
-        "stockQuantity": 18,
+        "stockQuantity": 0,
         "images": [
           {
             "key": "/clothes/148e684f-ce44-412e-8a5f-4372ed399f2e.jpeg"
@@ -220,7 +220,7 @@
       {
         "size": "L",
         "color": "White",
-        "stockQuantity": 12,
+        "stockQuantity": 0,
         "images": [
           {
             "key": "/clothes/95c12bde-27b9-409f-822b-4229ea655607.jpeg"
@@ -245,7 +245,7 @@
       {
         "size": "S",
         "color": "Multicolour",
-        "stockQuantity": 17,
+        "stockQuantity": 1,
         "images": [
           {
             "key": "/clothes/45dfdef3-7c89-42ce-81a0-4635fad40193.jpeg"
@@ -261,7 +261,7 @@
       {
         "size": "M",
         "color": "Black",
-        "stockQuantity": 14,
+        "stockQuantity": 1,
         "images": [
           {
             "key": "/clothes/517eb899-e45f-4db0-a613-185f675704c4.jpeg"

@@ -9,12 +9,10 @@ import config from "../config/config.js";
 import { AI_SEARCH_TOP_K, STOP_WORDS } from "../constants/index.js";
 
 let milvusClient = null;
-let extractor = null;
+let embeddingModel = null;
 let isInitialized = false;
 
 async function initialize() {
-  if (isInitialized) return;
-
   try {
     milvusClient = new MilvusClient({
       address: config.milvus.address,
@@ -27,7 +25,7 @@ async function initialize() {
     console.log("Collection loaded into memory");
 
     console.log(" Loading embedding model...");
-    extractor = await pipeline(
+    embeddingModel = await pipeline(
       "feature-extraction",
       config.milvus.embeddingModel,
     );
@@ -58,9 +56,7 @@ function buildSearchText(product, variant) {
 }
 
 async function generateEmbeddingsBatch(texts) {
-  if (!isInitialized) await initialize();
-
-  const output = await extractor(texts, {
+  const output = await embeddingModel(texts, {
     pooling: "mean",
     normalize: true,
   });
@@ -89,18 +85,26 @@ async function ensurePartition(productId) {
   return partitionName;
 }
 
-export async function indexProduct(product) {
-  if (!isInitialized) await initialize();
+async function dropPartition(partitionName) {
+  const hasPartition = await milvusClient.hasPartition({
+    collection_name: config.milvus.collectionName,
+    partition_name: partitionName,
+  });
 
-  console.log(`Indexing product ${product.id}: ${product.name}`);
-  const partitionName = await ensurePartition(product.id);
+  if (hasPartition.value) {
+    await milvusClient.dropPartition({
+      collection_name: config.milvus.collectionName,
+      partition_name: partitionName,
+    });
+  }
+}
 
+async function insertVariants(product, partitionName) {
   const texts = [];
   const variantIds = [];
 
   for (const variant of product.variants) {
-    const text = buildSearchText(product, variant);
-    texts.push(text);
+    texts.push(buildSearchText(product, variant));
     variantIds.push(variant.id);
   }
 
@@ -127,6 +131,29 @@ export async function indexProduct(product) {
   await milvusClient.flush({
     collection_names: [config.milvus.collectionName],
   });
+}
+
+export async function createProduct(product) {
+  if (!isInitialized) await initialize();
+
+  console.log(`Indexing product ${product.id}: ${product.name}`);
+  const partitionName = await ensurePartition(product.id);
+  await insertVariants(product, partitionName);
+}
+
+export async function updateProduct(product) {
+  if (!isInitialized) await initialize();
+
+  console.log(`Re-indexing product ${product.id}: ${product.name}`);
+  const partitionName = `product_${product.id}`;
+
+  await dropPartition(partitionName);
+  await milvusClient.createPartition({
+    collection_name: config.milvus.collectionName,
+    partition_name: partitionName,
+  });
+
+  await insertVariants(product, partitionName);
 }
 
 function removeStopWords(text) {

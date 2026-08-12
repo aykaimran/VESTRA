@@ -5,9 +5,11 @@ import {
   getExistingVariantsByProductIds,
   createProducts,
   createVariants,
+  getProductsWithVariantsByIds,
 } from "./productService.js";
 import { validateBulkRow } from "../utils/validators.js";
 import { saveRowImages } from "./uploadService.js";
+import { createProduct as seedMilvus } from "./knowledgeService.js";
 
 const buildExistingMaps = async (uniqueCodes) => {
   const existingProducts = await getExistingProductsByCodes(uniqueCodes);
@@ -89,6 +91,7 @@ const persistRows = async (validRows, batchProductsMap, productMap) => {
 
   const newRows = rowsWithImages.filter((r) => r.isNewProduct);
   const existingRows = rowsWithImages.filter((r) => !r.isNewProduct);
+  const newProductIds = [];
   const newProductIdsMap = new Map();
   let createdProductsCount = 0;
   let createdVariantsCount = 0;
@@ -109,6 +112,7 @@ const persistRows = async (validRows, batchProductsMap, productMap) => {
     const insertedIds = await createProducts(productsData);
     newRows.forEach((row, i) => {
       newProductIdsMap.set(row.code, insertedIds[i]); //code and id of newly created product
+      newProductIds.push(insertedIds[i]);
       createdProductsCount++;
     });
 
@@ -134,7 +138,7 @@ const persistRows = async (validRows, batchProductsMap, productMap) => {
     }
   }
 
-  return { createdProductsCount, createdVariantsCount };
+  return { createdProductsCount, createdVariantsCount, newProductIds };
 };
 
 const toVariantPayload = (productId, row) => ({
@@ -277,7 +281,19 @@ export const processBulkImport = async (records, zipImageMap) => {
   const counts =
     validRows.length > 0
       ? await persistRows(validRows, batchProductsMap, productMap)
-      : { createdProductsCount: 0, createdVariantsCount: 0 };
+      : { createdProductsCount: 0, createdVariantsCount: 0, newProductIds: [] };
+
+  if (counts.newProductIds.length > 0) {
+    getProductsWithVariantsByIds(counts.newProductIds)
+      .then((products) => Promise.all(products.map(seedMilvus)))
+      //for every product, we call seedMilvus which will create a partition and create the product and its variants in Milvus
+      .then(() =>
+        console.log(
+          `Milvus: indexed ${counts.newProductIds.length} bulk-imported product(s)`,
+        ),
+      )
+      .catch((err) => console.error("Milvus bulk-import seeding failed:", err));
+  }
 
   return buildResponse(records, validRows, invalidRows, counts);
 };

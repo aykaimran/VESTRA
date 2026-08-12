@@ -148,7 +148,7 @@ export default function ProductList() {
               onClick={clearAiResults}
               className="text-xs font-light text-mist/60 transition-colors hover:text-cream"
             >
-              Clear · show all
+              Clear
             </button>
           )}
         </div>

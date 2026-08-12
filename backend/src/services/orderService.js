@@ -487,6 +487,36 @@ const getOrderSummary = async () => {
   };
 };
 
+const getOrderStatusCounts = async (role, userId) => {
+  const where = {};
+  if (role !== USER_ROLES.ADMIN) {
+    where.userId = userId;
+  }
+  const rows = await Orders.findAll({
+    where,
+    attributes: ["status"],
+  });
+
+  let all = 0;
+  let active = 0;
+  let delivered = 0;
+  let cancelled = 0;
+
+  rows.forEach((row) => {
+    all++;
+    const s = row.status;
+    if (s === "pending" || s === "confirmed" || s === "processing" || s === "shipped") {
+      active++;
+    } else if (s === "delivered") {
+      delivered++;
+    } else if (s === "cancelled" || s === "refunded") {
+      cancelled++;
+    }
+  });
+
+  return { all, active, delivered, cancelled };
+};
+
 export {
   getLastOrder,
   createOrder,
@@ -494,4 +524,5 @@ export {
   getOrderById,
   cancelOrder,
   getOrderSummary,
+  getOrderStatusCounts,
 };

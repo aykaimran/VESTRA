@@ -394,11 +394,15 @@ export default function AdminUsers() {
 
   const [userSummary, setUserSummary] = useState(null);
 
-  useEffect(() => {
+  const loadSummary = useCallback(() => {
     fetchUserSummary()
       .then(setUserSummary)
       .catch((err) => console.error("Error loading user summary:", err));
   }, []);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
 
   const totals = useMemo(
     () => ({
@@ -423,6 +427,7 @@ export default function AdminUsers() {
     try {
       const updated = await setUserBlocked(user.id, isBlocked);
       reset();
+      loadSummary();
       toast.success(
         isBlocked
           ? `${updated.name} is blocked.`

@@ -86,13 +86,16 @@ const tagColor = (tag) => {
 
 function TagsInput({ tags, onChange }) {
   const [input, setInput] = useState("");
+  const [duplicate, setDuplicate] = useState(false);
   const inputRef = useRef(null);
   const full = tags.length >= MAX_TAGS;
 
   const addTag = () => {
     const trimmed = input.trim();
-    if (!trimmed || full || tags.includes(trimmed)) {
-      setInput("");
+    if (!trimmed || full) { setInput(""); return; }
+    if (tags.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
+      setDuplicate(true);
+      setTimeout(() => setDuplicate(false), 2000);
       return;
     }
     onChange([...tags, trimmed]);
@@ -121,7 +124,7 @@ function TagsInput({ tags, onChange }) {
           id="product-tags"
           ref={inputRef}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => { setInput(e.target.value); if (duplicate) setDuplicate(false); }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -134,8 +137,15 @@ function TagsInput({ tags, onChange }) {
               ? `Maximum ${MAX_TAGS} tags`
               : "Type a feature, e.g. Muslin, then press Enter"
           }
-          className={`${FIELD} pr-20 disabled:opacity-50`}
+          className={`${FIELD} pr-20 disabled:opacity-50 ${
+            duplicate ? "ring-1 ring-red-500/70 border-red-500/50" : ""
+          }`}
         />
+        {duplicate && (
+          <span className="absolute right-3 text-[0.65rem] font-medium text-red-400 pointer-events-none">
+            Already added
+          </span>
+        )}
       </div>
 
       {tags.length > 0 && (

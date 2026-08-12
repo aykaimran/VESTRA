@@ -216,14 +216,28 @@ export default function AdminCategories() {
     [categories, editingCategory],
   );
 
+  const [catSummary, setCatSummary] = useState(null);
+
+  const loadSummary = useCallback(() => {
+    fetchCategorySummary()
+      .then(setCatSummary)
+      .catch((err) => console.error("Error loading category summary:", err));
+  }, []);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
   const handleSave = async (payload) => {
     if (editingCategory) {
       const updated = await updateCategory(editingCategory.id, payload);
       reset();
+      loadSummary();
       toast.success(`${updated.name} updated.`);
     } else {
       const created = await createCategory(payload);
       reset();
+      loadSummary();
       toast.success(`${created.name} created.`);
     }
   };
@@ -232,6 +246,7 @@ export default function AdminCategories() {
     try {
       await updateCategory(category.id, { isVisible });
       reset();
+      loadSummary();
     } catch (err) {
       toast.error(err.message);
     }
@@ -254,6 +269,7 @@ export default function AdminCategories() {
     try {
       await deleteCategory(deleting.id);
       reset();
+      loadSummary();
       toast.success(`${deleting.name} deleted.`);
       setDeleting(null);
       setDeleteState({ busy: false, error: "" });
@@ -262,14 +278,6 @@ export default function AdminCategories() {
       toast.error(err.message);
     }
   };
-
-  const [catSummary, setCatSummary] = useState(null);
-
-  useEffect(() => {
-    fetchCategorySummary()
-      .then(setCatSummary)
-      .catch((err) => console.error("Error loading category summary:", err));
-  }, []);
 
   const totalCatCount = catSummary?.totalCategories ?? categories.length;
   const activeCount = catSummary?.activeCategories ?? totals.visible;
@@ -347,7 +355,7 @@ export default function AdminCategories() {
 
           <div className="mt-6 flex justify-end">
             <div className="relative">
-              <label className="sr-only" htmlFor="category-search">
+              <label className="sr-only" htmlFor="discount-search">
                 Search categories
               </label>
               <svg

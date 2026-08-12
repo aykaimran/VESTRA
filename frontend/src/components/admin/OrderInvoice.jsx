@@ -61,6 +61,7 @@ export default function OrderInvoice({ order, onClose }) {
 
   return (
     <div
+      id="invoice-backdrop"
       onClick={onClose}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/80 px-4 py-6 backdrop-blur-md"
     >

@@ -293,6 +293,38 @@ export default function AdminProducts() {
     reset,
   } = useInfiniteList(fetchFn, { limit: PAGE_LIMIT, filters });
 
+  useEffect(() => {
+    const wanted = Number(searchParams.get("product"));
+    if (!wanted || focused.current === wanted) return;
+    if (!products.some((p) => p.id === wanted)) return;
+
+    focused.current = wanted;
+    setHighlighted(wanted);
+    setEditorTab("details");
+    setEditing(wanted);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("product");
+        return next;
+      },
+      { replace: true },
+    );
+
+    const frame = requestAnimationFrame(() =>
+      document
+        .getElementById(`product-${wanted}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [products, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (highlighted === null) return;
+    const timer = setTimeout(() => setHighlighted(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [highlighted]);
+
   // Reset and reload when filters change
   const firstMount = useRef(true);
   useEffect(() => {
@@ -344,6 +376,7 @@ export default function AdminProducts() {
 
     const created = await createProduct(formData);
     reset();
+    loadSummary();
     toast.success(`${created.name} created.`);
   };
 
@@ -475,7 +508,8 @@ export default function AdminProducts() {
     }
 
     reset();
-    toast.success(`${updated.name} updated.`);
+    loadSummary();
+    toast.success(`Product updated.`);
   };
 
   const handleDelete = async () => {
@@ -483,6 +517,7 @@ export default function AdminProducts() {
     try {
       await deleteProduct(deleting.id);
       reset();
+      loadSummary();
       toast.success(`${deleting.name} deleted.`);
       setDeleting(null);
       setDeleteState({ busy: false, error: "" });
@@ -493,11 +528,15 @@ export default function AdminProducts() {
 
   const [summaryData, setSummaryData] = useState(null);
 
-  useEffect(() => {
+  const loadSummary = useCallback(() => {
     fetchProductSummary()
       .then(setSummaryData)
       .catch((err) => console.error("Error loading product summary:", err));
   }, []);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
 
   const totals = useMemo(
     () => ({

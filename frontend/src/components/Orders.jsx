@@ -187,6 +187,12 @@ function NoOrders() {
 export default function Orders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
+  const [stats, setStats] = useState({
+    all: 0,
+    active: 0,
+    delivered: 0,
+    cancelled: 0,
+  });
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -216,54 +222,68 @@ export default function Orders() {
     isLoadingMore.current = false;
   }, []);
 
-  const loadMore = useCallback(async () => {
-    if (isLoadingMore.current || !hasMore) return;
+  const loadMore = useCallback(
+    async (isReset = false) => {
+      if (isLoadingMore.current) return;
+      if (!isReset && !hasMore) return;
 
-    isLoadingMore.current = true;
-    setLoading(true);
+      isLoadingMore.current = true;
+      setLoading(true);
 
-    try {
-      const status = tab === "all" ? undefined : tab;
-      const params = {
-        pagination: { cursor: cursorRef.current, limit: PAGE_LIMIT },
-        ...(status ? { status } : {}),
-        ...(debouncedSearch ? { search: debouncedSearch.trim() } : {}),
-      };
+      try {
+        const status = tab === "all" ? undefined : tab;
+        const currentCursor = isReset ? 0 : cursorRef.current;
+        const params = {
+          pagination: { cursor: currentCursor, limit: PAGE_LIMIT },
+          ...(status ? { status } : {}),
+          ...(debouncedSearch ? { search: debouncedSearch.trim() } : {}),
+        };
 
-      const result = await fetchOrders(params);
+        const result = await fetchOrders(params);
 
-      const newOrders = result.data || result.rows || [];
-      const totalCount = result.pagination?.total ?? result.total ?? 0;
-      const nextCursor = result.pagination?.nextCursor ?? null;
+        const newOrders = result.data || result.rows || [];
+        const totalCount = result.pagination?.total ?? result.total ?? 0;
+        const nextCursor = result.pagination?.nextCursor ?? null;
 
-      if (cursorRef.current === 0) {
-        setOrders(newOrders);
-      } else {
-        setOrders((prev) => [...prev, ...newOrders]);
+        if (result.stats) {
+          setStats(result.stats);
+        }
+
+        if (currentCursor === 0) {
+          setOrders(newOrders);
+        } else {
+          setOrders((prev) => [...prev, ...newOrders]);
+        }
+
+        setTotal(totalCount);
+
+        if (
+          nextCursor === null ||
+          nextCursor === undefined ||
+          newOrders.length === 0
+        ) {
+          setHasMore(false);
+        } else {
+          setHasMore(true);
+          cursorRef.current = nextCursor;
+        }
+
+        setError("");
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+        isLoadingMore.current = false;
       }
-
-      setTotal(totalCount);
-
-      if (nextCursor === null || nextCursor === undefined || newOrders.length === 0) {
-        setHasMore(false);
-      } else {
-        cursorRef.current = nextCursor;
-      }
-
-      setError("");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-      isLoadingMore.current = false;
-    }
-  }, [tab, debouncedSearch, hasMore]);
+    },
+    [tab, debouncedSearch, hasMore],
+  );
 
   // Reset when filters change
   useEffect(() => {
     resetList();
-    // Load first page with new filters
-    loadMore();
+    // Load first page with new filters bypassing pagination stale check
+    loadMore(true);
   }, [tab, debouncedSearch, resetList]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Infinite scroll observer
@@ -287,7 +307,7 @@ export default function Orders() {
   if (!user) return <Navigate to="/login" replace />;
 
   const active = TABS.find((entry) => entry.key === tab) ?? TABS[0];
-  const shown = orders.filter(active.matches);
+  const shown = orders;
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-stone/30 to-ink/90">
@@ -301,7 +321,7 @@ export default function Orders() {
             <p className="mt-0.5 text-sm font-light text-mist/70">
               {total > 0
                 ? `${total} order${total > 1 ? "s" : ""}`
-                : "Everything you&rsquo;ve ordered, newest first."}
+                : "Everything you've ordered, newest first."}
             </p>
           </div>
           <Link
@@ -336,68 +356,76 @@ export default function Orders() {
           </p>
         )}
 
-        {!loading && !error && orders.length === 0 && <NoOrders />}
+        {!loading &&
+          !error &&
+          orders.length === 0 &&
+          tab === "all" &&
+          !debouncedSearch && <NoOrders />}
 
-        {!loading && !error && orders.length > 0 && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
-            {/* Tabs */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-5 py-2.5">
-              {TABS.map((entry) => {
-                const count = orders.filter(entry.matches).length;
-                const isActive = entry.key === tab;
+        {!loading &&
+          !error &&
+          (orders.length > 0 || tab !== "all" || debouncedSearch) && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
+              {/* Tabs */}
+              <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-5 py-2.5">
+                {TABS.map((entry) => {
+                  const count = stats[entry.key] ?? 0;
+                  const isActive = entry.key === tab;
 
-                return (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    onClick={() => setTab(entry.key)}
-                    aria-pressed={isActive}
-                    className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-all cursor-pointer ${
-                      isActive
-                        ? "border-cream bg-cream text-ink shadow-lg shadow-cream/20"
-                        : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
-                    }`}
-                  >
-                    {entry.label}
-                    <span className={isActive ? "text-ink/60" : "text-mist/60"}>
-                      {" "}
-                      ({count})
-                    </span>
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      onClick={() => setTab(entry.key)}
+                      aria-pressed={isActive}
+                      className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                        isActive
+                          ? "border-cream bg-cream text-ink shadow-lg shadow-cream/20"
+                          : "border-white/15 text-sand hover:border-cream/40 hover:bg-white/5"
+                      }`}
+                    >
+                      {entry.label}
+                      <span
+                        className={isActive ? "text-ink/60" : "text-mist/60"}
+                      >
+                        {" "}
+                        ({count})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Orders List */}
+              {shown.length === 0 ? (
+                <div className="p-8 text-center">
+                  <p className="text-sm font-light text-mist/70">
+                    No {active.label.toLowerCase()} orders found.
+                  </p>
+                </div>
+              ) : (
+                <ul>
+                  {shown.map((order) => (
+                    <OrderRow
+                      key={order.id}
+                      order={order}
+                      onGiveReview={setReviewingOrder}
+                    />
+                  ))}
+                </ul>
+              )}
+
+              {/* Loading indicator for more items */}
+              {loading && orders.length > 0 && (
+                <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
+                  Loading more orders...
+                </div>
+              )}
+
+              {/* Sentinel for infinite scroll */}
+              <div ref={sentinelRef} className="h-1" aria-hidden="true" />
             </div>
-
-            {/* Orders List */}
-            {shown.length === 0 ? (
-              <div className="p-8 text-center">
-                <p className="text-sm font-light text-mist/70">
-                  No {active.label.toLowerCase()} orders found.
-                </p>
-              </div>
-            ) : (
-              <ul>
-                {shown.map((order) => (
-                  <OrderRow
-                    key={order.id}
-                    order={order}
-                    onGiveReview={setReviewingOrder}
-                  />
-                ))}
-              </ul>
-            )}
-
-            {/* Loading indicator for more items */}
-            {loading && orders.length > 0 && (
-              <div className="py-4 text-center text-xs font-light text-mist/60 animate-pulse">
-                Loading more orders...
-              </div>
-            )}
-
-            {/* Sentinel for infinite scroll */}
-            <div ref={sentinelRef} className="h-1" aria-hidden="true" />
-          </div>
-        )}
+          )}
       </div>
 
       {reviewingOrder && (

@@ -171,7 +171,7 @@ export default function DiscountBanner({ onHeightChange }) {
 
   return (
     <div
-      className="sticky top-0 z-[9999] bg-gradient-to-r from-emerald-900/90 via-emerald-800/80 to-emerald-900/90 border-b border-emerald-700/30"
+      className="sticky z-[9999] bg-gradient-to-r from-emerald-900/90 via-emerald-800/80 to-emerald-900/90 border-b border-emerald-700/30"
       data-discount-banner
     >
       <div className="mx-auto max-w-7xl">
